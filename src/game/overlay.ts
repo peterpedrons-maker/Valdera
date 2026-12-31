@@ -1,3 +1,4 @@
+import { estiloIcone } from "../ui/kit";
 import { ehGM } from "../sim/social/regras";
 import { COR_ELEMENTO, DESENHO, type Elemento } from "../sim/data/mecanicas";
 import type { Brasao } from "@/sim/social/tipos";
@@ -140,7 +141,18 @@ export class Overlay {
     if (d.dataset.e !== (e ?? "")) (d.dataset.e = e ?? ""), (d.style.display = e ? "" : "none"), e && ((d.style.color = COR_ELEMENTO[e]), (d.innerHTML = `<svg viewBox="0 0 24 24">${DESENHO[e]}</svg>`));
   }
 
+  // o que as habilidades deixaram preso nele (selo, flecha, ferida, armadura furada): todo mundo vê, com o ícone de quem pôs
+  private sn = new Map<number, HTMLDivElement>();
+  sinais(id: number, l: { id: string; n?: number }[]) {
+    let d = this.sn.get(id); const b = this.bars.get(id);
+    if (!b || (!d && !l.length)) return;
+    if (!d) (d = document.createElement("div")), (d.className = "presos"), b.el.appendChild(d), this.sn.set(id, d);
+    const k = l.map((q) => q.id + (q.n ?? "")).join();
+    if (d.dataset.k !== k) (d.dataset.k = k), (d.innerHTML = l.map((q) => `<i style="${estiloIcone("golpes", q.id)}">${q.n ? `<b>${q.n}</b>` : ""}</i>`).join(""));
+  }
+
   removeBar(id: number) {
+    this.sn.delete(id);
     this.br.delete(id);
     this.el.delete(id);
     const b = this.bars.get(id);

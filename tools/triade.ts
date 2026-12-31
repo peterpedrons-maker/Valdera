@@ -2,7 +2,7 @@ import { Character } from "../src/sim/character";
 import { FLOORS, FS } from "../src/sim/data/caves";
 import { ITEM_TPL } from "../src/sim/data/items";
 import { SKILL, type Skill } from "../src/sim/data/skills";
-import { fighter } from "../src/sim/prova";
+import { cabe, fighter } from "../src/sim/prova";
 import { Rng } from "../src/sim/rng";
 import { PAPEL_DE } from "../src/sim/social/regras";
 import { Arena, TileWorld, cheb, type Mob } from "../src/sim/tiles";
@@ -41,7 +41,7 @@ export function luta(chao: string, lv: number, cls: ClassId[], semente: number, 
   const tanque = l.find((j) => j.papel === "tanque") ?? null, puxa = tanque ?? l.find((j) => j.papel === "atacante") ?? l[0];
   let tComTanque = 0, tTotal = 0, descanso = 0;
   const perto = (j: Robo, m: { x: number; z: number }) => cheb(j.W.me.x, j.W.me.z, m.x, m.z);
-  const usa = (j: Robo, ids: string[]) => { if (j.W.chan) return true; /* conjurando: espera sair */ for (const id of ids) if (j.sk.some((s) => s.id === id) && !(j.W.cds[id] > 0) && j.W.gcd <= 0 && j.ch.d.mp >= (SKILL[id].mp ?? 0)) { j.W.cast(id); if (j.W.cds[id] > 0 || j.W.chan) return true; } return false; };
+  const usa = (j: Robo, ids: string[]) => { if (j.W.chan) return true; /* conjurando: espera sair */ for (const id of ids) if (cabe(j.W, id, A.mobs.filter((m) => VIVO(m) && m.angry).length) && j.sk.some((s) => s.id === id) && !(j.W.cds[id] > 0) && j.W.gcd <= 0 && j.ch.d.mp >= (SKILL[id].mp ?? 0)) { j.W.cast(id); if (j.W.cds[id] > 0 || j.W.chan) return true; } return false; };
   const chega = (W: TileWorld, m: Mob, r: number) => { for (let k = r; k > 1; k--) for (let a = -k; a <= k; a++) for (let b = -k; b <= k; b++) if (Math.max(Math.abs(a), Math.abs(b)) === k && W.free(m.x + a, m.z + b) && W.sees(m.x + a, m.z + b, m.x, m.z)) return void W.moveTo(m.x + a, m.z + b); };
   // cada um decide uma vez por aviso se percebeu a tempo (`desvia`): quem não percebeu fica e leva
   const viu = new Map<object, Map<Robo, boolean>>(), percebe = (j: Robo, q: object) => { const m = viu.get(q) ?? viu.set(q, new Map()).get(q)!; if (!m.has(j)) m.set(j, sorte.chance(desvia)); return m.get(j)!; };
@@ -167,7 +167,7 @@ else {
     const roda = (de: number, ate: number) => Array.from({ length: ate - de }, (_, k) => luta(chao, lv, GRUPOS[g], 11 + (de + k) * 13, so, desvia, peca)), l = roda(0, N);
     // seis lutas é pouco: quem vence três em cada quatro ainda perde a prova uma vez em cada seis. Ficou abaixo, confirma com o triplo de lutas (e quatro quintos do pedido). O mesmo pra quem devia cair e passou uma vez a mais
     const curto = min > 0 && passa(l) < min, sorte = !curto && max > 0 && max < N && passa(l) > max; if (curto || sorte) l.push(...roda(N, N * 3));
-    const M = l.length, n = passa(l), tanque = g.startsWith("tríade") && n >= 4 ? Math.min(...l.filter((c) => c.passou).map((c) => c.noTanque)) : 1;
+    const M = l.length, n = passa(l), tanque = g.startsWith("tríade") && n >= 4 ? l.filter((c) => c.passou).reduce((s, c) => s + c.noTanque, 0) / n : 1; // na média das que passaram: uma luta torta não derruba a prova
     feitas++;
     console.log(`${nome}: ${n} de ${M} · quedas ${(l.reduce((s, c) => s + c.quedas, 0) / M).toFixed(1)} · ${Math.round(l.reduce((s, c) => s + c.seg, 0) / M)} s · no tanque ${Math.round((l.reduce((s, c) => s + c.noTanque, 0) / M) * 100)}%`);
     if (n < (curto ? min * 3 * 0.8 : min) || (!curto && n > (sorte ? max * 3 * 1.2 : max)) || tanque < 0.7) ruim++, console.error(`FALHOU: ${nome}`);

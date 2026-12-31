@@ -1,3 +1,4 @@
+import type { Mal } from "../sim/males";
 import { POSTURA, POSTURAS, COR_ELEMENTO, DESENHO, MECANICAS, NOME_ELEMENTO, type Elemento } from "@/sim/data/mecanicas";
 import type { Game, Hud } from "@/game/Game";
 import { Bar, Icon, hideTip, tipFor } from "./kit";
@@ -7,6 +8,8 @@ import { Bar, Icon, hideTip, tipFor } from "./kit";
 export const Elem = ({ e }: { e: Elemento }) => <svg className="elem" viewBox="0 0 24 24" style={{ color: COR_ELEMENTO[e] }} fill="currentColor" role="img" aria-label={`Marca de ${NOME_ELEMENTO[e]}`} dangerouslySetInnerHTML={{ __html: DESENHO[e] }} />;
 
 const dica = (cls: Hud["classe"]) => tipFor(() => <><h5>{MECANICAS[cls].nome}</h5><p>{MECANICAS[cls].desc}</p></>);
+/** O que está pegando no inimigo: um ícone por efeito, com o nome e o que faz na dica. */
+export const Males = ({ l }: { l: Mal[] }) => l.length ? <div className="males">{l.map((q) => <span key={q.id} style={{ "--c": q.cor } as React.CSSProperties} {...tipFor(() => <><h5>{q.nome}</h5><p>{q.diz}</p></>)}><Icon of="golpes" id={q.icone} label={q.nome} />{q.n ? <b>{q.n}</b> : null}</span>)}</div> : null;
 /** Cinco losangos que acendem. */
 export const Losangos = ({ cls, n }: { cls: Hud["classe"]; n: number }) => (
   <div className={`brechas de-${cls}${n >= 5 ? " cheia" : ""}`} role="meter" aria-label={MECANICAS[cls].nome} aria-valuemin={0} aria-valuemax={5} aria-valuenow={n} {...dica(cls)}>

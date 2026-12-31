@@ -49,7 +49,7 @@ await p.evaluate(async ([cls, outra, linhas, video, bando, depois]) => {
   };
   window.__anda = (dt, antes) => {
     const s = window.__s; bando ? (G.ch.d.hp = G.ch.stats.hpMax) : (W.me.atk = Math.max(W.me.atk, 5));
-    if (!s.foi && s.t >= antes - 1e-6) (s.foi = true), (W.cds = {}), (W.gcd = 0), (G.ch.d.mp = 9999), (G.ch.d.hp = G.ch.stats.hpMax * (id0(s.id) ? 0.4 : 1)), (W.combatT = bando ? 0 : 9), (W.target = s.m), (W.auto = false), !bando && ((s.m.brecha = 5), (s.m.brechaT = 99)), bando && (W.me.atk = 0), W.cast(s.id), (s.fila = depois ? depois.split(",").map((q) => q.split("@")) : []), (s.aviso = W.events.find((e) => e.k === "warn")?.text);
+    if (!s.foi && s.t >= antes - 1e-6) (s.foi = true), (W.cds = {}), (W.gcd = 0), (G.ch.d.mp = 9999), (G.ch.d.hp = G.ch.stats.hpMax * (id0(s.id) ? 0.4 : 1)), (W.combatT = bando ? 0 : 9), (W.target = s.m), (W.auto = false), cls === "barbaro" && (W.mec.n = 100), s.id === "contagio" && ((s.m.elem = "fogo"), (s.m.elemT = 8)), ["acorde-final", "coro-povo"].includes(s.id) && !W.cancao && W.buffs.push({ id: "marcha", name: "Marcha", t: 1e6, max: 1e6, v: 8 }), !bando && ((s.m.brecha = 5), (s.m.brechaT = 99)), bando && (W.me.atk = 0), W.cast(s.id), (s.fila = depois ? depois.split(",").map((q) => q.split("@")) : []), (s.aviso = W.events.find((e) => e.k === "warn")?.text);
     if (s.fila?.[0] && s.t - antes >= +s.fila[0][1]) { const [q] = s.fila.shift(); (W.cds = {}), (W.gcd = 0), (G.ch.d.mp = 9999), W.cast(q), (nome.textContent = SKILL[q].name); }
     fr(dt, true), (s.t += dt); return s.aviso;
   };
@@ -61,7 +61,7 @@ if (!video) {
     const G = window.__game, w = 480, h = 270, v = document.createElement("canvas"), x = v.getContext("2d"); (v.width = w * TS.length), (v.height = h * itens.length);
     for (const [r, [id, d]] of itens.entries()) {
       await window.__arma(id, d); let av; const s = window.__s;
-      for (const [c, t] of TS.entries()) { while (s.t < t + 0.1 - 1e-4) av ??= window.__anda(1 / 60, 0.1); { const W0 = G.canvas.width, H0 = G.canvas.height; x.drawImage(G.canvas, (W0 - W0 / Z) / 2, (H0 - H0 / Z) / 2, W0 / Z, H0 / Z, c * w, r * h, w, h); } }
+      for (const [c, t] of TS.entries()) { while (s.t < t + 0.1 - 1e-4) { const q = window.__anda(1 / 60, 0.1); av ??= q; } /* recusada, a cena anda do mesmo jeito: com `av ??= __anda()` o laço nunca acabava */ { const W0 = G.canvas.width, H0 = G.canvas.height; x.drawImage(G.canvas, (W0 - W0 / Z) / 2, (H0 - H0 / Z) / 2, W0 / Z, H0 / Z, c * w, r * h, w, h); } }
       (x.fillStyle = "#fff"), (x.font = "bold 18px sans-serif"), x.fillText(id + (av ? ": " + av : ""), 8, r * h + 22);
     }
     return v.toDataURL("image/jpeg", 0.85);

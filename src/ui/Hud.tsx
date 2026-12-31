@@ -11,7 +11,7 @@ import type { ItemInstance } from "@/sim/types";
 import { Comparada } from "./Windows";
 import { PEDRAS, PORTAL_GRUPO } from "@/sim/data/pedras";
 import { pintaSinal, sinalDe } from "./sinais";
-import { Elem, Impeto, Losangos, Medidor, Posturas } from "./Mecanica";
+import { Elem, Impeto, Losangos, Males, Medidor, Posturas } from "./Mecanica";
 import { useEffect, useRef, useState } from "react";
 import type { Game, Hud } from "@/game/Game";
 import { ITEM_TPL, iconOf } from "@/sim/data/items";
@@ -52,7 +52,7 @@ export function Me({ game, hud }: P) {
         {hud.buffs.map((b) => (
           <span key={b.id + (b.de ?? "")} className={b.de ? "de-amigo" : undefined} {...tipFor(() => <><h5>{b.name}</h5><p>{b.de ? game.world.apoios.diz(b.id) : describe(SKILL[b.id], Math.max(1, game.ch.skillLv(b.id)))}</p>{b.de && <p className="dim">Quem deu: {b.de}</p>}<p className="dim">{b.de && SKILL[b.id].kind === "song" ? "Enquanto a canção tocar por perto" : b.left > 1e5 ? "Toca até você parar ou trocar" : `Acaba em ${left(b.left)}`}</p></>)}>
             <Icon of="golpes" id={b.id} label={b.name} />
-            <b>{b.left > 1e5 || (b.de && SKILL[b.id].kind === "song") ? "♪" : left(b.left).replace(" min", "m")}</b>
+            <b>{b.n ? `×${b.n}` : b.left > 1e5 || (b.de && SKILL[b.id].kind === "song") ? "♪" : left(b.left).replace(" min", "m")}</b>
           </span>
         ))}
         {hud.mesa.map((q) => (
@@ -87,6 +87,7 @@ export function Target({ game, hud }: P) {
         <Bar kind="foe" now={t.hp} max={t.hpMax}>{t.hp.toLocaleString("pt-BR")} / {t.hpMax.toLocaleString("pt-BR")}</Bar>
         {t.brechas !== null && <Losangos cls={hud.classe} n={t.brechas} />}
         {t.elem && <Elem e={t.elem} />}
+        <Males l={t.males} />
         {t.em && <small className={`batendo${t.em === "você" ? " voce" : ""}`}>batendo em {t.em}</small>}
         {hud.manso && <button className="manso" onClick={() => game.alternaManso()} {...tipFor(() => <><h5>Só marcado</h5><p>Suas habilidades vão nele, sem golpe automático e sem correr atrás. Clique aqui, ou nele com o botão esquerdo, pra atacar.</p></>)}>só marcado</button>}
       </div>
@@ -385,6 +386,7 @@ export function Luta({ game, q }: { game: P["game"]; q: NonNullable<Hud["luta"]>
         {q.golpe && <div className="golpe"><i style={{ transform: `scaleX(${q.golpe.k})` }} /><span>{q.golpe.nome}</span></div>}
       </div>
       {q.elem && <Elem e={q.elem} />}
+      <Males l={q.males} />
       {q.alvo && <button className="x" aria-label="Largar o alvo" onClick={(e) => (e.stopPropagation(), game.dropTarget())} />}
     </div>
   );

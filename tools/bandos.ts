@@ -1,6 +1,6 @@
 import { Character } from "../src/sim/character";
 import { PATHS, SKILL, saltos, skillPower, type Skill } from "../src/sim/data/skills";
-import { fighter } from "../src/sim/prova";
+import { cabe, fighter } from "../src/sim/prova";
 import { MONSTERS, monsterStats } from "../src/sim/data/monsters";
 import { FEROZ_CONTA, acima, xpPorNivel, xpToNext } from "../src/sim/progression";
 import { Rng } from "../src/sim/rng";
@@ -39,8 +39,8 @@ export function caca(cls: ClassId, lv: number, n: number, via = 0, semente = 5, 
       const alvo = L.sort((a, b) => cheb(me.x, me.z, a.x, a.z) - cheb(me.x, me.z, b.x, b.z) || a.sim.hp - b.sim.hp)[0];
       if (W.target !== alvo && (!W.target || !vivo(W.target) || cheb(me.x, me.z, W.target.x, W.target.z) > (longe ? 5 : 1))) W.attack(alvo);
       if (W.gcd <= 0 && !W.chan && !W.buffs.some((b) => b.id === "giro" || b.id === "redemoinho")) { // no meio do ciclone, deixa girar
-        const bufa = sk.find((s) => ["buff", "song", "channel"].includes(s.kind) && !["fuga"].includes(s.id) && !(W.cds[s.id] > 0) && ch.d.mp >= s.mp && (s.dur ?? 0) > 0 && !W.buffs.some((b) => b.id === s.id) && s.kind === "buff" && !/some|cortina|sumir|passo/.test(s.id));
-        const ops = sk.filter((s) => (s.power || s.dot) && !(W.cds[s.id] > 0) && ch.d.mp >= s.mp && !["buff", "song", "channel", "back", "blink"].includes(s.kind)).flatMap((s) => { const d = (["blast", "leap", "ground"].includes(s.kind) ? [...L].sort((a, b) => conta(s, b, L) - conta(s, a, L))[0] : alvo), v = conta(s, d, L) * (skillPower(s, ch.skillLv(s.id)) || 0.3); return v > 0 ? [{ s, d, v }] : []; }).sort((a, b) => b.v - a.v)[0];
+        const bufa = sk.find((s) => cabe(W, s.id, L.length) && ["buff", "song", "channel"].includes(s.kind) && !["fuga"].includes(s.id) && !(W.cds[s.id] > 0) && ch.d.mp >= s.mp && (s.dur ?? 0) > 0 && !W.buffs.some((b) => b.id === s.id) && s.kind === "buff" && !/some|cortina|sumir|passo/.test(s.id));
+        const ops = sk.filter((s) => cabe(W, s.id, L.length) && (s.power || s.dot) && !(W.cds[s.id] > 0) && ch.d.mp >= s.mp && !["buff", "song", "channel", "back", "blink"].includes(s.kind)).flatMap((s) => { const d = (["blast", "leap", "ground"].includes(s.kind) ? [...L].sort((a, b) => conta(s, b, L) - conta(s, a, L))[0] : alvo), v = conta(s, d, L) * (skillPower(s, ch.skillLv(s.id)) || 0.3); return v > 0 ? [{ s, d, v }] : []; }).sort((a, b) => b.v - a.v)[0];
         if (bufa && seg < 60) { const t0 = W.cds[bufa.id]; W.cast(bufa.id); if (!(W.cds[bufa.id] > (t0 ?? 0))) W.cds[bufa.id] = 20; }
         else if (ops) { const era = W.target; if (ops.d !== era) W.target = ops.d; W.cast(ops.s.id); if (W.cds[ops.s.id] > 0) uso[ops.s.id] = (uso[ops.s.id] ?? 0) + 1; if (era && vivo(era)) W.target = era; }
       }

@@ -1,6 +1,8 @@
+import type { TileWorld } from "./tiles";
 import { Character, newCharacter, type CharacterData } from "./character";
 import { CONJUNTO } from "./data/conjuntos";
 import { ITEM_TPL, type ItemTpl } from "./data/items";
+import { LEVA_2 } from "./data/skills-leva2";
 import { PATHS, SKILL_MAX, classSkills } from "./data/skills";
 import type { ClassId, EquipSlot, Primary, Stats } from "./types";
 
@@ -53,7 +55,8 @@ export function fighter(cls: ClassId, L: number, second = false, o: { roupa?: st
     const [k] = w.sort((a, b) => d.alloc[a[0]] / a[1] - d.alloc[b[0]] / b[1])[0];
     if (!ch.allocate(k)) break;
   }
-  const own = classSkills(cls).filter((s) => ch.skillLv(s.id) && !s.fixed);
+  // divide os pontos entre as de sempre; as da leva 2 ficam no nível 1. Repartir com todas deixava cada uma mais fraca, e quem joga põe ponto no que usa
+  const own = classSkills(cls).filter((s) => ch.skillLv(s.id) && !s.fixed && !LEVA_2.includes(s));
   for (let go = true; go && d.sp > 0; ) {
     go = false;
     for (const s of own) if (ch.skillLv(s.id) < SKILL_MAX && ch.raise(s.id)) go = true;
@@ -80,4 +83,20 @@ export function fighter(cls: ClassId, L: number, second = false, o: { roupa?: st
   d.mp = ch.impeto ? 0 : ch.stats.mpMax;
   ch.takeEvents();
   return d;
+}
+
+// Quando uma habilidade cabe: os robôs de teste (duelo, bando, masmorra) perguntam antes de usar, como faria quem joga. `n`: inimigos na luta
+export function cabe(W: TileWorld, id: string, n = 1): boolean {
+  const t = W.target;
+  switch (id) {
+    case "estouro-furia": return W.mec.n >= 60;
+    case "peso-ferro": return W.ch.d.mp >= 60;
+    case "contagio": return !!t?.elem && n > 1;
+    case "prisma": return !!t && !((t.reageT ?? 0) > 0);
+    case "laminas-inquietas": return false; // serve pra trocar de alvo, e os robôs lutam com um até o fim
+    case "acorde-final": return !!W.cancao;
+    case "coro-povo": return !!W.cancao;
+    case "luz-severa": return W.ch.d.hp > W.ch.stats.hpMax * 0.6;
+    default: return true;
+  }
 }

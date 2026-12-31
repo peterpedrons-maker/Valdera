@@ -1,5 +1,6 @@
 import type { ClassId } from "../types";
 import { IMPETO } from "./mecanicas";
+import { LEVA_2 } from "./skills-leva2";
 import { OUTRAS } from "./skills-outras";
 import { SUPORTE } from "./skills-suporte";
 
@@ -90,7 +91,7 @@ export const largo = (s: Skill) => (!s.so && !s.exec && !s.soon && !!s.power && 
 export const REPARTE: Partial<Record<ClassId, { cheio: number; p: number }>> = { mago: { cheio: 3, p: 0.7 } };
 export const reparte = (cls: ClassId, n: number) => { const q = REPARTE[cls]; return q && n > q.cheio ? (q.cheio / n) ** q.p : 1; };
 const REPARTIDA = new Set<SkillKind>(["blast", "ring", "ground", "line"]);
-export const describe = (s: Skill, n: number) => (s.desc + (s.conj ? ` ${s.cls === "cacador" ? "Mira" : "Conjura"} parado por ${segs(skillConj(s, n))}: andar cancela, apanhar não.` : "") + (s.power && REPARTE[s.cls!] && (REPARTIDA.has(s.kind) || s.bounce) ? ` Com mais de ${REPARTE[s.cls!]!.cheio} inimigos, a força se reparte entre eles.` : "") + (largo(s) ? ` Quem estiver colado no alvo leva ${Math.round(largo(s) * 100)}% disso.` : "")).replace("{s}", String(saltos(s, n))).replace("{p}", `${Math.round(skillPower(s, n) * 100)}%`).replace("{v}", valTxt(s, n)).replace("{x}", `${Math.round((s.pulsa ? skillPower(s, n) * (s.pulsa.power / s.power!) : 0) * 100)}%`).replace("{d}", `${Math.round(skillDot(s, n) * 100)}%`);
+export const describe = (s: Skill, n: number) => (s.desc + (s.conj ? ` ${s.cls === "cacador" ? "Mira" : s.cls === "guerreiro" ? "Arma o golpe" : "Conjura"} parado por ${segs(skillConj(s, n))}: andar cancela, apanhar não.` : "") + (s.power && REPARTE[s.cls!] && (REPARTIDA.has(s.kind) || s.bounce) ? ` Com mais de ${REPARTE[s.cls!]!.cheio} inimigos, a força se reparte entre eles.` : "") + (largo(s) ? ` Quem estiver colado no alvo leva ${Math.round(largo(s) * 100)}% disso.` : "")).replace("{s}", String(saltos(s, n))).replace("{p}", `${Math.round(skillPower(s, n) * 100)}%`).replace("{v}", valTxt(s, n)).replace("{x}", `${Math.round((s.pulsa ? skillPower(s, n) * (s.pulsa.power / s.power!) : 0) * 100)}%`).replace("{d}", `${Math.round(skillDot(s, n) * 100)}%`);
 // o que muda no próximo nível: [nome, agora, depois]
 export function nextLevel(s: Skill, n: number): [string, string, string][] {
   const out: [string, string, string][] = [];
@@ -100,7 +101,7 @@ export function nextLevel(s: Skill, n: number): [string, string, string][] {
   if (s.val) out.push([s.valName ?? "Efeito", valTxt(s, n, true), valTxt(s, n + 1, true)]);
   if (saltos(s, n) !== saltos(s, n + 1)) out.push(["Saltos", String(saltos(s, n)), String(saltos(s, n + 1))]);
   if (skillCd(s, n) !== skillCd(s, n + 1)) out.push(["Recarga", `${skillCd(s, n).toLocaleString("pt-BR")} s`, `${skillCd(s, n + 1).toLocaleString("pt-BR")} s`]);
-  if (skillConj(s, n) !== skillConj(s, n + 1)) out.push([s.cls === "cacador" ? "Mira" : "Conjuração", `${skillConj(s, n).toLocaleString("pt-BR")} s`, `${skillConj(s, n + 1).toLocaleString("pt-BR")} s`]);
+  if (skillConj(s, n) !== skillConj(s, n + 1)) out.push([s.cls === "cacador" ? "Mira" : s.cls === "guerreiro" ? "Preparo" : "Conjuração", `${skillConj(s, n).toLocaleString("pt-BR")} s`, `${skillConj(s, n + 1).toLocaleString("pt-BR")} s`]);
   if (s.mp && skillMp(s, n) !== skillMp(s, n + 1)) out.push(["Mana", String(skillMp(s, n)), String(skillMp(s, n + 1))]);
   return out;
 }
@@ -174,7 +175,7 @@ export const DE_AREA: Skill[] = [
   { id: "quietude", name: "Quietude", cls: "clerigo", group: "basica", lv: 12, kind: "shout", mp: 16, cd: 20, range: 3, dur: 5, val: [3, 6], unit: "s", valName: "Calados por", color: "#e8e0ff", desc: "Um dedo nos lábios: quem estiver a até 3 quadrados não usa golpe especial por {v}. Chefe, metade do tempo." },
   { id: "olho-pesado", name: "Olho Pesado", cls: "bardo", group: "basica", lv: 12, kind: "shout", mp: 18, cd: 24, range: 3, dur: 3, val: [1.5, 2.8], unit: "s", valName: "Dormem por", color: "#b8a8ff", desc: "Três notas, e os olhos pesam: quem estiver a até 3 quadrados cochila por {v}. Chefe, metade do tempo." },
 ];
-export const SKILLS: Skill[] = [...DE_GRUPO, ...DE_AREA, 
+export const SKILLS: Skill[] = [...DE_GRUPO, ...DE_AREA, ...LEVA_2, 
   // ---------------------------------------------------------------- Guerreiro: básicas
   { id: "brutal", name: "Golpe Brutal", cls: G, group: "basica", lv: 1, kind: "melee", mp: 10, cd: 4, power: 2.2, range: 1, color: "#ffb060", desc: "Um golpe com todo o peso da arma: {p} de dano no alvo." },
   { id: "giro", name: "Giro de Aço", cls: G, group: "basica", lv: 1, kind: "ring", mp: 16, cd: 6, power: 0.45, dur: 3, color: "#9fe0ff", desc: "O ciclone: gira a arma por 3 segundos, e dá pra andar girando. {p} de dano duas vezes por segundo nos 8 quadrados em volta. Outro ataque interrompe." },

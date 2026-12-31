@@ -25,6 +25,8 @@ const CORTES = import.meta.glob("../assets/ui/corte-*.webp", { eager: true, quer
 type Folha = { cols: number; rows: number; map: Record<string, number> };
 // "Chamar Montaria" mostra a que está escolhida: quem monta a tela atualiza isto a cada quadro da interface
 export const sela: { id: string } = { id: "monta-baio" };
+// o mesmo desenho, pra quem não é React (as marcas em cima dos inimigos, em overlay.ts)
+export const estiloIcone = (of: "golpes", id: string) => { const a = ATLAS[of] as Folha, i = a.map[id] ?? 0; return `background-image:url(${SRC[of]});background-size:${a.cols * 100}% ${a.rows * 100}%;background-position:${((i % a.cols) / (a.cols - 1)) * 100}% ${(Math.floor(i / a.cols) / (a.rows - 1)) * 100}%`; };
 export function Icon({ of, id, label, className = "" }: { of: Sheet; id: string; label?: string; className?: string }) {
   if (of === "golpes" && id === "montar") (of = "montarias"), (id = sela.id);
   const nome = `corte-${corte.cls}`, own = of === "itens" ? (ATLAS as unknown as Record<string, Folha>)[nome] : undefined, meu = own?.map[id] !== undefined;

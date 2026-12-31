@@ -9,6 +9,7 @@ import { simbolo, FxHeroi, sorte, v, type V3 } from "./fx-heroi";
 import { disco, faixa, fatia } from "../sim/formas";
 import { geoOf, type GolpesFx } from "./golpes-fx";
 import { aura50, cenas50, pulso50 } from "./golpes-50";
+import { auraLeva2, cenasLeva2, pulsoLeva2 } from "./golpes-leva2";
 import { auraBardo, cenasBardo, ecoa, estouraBardo } from "./golpes-bardo";
 import { auraLadino, cenasLadino, passouRaspando, pelasCostas } from "./golpes-ladino";
 import { anjoAge, cenasSuporte, estouraSuporte, type Mesa } from "./golpes-suporte";
@@ -148,7 +149,7 @@ export class GolpesHeroi {
   private mesa0?: Mesa;
   private outras0?: Record<string, (c: Cena) => void>;
   private get outras() {
-    return (this.outras0 ??= { ...cenasSuporte(this.mesa), ...cenasBardo(this.mesa), ...cenasLadino(this.mesa), ...cenas50(this.mesa) });
+    return (this.outras0 ??= { ...cenasSuporte(this.mesa), ...cenasBardo(this.mesa), ...cenasLadino(this.mesa), ...cenas50(this.mesa), ...cenasLeva2(this.mesa) });
   }
   // Bardo: a canção que está no ar (repete a frase, baixinho, durante a luta) e o golpe que ecoou
   private frase = 0;
@@ -158,10 +159,10 @@ export class GolpesHeroi {
     if ((this.frase += dt) > 7) (this.frase = 0), som(id, 0.3);
   }
   // a habilidade que continua (giro, brasa, totem, veneno) fez efeito de novo
-  pulso(id: string, me: V3, p: V3, b: V3 | null, yaw: number) {
+  pulso(id: string, me: V3, p: V3, b: V3 | null, yaw: number, n = 0) {
     this.atual = id;
     som(id + "~");
-    pulso50(id, me, p, b, yaw, SKILL[id].color, this.mesa);
+    if (!pulsoLeva2(id, p, b, me, SKILL[id].color, n, this.mesa)) pulso50(id, me, p, b, yaw, SKILL[id].color, this.mesa);
   }
   costas(p: V3) {
     pelasCostas(p, this.mesa);
@@ -784,9 +785,9 @@ export class GolpesHeroi {
     this.atual = "teimosia", this.abala(me.clone().setY(0), "@teimosia", c, 1.5, { yaw: 0 }), V.light(alto(me, 1.4), c, 9, 0.7, 10), fx.brasao(me, "@teimosia", c, 1.4, 1), fx.sobe(me, c, 34, 0.8, 3.2, { branco: "#fff0c0", size: 5 }), this.treme(0.8);
   }
   // o que fica no corpo enquanto o efeito dura
-  aura(id: string, me: V3, dt: number) {
+  aura(id: string, me: V3, dt: number, n = 5) {
     const { V, fx } = this, chance = (n: number) => rnd() < dt * n;
-    auraLadino(id, me, dt, this.mesa), aura50(id, me, dt, this.mesa);
+    auraLadino(id, me, dt, this.mesa), aura50(id, me, dt, this.mesa), auraLeva2(id, me, dt, n, this.mesa);
     if (id === "manto" && chance(16)) { const a = rnd() * 6.28; V.spark({ pos: v(me.x + cos(a) * 0.55, 0.15 + rnd() * 1.5, me.z + sin(a) * 0.55), vel: v(-sin(a) * 0.5, -0.3, cos(a) * 0.5), color: "#ffffff", color2: "#ffe28a", life: 0.7, size: 3.2, drag: 1 }); }
     if (id === "veu" && chance(14)) { const a = rnd() * 6.28; V.spark({ pos: v(me.x + cos(a) * 0.5, 0.3 + rnd() * 1.5, me.z + sin(a) * 0.5), vel: v(0, -0.5, 0), color: "#ffffff", color2: "#fff2c0", life: 0.8, size: 3.2, drag: 1 }); }
     if (id === "lavar" && chance(16)) { const a = rnd() * 6.28; V.spark({ pos: v(me.x + cos(a) * 0.45, 1.7 * rnd() + 0.1, me.z + sin(a) * 0.45), vel: v(0, -1.1, 0), color: "#ffffff", color2: "#c8f4ff", life: 0.5, size: 3.4, drag: 0.5 }); }

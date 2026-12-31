@@ -25,11 +25,31 @@ export const MECANICAS: Record<ClassId, Mecanica> = {
 // `skill`: o primeiro inimigo que a habilidade acerta; `outro`: cada acerto a mais dela, senão bando devolveria mais do que o golpe gasta. `custo` por habilidade: ataque gasta, e o que defende, provoca, salva ou dura minutos é de graça (dá pra usar com a barra vazia)
 export const IMPETO = {
   auto: 12, skill: 9, outro: 1, corte: 4, chega: 15, some: 5,
-  custo: { brutal: 20, giro: 25, rasteira: 10, quebra: 20, "golpe-misericordia": 35, triplo: 25, linha: 25, sangria: 20, redemoinho: 35, sede: 20, ombro: 15, abalo: 25, contra: 15, chamado: 10, investida: 0, grito: 0, "linha-frente": 0, "meia-lua": 20, "abrir-guarda": 10, provocar: 0, folego: 0, fio: 0, pele: 0, muralha: 0 } as Record<string, number>,
+  custo: { brutal: 20, giro: 25, rasteira: 10, quebra: 20, "golpe-misericordia": 35, triplo: 25, "peso-ferro": 20, "golpe-armado": 30, linha: 25, sangria: 20, redemoinho: 35, sede: 20, ombro: 15, abalo: 25, contra: 15, chamado: 10, investida: 0, grito: 0, "linha-frente": 0, "meia-lua": 20, "abrir-guarda": 10, provocar: 0, folego: 0, fio: 0, pele: 0, muralha: 0 } as Record<string, number>,
 };
 // SKILLS QUE USAM A MECÂNICA da classe (REGRAS.md, "Habilidades com a cara da classe"). As do Ladino moram nas brechas, em tiles.ts
 export const JURA = new Set(["sagrado", "pancada"]); // contam dois golpes do Juramento; o Julgamento completa, se faltarem até dois
 export const NA_FURIA: Record<string, number> = { machadada: 0.3, ceifada: 0.3 }; // quanto sai mais forte com a Fúria cheia (na metade, metade)
+// LEVA 2: o que cada uma faz além do que está escrito na habilidade
+export const LEVA2 = {
+  fura: 4, // Fura-Couraça: % da defesa por brecha
+  ferro: { min: 0.3, escudo: 0.12, dura: 8, lento: 4 }, // Peso do Ferro: força com quase nada de Ímpeto; escudo com a barra cheia
+  furia: 30, // Estouro de Fúria: o mínimo
+  selo: { raio: 2, volta: 0.8 }, // Juramento em alvo selado: alcance, e quanto do golpe leva quem está em volta
+  contagio: { quantos: 4, longe: 2, fraco: 0.5 },
+  severa: { raio: 3, cura: 0.75 },
+  silencio: 4, // Acorde Final: segundos sem canção
+};
+export const ACORDE: Record<string, { pw?: number; sangra?: number; eco?: number; recarga?: number; dull?: number }> = { marcha: { pw: 1.4 }, "hino-lamina": { sangra: 0.6 }, "cantiga-eco": { eco: 0.45 }, "hino-tempestade": { recarga: 3 }, "hino-muralha": { dull: 20 } };
+export const PAR: Record<Elemento, Elemento> = { fogo: "raio", gelo: "fogo", raio: "gelo", arcano: "fogo" }; // Prisma: o segundo elemento que vai junto
+// o que fica preso no inimigo e todo mundo vê: ícone, nome e o que faz
+export type SinalId = "fura-couraca" | "selo-luz" | "flecha-cravada" | "ferida-luz";
+export const SINAL: Record<SinalId, { nome: string; cor: string; diz: string }> = {
+  "fura-couraca": { nome: "Armadura furada", cor: "#ffb070", diz: "Perdeu 4% da defesa por brecha." },
+  "selo-luz": { nome: "Selo de Luz", cor: "#ffe89a", diz: "Se o Juramento explodir aqui, pega todos em volta e cura o grupo." },
+  "flecha-cravada": { nome: "Flecha cravada", cor: "#e8c86a", diz: "O próximo crítico de quem cravou arranca a flecha e explode." },
+  "ferida-luz": { nome: "Ferida de Luz", cor: "#ffd8c0", diz: "Bater aqui devolve vida a quem é do grupo do Clérigo." },
+};
 export const FOCO_REAGE = 1.25; // Foco Elemental: as reações
 export const BOLA_LARGA = 2; // Bola de Fogo em alvo marcado por outro elemento: raio da explosão
 export const NOTA: Record<string, { ganha: string; pw?: number; eco?: number; cd?: number; dull?: number; sangra?: number }> = { // Nota Cortante, conforme a canção no ar

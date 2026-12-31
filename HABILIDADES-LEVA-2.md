@@ -1,4 +1,4 @@
-# Habilidades novas, leva 2 (31/12/2026): APROVADA ("Por hora pode ser"), em construção
+# Habilidades novas, leva 2 (31/12/2026): APROVADA ("Por hora pode ser"), feita (REGRAS.md, "Leva 2")
 
 Duas por classe, níveis 8 e 14, todas em cima da mecânica da classe, todas com ícone à vista. Nenhuma atual sai. Números são o ponto de partida: medir em arena, bandos e tríade antes de publicar.
 Regras do dono: nada de passiva nova, dano por tipo de inimigo, nem habilidade que dependa de sorte ou de bloquear.

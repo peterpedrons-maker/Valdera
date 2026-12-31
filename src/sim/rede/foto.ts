@@ -53,6 +53,7 @@ export function jeito(m: Mob): Jeito {
   if (m.angry) o.bravo = m.dono?.eu ?? "";
   if (m.brecha) o.brecha = m.brecha;
   if (m.elem) o.elem = m.elem;
+  if (m.sinais?.length) o.sinais = m.sinais.map((q) => [q.id, q.n ?? 0]);
   if (m.dots.length) o.dots = m.dots.map((d) => d.tint);
   if (m.under) o.under = 1;
   if (m.rush) o.rush = 1;
@@ -64,7 +65,7 @@ export function poeJeito(m: Mob, j: Jeito, eu: string) {
   for (const k of DO_SIM) s[k] = j[k];
   TEMPOS.forEach((k, i) => (q[k] = (j.mal as string | undefined)?.[i] === "1" ? 1 : 0));
   (m.angry = j.bravo !== undefined), (m.foco = j.bravo && j.bravo !== eu ? ({ id: j.bravo } as never) : null);
-  (m.brecha = j.brecha as number | undefined), (m.elem = j.elem as never), (m.dots = ((j.dots as string[] | undefined) ?? []).map((tint) => ({ t: 1, tick: 1, power: 0, tint })));
+  (m.brecha = j.brecha as number | undefined), (m.elem = j.elem as never), (m.sinais = (j.sinais as [string, number][] | undefined)?.map(([id, n]) => ({ id: id as never, n, t: 1, v: 0, de: "" }))), (m.dots = ((j.dots as string[] | undefined) ?? []).map((tint) => ({ t: 1, tick: 1, power: 0, tint })));
   (m.under = !!j.under), (m.rush = !!j.rush);
 }
 // cada um só recebe o que é dele: o que há na sacolinha dos outros nem sai do servidor

@@ -80,8 +80,9 @@ export function passaVulto(m: Mob, dono: TileWorld | null, dt: number, bate: (po
   for (const k of ["weakT", "markT", "dullT", "muteT", "reageT", "elemT", "hurtT", "brechaT", "costasT"] as const) { const q = m as unknown as Record<string, number>; if (q[k] > 0) q[k] = Math.max(0, q[k] - dt); }
   if (m.brecha && !(m.brechaT! > 0)) m.brecha = 0;
   if (!((m.elemT ?? 0) > 0)) m.elem = undefined;
+  if (m.sinais) m.sinais = m.sinais.filter((q) => (q.t -= dt) > 0);
   for (const d of m.dots) { d.t -= dt; if ((d.tick -= dt) <= 0) (d.tick += 1), dono && bate(d.power); }
   m.dots = m.dots.filter((d) => d.t > 0);
 }
-export const limpa = (m: Mob) => { m.dots = [], (m.markT = m.weakT = m.dullT = 0), (m.brecha = 0), (m.elem = undefined); };
+export const limpa = (m: Mob) => { m.dots = [], (m.markT = m.weakT = m.dullT = 0), (m.brecha = 0), (m.elem = undefined), (m.sinais = undefined); };
 export type { Rng };

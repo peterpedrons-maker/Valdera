@@ -40,7 +40,28 @@ Hoje são 205 peças, mas quase todas pedem só um ou dois ofícios.
 
 ## 3. Poções, tônicos, óleos e frascos (Ervas)
 - **Poções de vida e mana:** continuam a primeira receita, com 1 erva só.
-- **Tônicos novos:** Mente (mana aos poucos), Foco (recargas um pouco mais rápidas) e do Grupo (metade do efeito, pra quem está perto). Dividem a espera com os seis de hoje.
+- **Tônicos: um pra cada situação** (pedido do dono). Seis já existem, dez entram:
+
+| Pra quê | Tônico | O que faz | |
+|---|---|---|---|
+| Sumir | da Sombra | Invisível por 5 s; atacar desfaz | já existe |
+| Bater mais | da Fúria | Mais ataque por 10 s | já existe |
+| Bater mais | do Olho Vivo | Mais chance de crítico por 10 s | novo |
+| Bater mais | do Carrasco | Mais dano crítico por 10 s | novo |
+| Bater mais | da Pressa | Ataca mais rápido por 10 s | novo |
+| Bater mais | do Fura-Ferro | Ignora parte da armadura por 10 s | novo |
+| Aguentar | Pele de Pedra | Sofre menos dano por 8 s | já existe |
+| Aguentar | do Gigante | Mais vida máxima por 20 s | novo |
+| Aguentar | do Véu | Um escudo que segura o próximo dano | novo |
+| Aguentar | do Espelho | Mais resistência a magia por 10 s | novo |
+| Curar | de Regeneração | Recupera vida em 10 s | já existe |
+| Curar | da Sanguessuga | Parte do dano volta em vida por 10 s | novo |
+| Energia | da Mente | Recupera mana em 10 s (o do Guerreiro enche Ímpeto) | novo |
+| Energia | do Foco | Recargas mais rápidas por 10 s | novo |
+| Se mexer | do Vento | Anda mais rápido, e lentidão não pega | já existe |
+| Se livrar | de Limpeza | Tira veneno, fogo, lentidão e o resto | já existe |
+
+  Um de cada vez, com a mesma espera pra todos: ter muitos dá escolha, não dá força somada. Cada um sai em três tamanhos (nível 10, 25 e 40), e a receita mais simples pede duas ervas. **Versão do grupo** (30+): metade do efeito, pra quem está perto.
 - **Óleos de arma**, 30 minutos, um por vez: Fio (fura mais armadura), Brasa (queima aos poucos), Geada (deixa lento).
 - **Frascos de arremesso**, na mesma espera dos tônicos: Fogo, Fumaça e Teia.
 
@@ -94,7 +115,7 @@ Hoje são 42 pratos, mas todos usam um peixe só. A cozinha passa a ter peixe, c
 |---|---|---|
 | 1 | Janela nova, pesca com 30 peixes, carne e cozinha | É o que todo mundo usa desde o nível 1 |
 | 2 | Equipamento em até quatro ofícios, peças de oficina, jeito da peça | Faz um jogador precisar do outro |
-| 3 | Tônicos, óleos, frascos e encomendas | Variedade em cima de base pronta |
+| 3 | Os 10 tônicos novos, óleos, frascos e encomendas | Variedade em cima de base pronta |
 | 4 | Fazenda e moinho | É a maior; entra com a cozinha já madura |
 
 Cada leva passa por duelo, bando e masmorra antes de ir pro ar.

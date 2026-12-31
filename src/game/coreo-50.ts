@@ -5,18 +5,18 @@ import type { WeaponId } from "./rig";
 
 // Os gestos das 40 habilidades do nível 50. `C50` vale pras duas armas da classe; onde a segunda arma pede outra mão, a versão dela
 // está em `C50_ARMA`. A pancada cai em 0,2 s, como em todas.
-const E0: Pe = [0.15, 0.18, 10], D0: Pe = [-0.17, -0.18, -34], EF: Pe = [0.18, 0.5, 8];
-type T3 = [number, number, number];
-const X = (t: number, o: Partial<Passo>): Passo => ({ t, ...o });
-const C = (dur: number, passos: Passo[], o: Partial<Coreo> = {}): Coreo => ({ dur, passos, ...o });
+export const E0: Pe = [0.15, 0.18, 10], D0: Pe = [-0.17, -0.18, -34], EF: Pe = [0.18, 0.5, 8];
+export type T3 = [number, number, number];
+export const X = (t: number, o: Partial<Passo>): Passo => ({ t, ...o });
+export const C = (dur: number, passos: Passo[], o: Partial<Coreo> = {}): Coreo => ({ dur, passos, ...o });
 // o mesmo tiro, um atrás do outro, sem voltar pra guarda
 const repete = (c: Coreo, n: number, cada: number): Coreo => {
   const l = c.passos.filter((p) => p.t < 0.32), k = cada / 0.33;
   return { dur: n * cada + 0.2, passos: Array.from({ length: n }, (_, i) => l.map((p, j) => ({ ...p, t: 0.02 + i * cada + p.t * k, c: p.c && [p.c[0], p.c[1] + (i % 3 - 1) * 5, p.c[2]] as T3, ...(j ? {} : { h: (p.h ?? 0) - 0.02 * (i % 2) }) }))).flat() };
 };
-const ESC: { L: T3; sh: T3 } = { L: [0.17, 1.0, 0.32], sh: [0.22, 0.05, 1] };
-const COLO: Partial<Passo> = { L: [0.36, 1.13, 0.34], bL: [0.86, 0.46, 0.1], cL: [1, -0.7, -0.2] };
-const PALMA: Partial<Passo> = { pR: [0.15, 0, -1], dR: [0.85, -0.45, 0.1], cR: [-1, -0.5, -0.1] };
+export const ESC: { L: T3; sh: T3 } = { L: [0.17, 1.0, 0.32], sh: [0.22, 0.05, 1] };
+export const COLO: Partial<Passo> = { L: [0.36, 1.13, 0.34], bL: [0.86, 0.46, 0.1], cL: [1, -0.7, -0.2] };
+export const PALMA: Partial<Passo> = { pR: [0.15, 0, -1], dR: [0.85, -0.45, 0.1], cR: [-1, -0.5, -0.1] };
 
 export const C50: Record<string, Coreo> = {
   // ================================================================ limpar bando: o ataque em área do nível 4
@@ -424,12 +424,12 @@ export const C50: Record<string, Coreo> = {
 };
 
 // dois machados: o da esquerda faz o espelho do da direita
-const par = (c: Coreo): Coreo => ({ ...c, passos: c.passos.map(({ pL: _p, dL: _d, cL: _c, g: _g, ...p }) => (p.seg || !p.R ? p : { ...p, L: [-p.R[0] + (Math.abs(p.R[0]) < 0.2 ? 0.16 : 0), p.R[1] + 0.03, p.R[2] + 0.02] as T3, ...(p.b && { bL: [-p.b[0], p.b[1], p.b[2]] as T3 }) })) });
+export const par = (c: Coreo): Coreo => ({ ...c, passos: c.passos.map(({ pL: _p, dL: _d, cL: _c, g: _g, ...p }) => (p.seg || !p.R ? p : { ...p, L: [-p.R[0] + (Math.abs(p.R[0]) < 0.2 ? 0.16 : 0), p.R[1] + 0.03, p.R[2] + 0.02] as T3, ...(p.b && { bL: [-p.b[0], p.b[1], p.b[2]] as T3 }) })) });
 // flauta: o corpo faz a mesma coisa, e ela acompanha a boca
 const boca = (s: number): Partial<Passo> => ({ R: [-0.02, 1.235 - s * 0.05, 0.35], b: [0, -0.4 - s, 0.9], cR: [-1, -0.75, 0], cL: [1, -0.75, 0], g: 1 });
-const sopra = (c: Coreo): Coreo => ({ dur: c.dur, passos: c.passos.map(({ L: _l, bL: _b, cL: _c, R, pR: _p, dR: _d, cR: _r, ...p }, i) => (p.seg ? p : { ...p, c: p.c && [p.c[0] * 0.6, p.c[1] * 0.6, p.c[2]], o: p.o && [p.o[0], p.o[1] * 0.6], ...(R || !i ? boca(((R?.[1] ?? 1) - 1) * -0.5) : {}) })) });
+export const sopra = (c: Coreo): Coreo => ({ dur: c.dur, passos: c.passos.map(({ L: _l, bL: _b, cL: _c, R, pR: _p, dR: _d, cR: _r, ...p }, i) => (p.seg ? p : { ...p, c: p.c && [p.c[0] * 0.6, p.c[1] * 0.6, p.c[2]], o: p.o && [p.o[0], p.o[1] * 0.6], ...(R || !i ? boca(((R?.[1] ?? 1) - 1) * -0.5) : {}) })) });
 // besta: a direita não larga o gatilho; quem gesticula é a esquerda
-const canhota = (c: Coreo): Coreo => ({ dur: c.dur, passos: c.passos.map(({ R, dR, pR, cR: _r, bL: _b, L: _l, corda: _c, ...p }) => (p.seg ? p : { ...p, q: p.q && [p.q[0], -p.q[1], 0], c: p.c && [p.c[0], -p.c[1], 0], g: 0, R: [-0.34, 0.92, 0.14], b: [0.1, -0.3, 1], ...(R && { L: [-R[0], R[1], R[2]] as T3 }), ...(dR && { dL: [-dR[0], dR[1], dR[2]] as T3 }), ...(pR && { pL: [-pR[0], pR[1], pR[2]] as T3 }) })) });
+export const canhota = (c: Coreo): Coreo => ({ dur: c.dur, passos: c.passos.map(({ R, dR, pR, cR: _r, bL: _b, L: _l, corda: _c, ...p }) => (p.seg ? p : { ...p, q: p.q && [p.q[0], -p.q[1], 0], c: p.c && [p.c[0], -p.c[1], 0], g: 0, R: [-0.34, 0.92, 0.14], b: [0.1, -0.3, 1], ...(R && { L: [-R[0], R[1], R[2]] as T3 }), ...(dR && { dL: [-dR[0], dR[1], dR[2]] as T3 }), ...(pR && { pL: [-pR[0], pR[1], pR[2]] as T3 }) })) });
 const de = (ids: string[], f: (c: Coreo) => Coreo) => Object.fromEntries(ids.map((k) => [k, f(C50[k])]));
 export const C50_ARMA: Partial<Record<WeaponId, Record<string, Coreo>>> = {
   axes: { ...de(["sangue-ferve", "dois-gumes", "totem-pedra", "espiritos"], par), decapitar: C(1.0, [

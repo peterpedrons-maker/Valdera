@@ -324,6 +324,24 @@ Toda reação também deixa quem a sofreu batendo 10% mais fraco por 4 s (Vapor,
 
 **Masmorra de grupo:** com a Postura Defensiva e a Luz Viva o grupo aguenta mais, então ali o inimigo bate 7% mais forte (`DOI_EM_GRUPO`, medido com `npm run triade`). No resto do mundo nada mudou.
 
+### Leva 2: duas por classe, em cima da mecânica
+
+Ideias do dono pro Ladino, e a mesma pegada nas outras (31/12/2026). Chegam nos níveis 8 e 14. Dados em `data/skills-leva2.ts`, o que fazem a mais em `LEVA2` (`mecanicas.ts`), cenas em `golpes-leva2.ts`, gestos em `coreo-leva2.ts`.
+
+| Classe | 8 | 14 |
+|---|---|---|
+| Ladino | **Fura-Couraça**: tira 4% da defesa por brecha por 8 s, sem gastar | **Lâminas Inquietas**: guarda as brechas do último alvo (mesmo caído), perde uma a cada 2 a 3 s, e crava no próximo |
+| Guerreiro | **Peso do Ferro**: gasta todo o Ímpeto, e muda com a postura | **Golpe Armado**: 1,5 s parado, e um golpe enorme. Alvo que sai ou atordoamento perdem o golpe, sem gastar |
+| Bárbaro | **Estouro de Fúria**: gasta toda a Fúria (30 no mínimo) em 5 × 5 | **Ainda Não Acabou**: 20 s sem a Fúria esfriar, e abate enche |
+| Paladino | **Selo de Luz**: o Juramento que explode no selado pega 5 × 5 e cura o grupo | **Luz Purificada**: as outras habilidades batem mais por 8 s |
+| Caçador | **Flecha Cravada**: o próximo crítico de quem cravou explode em 3 × 3 | **Passo de Caça**: 6 s atirando correndo sem perder ritmo, e cada flecha comum conta 2 de Mira |
+| Mago | **Contágio**: o elemento do alvo passa pra até 4 vizinhos; neles a reação sai com metade da força e não respinga | **Prisma**: a próxima magia leva dois elementos e reage sozinha |
+| Clérigo | **Ferida de Luz**: quem do grupo bater no alvo recupera parte do dano | **Luz Severa**: 8 s com a cura queimando mais forte e a 3 quadrados, curando 25% menos |
+| Bardo | **Acorde Final**: encerra a canção num golpe que muda com ela; 4 s sem canção | **Coro do Povo**: 10 s com a canção mais forte e sem gastar mana |
+
+- **Tudo tem ícone** (pedido do dono): o que fica preso no inimigo (`Mob.sinais`) aparece em cima dele, pra todo mundo. O quadro do alvo e a barra do chefe mostram isso e também lento, preso, atordoado, guarda quebrada, enfraquecido, calado e sangrando (`males.ts`).
+- **Robô de teste:** pergunta antes se a habilidade cabe (`cabe`, em `prova.ts`), e o personagem de prova divide os pontos entre as habilidades de sempre.
+
 ### Habilidades com a cara da classe
 
 Além da passiva, algumas habilidades mexem com a mecânica da classe (números em `data/mecanicas.ts`). As do Ladino já são assim: abrem e gastam brechas.

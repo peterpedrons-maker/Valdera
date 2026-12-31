@@ -5,7 +5,7 @@ import { FLOORS, FS } from "../src/sim/data/caves";
 import { ACOES } from "../src/sim/acoes";
 import { DE_AREA, SKILL, classSkills, largo, saltos, skillConj } from "../src/sim/data/skills";
 import { acertaCurva, dureza, folga, killsFor, xpToNext } from "../src/sim/progression";
-import { fighter } from "../src/sim/prova";
+import { cabe, fighter } from "../src/sim/prova";
 import { Rng } from "../src/sim/rng";
 import { ATACA, Arena, TileWorld, cheb, key, parteDe, temCorpo, type Mob } from "../src/sim/tiles";
 import { corpo } from "../src/sim/rede/foto";
@@ -19,7 +19,7 @@ const G: Record<string, string> = {}; (globalThis as { localStorage?: unknown })
 const CLS: ClassId[] = ["paladino", "clerigo", "mago", "cacador", "barbaro", "ladino", "bardo", "guerreiro"], DT = 0.05, V = () => ({ x: 0, y: 0, z: 0, set() { return this; } }) as never;
 let n = 0; const ok = (nome: string, f: () => void) => { if (process.env.SO && !nome.includes(process.env.SO)) return; const c = COM_CONJ.test(nome) ? [] : Object.values(SKILL).filter((q) => q.conj).map((q) => [q, q.conj] as const); for (const [q] of c) q.conj = undefined; try { f(); n++; } catch (e) { console.error(`FALHOU: ${nome}`); throw e; } finally { for (const [q, v] of c) q.conj = v; } };
 // as provas que olham o efeito de uma magia soltam ela na hora; as que olham a luta de verdade usam a conjuração
-const COM_CONJ = /conjura|^duelo|^oito jogadores|guerra/i;
+const COM_CONJ = /leva 2, Guerreiro|conjura|^duelo|^oito jogadores|guerra/i;
 type J = { W: TileWorld; ch: Character; sk: string[] };
 function monta(chao: string, lv: number, cls: ClassId[], grupo = true, semente = 5) {
   const f = FLOORS.find((q) => q.id === chao)!, A = new Arena(true), rng = new Rng(semente), map = { blocked: (x: number, z: number) => f.open[(z - f.oz) * FS + (x - f.ox)] !== 1, passa: () => true };
@@ -147,8 +147,8 @@ for (const cls of ["guerreiro", "barbaro", "paladino", "ladino"] as ClassId[]) o
     const A = new Arena(true), W = new TileWorld(ch, { blocked: (x: number, z: number) => Math.abs(x) > 12 || Math.abs(z) > 12, passa: () => true } as never, new Rng(3 + lado), [{ monster: "javali", x: 9, z: 9, radius: 2, groups: 1, groupSize: [2, 2], respawn: 9999, levels: [48, 48] }] as never, [0, 0], V(), V, () => false, A), [m, longe] = A.mobs;
     const poe = (q: Mob, x: number, z: number) => { A.occ.delete(key(q.x, q.z)); (q.x = q.fx = x), (q.z = q.fz = z), (q.t = 1), (q.path = []); A.occ.add(key(x, z)); }; W.moveTo(0, 0); poe(m, Math.round(Math.sin((lado * Math.PI) / 4)), Math.round(Math.cos((lado * Math.PI) / 4))), poe(longe, 11, 11);
     for (const q of A.mobs) (q.sim.hp = q.sim.stats.hpMax = 1e8), (q.sim.stats.eva = 0), (q.brecha = 5), (q.brechaT = 99), (q.angry = true), (q.dono = W); if (s.exec) m.sim.hp = 1e7; const era = m.sim.hp;
-    ch.stats.acc = 1e6, ch.stats.block = 10, ch.d.mp = ch.impeto ? 100 : 9999, (W.me.facing = ((lado + vira) * Math.PI) / 4), (W.target = modo === "marcado" ? m : modo === "alvo longe" ? longe : null); W.cast(s.id); if (modo === "alvo longe") assert.equal(W.target, longe, "a marca fica onde estava");
-    for (let i = 0; i < 22 && m.sim.hp >= era; i++) (W.me.atk = 99), (m.stun = longe.stun = 9), A.passa(DT); assert.ok(m.sim.hp < era, `${s.name}, ${modo}, lado ${lado}, virado ${vira}`);
+    ch.stats.acc = 1e6, ch.stats.block = 10, ch.d.mp = ch.impeto ? 100 : 9999, (W.me.facing = ((lado + vira) * Math.PI) / 4), (W.target = modo === "marcado" ? m : modo === "alvo longe" ? longe : null), (W.mec.n = cls === "barbaro" ? 100 : 0); W.cast(s.id); if (modo === "alvo longe") assert.equal(W.target, longe, "a marca fica onde estava");
+    for (let i = 0; i < (s.conj ? 44 : 22) && m.sim.hp >= era; i++) (W.me.atk = 99), (m.stun = longe.stun = 9), A.passa(DT); assert.ok(m.sim.hp < era, `${s.name}, ${modo}, lado ${lado}, virado ${vira}`);
   }
 });
 ok("Corrente de Raios: dois saltos no nível 1, seis no 19", () => {
@@ -184,7 +184,7 @@ ok("a sacolinha fica depois que o corpo some, e no fim é de quem passar", () =>
 const duelam = (A: Arena, a: J, b: J, rng: Rng) => {
   a.W.moveTo(b.W.me.x + 3, b.W.me.z); const d = { a: a.W, b: b.W, x: b.W.me.x, z: b.W.me.z, conta: PVP.conta, t: PVP.dura }; a.W.duelo = b.W.duelo = d; let t = 0; const fins: string[] = [];
   for (; a.W.duelo && t < 200; t += DT) {
-    if (d.conta <= 0) for (const j of [a, b]) { const m = j.W.rivais[0]; if (!m) continue; if (j.W.target !== m && !m.sim.hide) j.W.attack(m); if (!j.W.chan && rng.chance(0.2)) j.W.cast(rng.pick(j.sk)); }
+    if (d.conta <= 0) for (const j of [a, b]) { const m = j.W.rivais[0]; if (!m) continue; if (j.W.target !== m && !m.sim.hide) j.W.attack(m); if (!j.W.chan && rng.chance(0.2)) { const id = rng.pick(j.sk); if (cabe(j.W, id)) j.W.cast(id); } }
     A.passa(DT); for (const j of [a, b]) { for (const e of j.W.events) if (e.k === "duelo" && !["conta", "vale"].includes(e.fase)) fins.push(e.fase); else if (e.k === "die") fins.push("morreu"); j.W.events.length = 0; }
   }
   return { t: t - PVP.conta, fins };
@@ -246,7 +246,7 @@ ok("Luz Viva: o dano do Clérigo cura quem está pior, e a cura dele queima quem
 });
 ok("duelo: as oito classes, todas contra todas, no nível 20 e no 40", () => {
   const tempos: number[] = [], ganha: Record<string, number> = {}, lutas: Record<string, number> = {};
-  for (const lv of [20, 40]) for (let i = 0; i < 8; i++) for (let j = i; j < 8; j++) for (const s of [1, 2]) {
+  for (const lv of [20, 40]) for (let i = 0; i < 8; i++) for (let j = i; j < 8; j++) for (const s of (process.env.SEM ?? "1,2").split(",").map(Number)) {
     const { A, l: [a, b], rng } = monta("mina-1", lv, [CLS[i], CLS[j]], false, s * 97 + i * 8 + j); A.mobs.length = 0; A.zones.length = 0; A.occ.clear(); const xp = a.ch.d.xp + b.ch.d.xp, r = duelam(A, a, b, rng); tempos.push(r.t);
     assert.ok(!r.fins.includes("morreu"), "no duelo ninguém morre"); assert.equal(r.fins.length, 2, r.fins.join()); assert.equal(a.ch.d.xp + b.ch.d.xp, xp); assert.ok(!a.W.duelo && !b.W.duelo && !a.W.target && !b.W.target && a.ch.d.hp > 0 && b.ch.d.hp > 0);
     if (i !== j && !r.fins.includes("empate")) { const v = (a.ch.d.feitos?.v ? CLS[i] : CLS[j]); ganha[v] = (ganha[v] ?? 0) + 1; } if (i !== j) for (const q of [CLS[i], CLS[j]]) lutas[q] = (lutas[q] ?? 0) + 1;
@@ -339,6 +339,47 @@ ok("Mago conjura parado: andar cancela sem gastar nada, apanhar não atrapalha, 
   { const t = [1, 10, 19].map((n) => skillConj(SKILL.meteoro, n)); assert.ok(t[0] === 1.6 && t[1] < t[0] && t[2] < t[1] && t[2] > 1, "cada ponto encurta a conjuração"); const tem = (c: string) => Math.max(0, ...Object.values(SKILL).filter((s) => s.cls === c && s.conj).map((s) => s.conj!)); for (const c of CLS) if (c !== "mago") assert.ok(tem(c) < tem("mago"), c + " conjura tanto quanto o Mago"); for (const c of ["paladino", "cacador", "clerigo"]) assert.ok(tem(c) > 0, c); assert.ok(!Object.values(SKILL).some((s) => s.conj && s.kind === "heal"), "cura não conjura"); }
   { const c = cena(); c.W.cast("bola"); c.passa(0.3); c.W.moveTo(c.m.x - 1, c.m.z); c.W.follow = false; c.m.stun = 0; c.W.cast("nova"); assert.ok(!c.W.chan && c.W.cds.nova > 0, "o gelo devia sair na hora"); c.passa(0.5); assert.ok(c.m.rootT > 0.5 && c.m.slowT > 2, "o gelo devia prender e deixar lento"); }
 });
+// ---- LEVA 2: duas por classe, cada uma em cima da mecânica
+{ const monta2 = (cls: string, n = 1, lv = 20) => { const ch = new Character(fighter(cls as never, lv, false)), A = new Arena(true), W = new TileWorld(ch, { blocked: () => false, passa: () => true } as never, new Rng(4), [], [0, 0], V(), V, () => false, A); W.moveTo(0, 0); W.follow = false;
+    for (let i = 0; i < n; i++) W.place("bandido", lv, 6 + (i % 3), Math.floor(i / 3), 1); for (const m of A.mobs) (m.stun = 1e9), (m.sim.hp = m.sim.stats.hpMax = 1e9), (m.sim.stats.eva = 0), (m.angry = true); ch.stats.critRate = 0; ch.stats.acc = 1e9; const m = A.mobs[0]; W.moveTo(m.x - 1, m.z); W.target = m; W.manso = true;
+    const cheia = () => { ch.d.mp = ch.impeto ? 100 : 1e5; }, passa = (t: number) => { for (let i = 0; i < t * 20; i++) A.passa(0.05); }, usa = (id: string, t = 1) => { ch.d.skills[id] ??= 1; W.gcd = 0; cheia(); for (const q of A.mobs) (q.angry = true), (q.dono = W); const h = A.mobs.map((q) => q.sim.hp); W.events.length = 0; W.cast(id); const saiu = W.events.some((e) => e.k === "spell" || e.k === "pulso"), diz = W.events.filter((e) => e.k === "warn").map((e) => (e as { text: string }).text).join(); passa(t); return { d: A.mobs.map((q, i) => h[i] - q.sim.hp), saiu, diz }; };
+    cheia(); return { ch, A, W, m, l: A.mobs, passa, usa }; };
+  ok("leva 2, Ladino: Fura-Couraça tira 4% por brecha sem gastar; as lâminas guardam, somem com o tempo e cravam no próximo, mesmo com o primeiro caído", () => {
+    const c = monta2("ladino", 2); c.usa("talho"); c.usa("talho"); c.W.cds = {}; const antes = (c.W.abre(c.m, 4), c.m.brecha!); assert.ok(antes >= 4); c.usa("fura-couraca", 0.4); const f = c.m.sinais!.find((q) => q.id === "fura-couraca")!; assert.equal(f.v, 4 * c.m.brecha!); assert.ok(c.m.brecha! >= antes, "gastou as brechas");
+    c.m.sim.hp = 0; c.W.bury(c.m); c.W.target = c.l[0]; const n = c.m.brecha!; c.usa("laminas-inquietas", 0.05); assert.equal(c.W.guardadas(), n); c.passa(2.2); assert.equal(c.W.guardadas(), n - 1); assert.ok(!(c.W.cds["laminas-inquietas"] > 0), "a espera começou antes de cravar");
+    c.l[0].brecha = 0; c.usa("laminas-inquietas", 0.05); assert.equal(c.l[0].brecha, n - 1); assert.equal(c.W.guardadas(), 0); assert.ok(c.W.cds["laminas-inquietas"] > 5);
+    const d = monta2("ladino"); assert.match(d.usa("laminas-inquietas").diz, /brecha/);
+  });
+  ok("leva 2, Guerreiro: Peso do Ferro gasta tudo e segue a postura; o Golpe Armado se perde se o alvo sai ou se atordoam", () => {
+    const c = monta2("guerreiro", 2); const cheio = c.usa("peso-ferro", 0.6); assert.ok(cheio.d[0] > 0 && cheio.d[1] > cheio.d[0] * 0.6, `na ofensiva o vizinho leva inteiro: ${cheio.d} ${c.l.map((q) => [q.x, q.z, q.group])} ${[c.W.me.x, c.W.me.z]} ${c.W.mec.postura}`); c.W.cds = {}; c.W.gcd = 0; c.ch.d.mp = 30; const h = c.m.sim.hp; c.W.cast("peso-ferro"); assert.ok(c.ch.d.mp < 1); c.passa(0.6); assert.ok(h - c.m.sim.hp < cheio.d[0] * 0.75, "com pouca barra devia ser mais fraco");
+    c.W.cds = {}; c.W.mec.postura = "defensiva"; const d = c.usa("peso-ferro", 0.4); assert.equal(d.d[1], 0); assert.ok(c.W.buff("peso-ferro")!.pool! > c.ch.stats.hpMax * 0.1); c.W.cds = {}; c.W.mec.postura = "oportunista"; c.usa("peso-ferro", 0.4); assert.ok(c.m.slowT > 3);
+    const g = monta2("guerreiro"); assert.ok(!g.usa("golpe-armado", 0.5).saiu && g.W.chan); g.passa(1.4); assert.ok(g.W.cds["golpe-armado"] > 0); g.W.cds = {}; g.usa("golpe-armado", 0.5); const mp = g.ch.d.mp; g.W.moveTo(g.m.x - 4, g.m.z); g.passa(1.4); assert.ok(!(g.W.cds["golpe-armado"] > 0) && g.ch.d.mp >= mp - 1, "perdido não gasta"); g.W.moveTo(g.m.x - 1, g.m.z); g.usa("golpe-armado", 0.5); g.W.st.stun = 1; g.passa(1.5); assert.ok(!(g.W.cds["golpe-armado"] > 0));
+  });
+  ok("leva 2, Bárbaro: o Estouro pede Fúria e gasta tudo; com Ainda Não Acabou ela não esfria, e abate enche", () => {
+    const c = monta2("barbaro", 3); c.W.mec.n = 10; assert.match(c.usa("estouro-furia").diz, /Fúria/); c.W.mec.n = 100; const a = c.usa("estouro-furia", 0.1); assert.ok(a.saiu && c.W.mec.n === 0); c.passa(0.5); assert.ok(c.l.filter((m) => m.sim.hp < 1e9).length >= 2);
+    c.W.mec.n = 60; c.usa("nao-acabou", 12); assert.equal(c.W.mec.n, 60); c.W.mec.n = 20; c.m.sim.hp = 1; c.W.bury(c.m); assert.ok(c.W.mec.n >= 30); c.passa(22); assert.ok(c.W.mec.n < 30, "acabou e não esfriou");
+  });
+  ok("leva 2, Paladino: o Juramento em alvo selado pega longe e cura; a Luz Purificada reforça as outras, não ela mesma", () => {
+    const c = monta2("paladino", 3), longe = c.l.find((q) => q !== c.m && Math.max(Math.abs(q.x - c.m.x), Math.abs(q.z - c.m.z)) === 2)!; assert.ok(longe); c.usa("selo-luz", 0.6); c.W.mec.n = 4; c.ch.d.hp = Math.round(c.ch.stats.hpMax * 0.5); const h = longe.sim.hp, v = c.ch.d.hp; c.usa("julgamento", 1); assert.ok(longe.sim.hp < h, "não chegou em quem está a 2 quadrados"); assert.ok(c.ch.d.hp > v + c.ch.stats.hpMax * 0.02);
+    const mede = (com: boolean) => { let t = 0; for (let i = 0; i < 30; i++) { c.W.cds = {}; c.W.mec.n = 0; c.W.buffs = com ? [{ id: "luz-purificada", name: "", t: 9, max: 9, v: 20 }] : []; t += c.usa("aurora", 0.5).d[0]; } return t; }, k = mede(true) / mede(false); assert.ok(k > 1.1 && k < 1.32, `${k}`);
+  });
+  ok("leva 2, Caçador: a flecha só explode no crítico de quem cravou, e pega os vizinhos; no Passo de Caça atira correndo sem perder ritmo", () => {
+    const c = monta2("cacador", 2); c.ch.stats.critRate = 0; c.usa("flecha-cravada", 0.8); assert.ok(c.W.sinal(c.m, "flecha-cravada")); c.W.mec.n = 0; const h = c.l[1].sim.hp; c.usa("certeiro", 0.8); assert.ok(c.W.sinal(c.m, "flecha-cravada"), "explodiu sem crítico"); c.W.cds = {}; c.W.mec.n = 5; c.usa("certeiro", 1); assert.ok(!c.W.sinal(c.m, "flecha-cravada") && c.l[1].sim.hp < h);
+    const tiros = (com: boolean) => { const d = monta2("cacador"); d.W.manso = false; d.W.moveTo(d.m.x - 4, d.m.z); d.W.target = d.m; if (com) d.ch.d.skills["passo-caca"] = 1, d.W.buffs.push({ id: "passo-caca", name: "", t: 99, max: 99, v: 10 }); let n = 0; for (let i = 0; i < 400; i++) { const x = Math.floor(i / 20) % 2; d.W.me.dir = [0, x ? 1 : -1]; d.A.passa(0.05); n += d.W.events.filter((e) => e.k === "swing").length; d.W.events.length = 0; } return n; }, a = tiros(false), b = tiros(true); assert.ok(a > 3 && b > a * 1.3, `${a} e ${b}`);
+  });
+  ok("leva 2, Mago: o Contágio leva o elemento e a reação sai em todos, mais fraca; o Prisma reage sem marca nenhuma", () => {
+    const c = monta2("mago", 5), reage = () => c.W.events.filter((e) => e.k === "mec").length; assert.match(c.usa("contagio").diz, /elemento/); c.usa("dardo", 1.2); assert.equal(c.m.elem, "fogo"); c.usa("contagio", 1.6); const pegou = c.l.filter((q) => q.elem === "fogo").length; assert.ok(pegou >= 4, `${pegou}`); assert.ok(c.l.filter((q) => q.elemFraco).length === pegou - 1);
+    const d = monta2("mago"); d.m.elem = undefined; d.usa("prisma", 0.1); d.usa("dardo", 1.3); assert.ok(d.W.events.some((e) => e.k === "mec" && e.id === "estouro"), "não reagiu"); assert.ok(!d.W.buff("prisma")); void reage;
+  });
+  ok("leva 2, Clérigo: bater na ferida devolve vida; a Luz Severa queima mais longe e cura menos", () => {
+    const c = monta2("clerigo", 3), cura = (f: boolean) => { c.m.sinais = f ? [{ id: "ferida-luz", t: 9, v: 10, de: c.W.eu }] : []; let t = 0; for (let i = 0; i < 12; i++) { c.W.cds = {}; c.ch.d.hp = 1000; c.usa("centelha", 1.4); t += c.ch.d.hp - 1000; } return t; }; const sem = cura(false), com = cura(true); assert.ok(com > sem * 1.3, `${com} e ${sem}`);
+    const alento = (s: boolean) => { const d = monta2("clerigo", 3); d.W.moveTo(d.m.x - 3, d.m.z); d.ch.d.hp = 1000; if (s) d.usa("luz-severa", 0.1); const r = d.usa("alento", 0.6); return { vida: d.ch.d.hp, dano: r.d[0] }; }, n = alento(false), v = alento(true); assert.equal(n.dano, 0); assert.ok(v.dano > 0 && v.vida < n.vida);
+  });
+  ok("leva 2, Bardo: o Acorde Final pede canção, encerra e cala por 4 s; o Coro engrossa a canção e poupa mana", () => {
+    const c = monta2("bardo", 2); assert.match(c.usa("acorde-final").diz, /canção/); c.usa("marcha", 0.6); assert.equal(c.W.cancao, "marcha"); const r = c.usa("acorde-final", 0.1); assert.ok(r.saiu && !c.W.cancao); assert.ok(c.W.cds.marcha > 3); c.passa(1); assert.ok(c.m.sim.hp < 1e9);
+    const mana = (com: boolean) => { const d = monta2("bardo"); d.usa("marcha", 0.6); if (com) d.usa("coro-povo", 0.1); d.ch.d.mp = d.ch.stats.mpMax; d.W.combatT = 99; d.ch.stats.mpRegen = 0; d.passa(6); return d.ch.d.mp / d.ch.stats.mpMax; }; assert.ok(mana(true) > mana(false) + 0.02);
+  });
+}
 ok("fugiu do alvo marcado e parou: ninguém corre de volta sozinho; atacar de novo retoma, e quem não fugiu segue correndo até ele", () => {
   const cena = () => { const ch = new Character(fighter("guerreiro", 20, false)), A = new Arena(true), W = new TileWorld(ch, { blocked: () => false, passa: () => true } as never, new Rng(4), [], [0, 0], V(), V, () => false, A); W.moveTo(0, 0); const m = (W.place("bandido", 20, 6, 0, 1), A.mobs[0]); m.stun = 1e9; m.sim.hp = m.sim.stats.hpMax = 1e8;
     const passa = (t: number) => { for (let i = 0; i < t * 20; i++) W.update(0.05); }, d = () => Math.max(Math.abs(W.me.x - m.x), Math.abs(W.me.z - m.z)); return { W, m, passa, d }; };

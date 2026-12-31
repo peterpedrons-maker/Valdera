@@ -50,6 +50,7 @@ import { Critters } from "./critters";
 import { trajeDe } from "./aparencia";
 import { nomeClasse } from "../sim/data/aparencia";
 import { HERO_SCALE, Hero } from "./hero";
+import { malesDe, type Mal } from "../sim/males";
 import { ladoDe } from "../sim/lado";
 import { Arremessos, encena } from "./arremessos";
 import { Sacolinhas } from "./sacolinhas";
@@ -155,13 +156,13 @@ export interface Hud {
   choose: boolean; // já pode escolher o caminho?
   bar: ({ ref: string; kind: "s" | "i"; id: string; name: string; mp: number; cd: number; max: number; n: number } | null)[];
   cast: { id: string; name: string; k: number } | null; // parado usando algo
-  buffs: { id: string; name: string; left: number; max: number; de?: string }[]; // de: o amigo que deu
+  buffs: { id: string; name: string; left: number; max: number; de?: string; n?: number }[]; // de: o amigo que deu; n: conta no lugar do tempo
   mesa: { id: string; t: number }[]; // prato, petisco e tônico que ainda fazem efeito
   ills: { id: string; left: number; n: number }[]; // o que os monstros deixaram em você
   battle: { id: number; kind: string; name: string; level: number; frac: number; target: boolean; d: number }[];
   grupo: { id: string; nome: string; x: number; z: number; mapa: string; aqui: boolean }[]; // os companheiros, estejam onde estiverem (aqui: no mesmo mapa ou andar que você)
   dots: { x: number; z: number; dia?: boolean; k: "mob" | "angry" | "npc" | "offer" | "ready" | "outro" | "grupo" | OficioId }[];
-  target: { em: string | null; id: number; kind: string; name: string; level: number; hp: number; hpMax: number; boss: boolean; rare: boolean; how: string; brechas: number | null; elem: Elemento | null } | null;
+  target: { em: string | null; id: number; kind: string; name: string; level: number; hp: number; hpMax: number; boss: boolean; rare: boolean; how: string; brechas: number | null; elem: Elemento | null; males: Mal[] } | null;
   mec: { cls: ClassId; n: number; postura?: Postura; cheia: boolean } | null; // a mecânica da classe, quando ela mora em quem luta
   toasts: { id: number; icon: string; sheet: "itens" | "golpes"; text: string; color: string; t: number }[];
   corpse: { id: number; name: string; n: number; gold: number; items: ItemInstance[] } | null;
@@ -176,7 +177,7 @@ export interface Hud {
   faccao: { lado: Lado | null; honra: number; rep: number; chama: boolean; prot: number; briga: number }; // chama: já pode escolher um lado e não escolheu
   regra: RegraPvp | null; // a regra de PvP daqui (null: masmorra, onde só há duelo de regra própria)
   anuncio: { text: string; k: number } | null;
-  luta: { em: string | null; id: number; kind: string; name: string; level: number; hp: number; hpMax: number; fases: number[]; fechado: boolean; furia: boolean; alvo: boolean; brechas: number | null; elem: Elemento | null; golpe: { nome: string; k: number } | null; esc: number | null } | null; // barra de vida do chefe, no topo
+  luta: { em: string | null; id: number; kind: string; name: string; level: number; hp: number; hpMax: number; fases: number[]; fechado: boolean; furia: boolean; alvo: boolean; brechas: number | null; elem: Elemento | null; males: Mal[]; golpe: { nome: string; k: number } | null; esc: number | null } | null; // barra de vida do chefe, no topo
   emote: { text: string; k: number } | null; // o que o chefe está fazendo, no alto da tela (nunca o que o jogador deve fazer)
   warn: string;
   version: number;
@@ -1306,7 +1307,7 @@ export class Game {
     if (!m) return null;
     const s = m.sim, t = s.tpl;
     const v = W.mecBoss?.m === m ? W.mecBoss : null;
-    return { id: m.id, em: this.batendo(m), kind: faceOf(t), name: t.name, level: s.level, hp: Math.max(0, Math.ceil(s.hp)), hpMax: s.stats.hpMax, fases: (t.phases ?? []).map((p) => p.at), fechado: !!s.shut, furia: !!s.rage, alvo: W.target === m, brechas: this.noAlvo(m), elem: m.elem ?? null, golpe: v && { nome: v.d.nome, k: Math.min(1, v.t / Math.max(0.1, v.dur)) }, esc: v?.d.k === "escudo" ? Math.max(0, v.esc / Math.max(1, v.escMax)) : null };
+    return { id: m.id, em: this.batendo(m), kind: faceOf(t), name: t.name, level: s.level, hp: Math.max(0, Math.ceil(s.hp)), hpMax: s.stats.hpMax, fases: (t.phases ?? []).map((p) => p.at), fechado: !!s.shut, furia: !!s.rage, alvo: W.target === m, brechas: this.noAlvo(m), elem: m.elem ?? null, males: malesDe(m), golpe: v && { nome: v.d.nome, k: Math.min(1, v.t / Math.max(0.1, v.dur)) }, esc: v?.d.k === "escudo" ? Math.max(0, v.esc / Math.max(1, v.escMax)) : null };
   }
   // como nos MMOs antigos: a mensagem conta o que ELE faz, e quem luta descobre o que fazer
   private conta(text: string) {
@@ -1386,7 +1387,7 @@ export class Game {
       this.cena.apoio(e.id, o ?? me, !e.em);
       if (e.n) this.overlay.damage(this.head(o ?? me, 1.9), "+" + e.n, "heal");
     } else if (e.k === "costas") this.cena.costas(e.mob.pos as THREE.Vector3);
-    else if (e.k === "pulso") this.cena.pulso(e.id, this.pos, new THREE.Vector3(e.x, 0, e.z), e.mob ? (e.mob.pos as THREE.Vector3) : null, W.me.facing);
+    else if (e.k === "pulso") this.cena.pulso(e.id, this.pos, new THREE.Vector3(e.x, 0, e.z), e.mob ? (e.mob.pos as THREE.Vector3) : null, W.me.facing, e.n);
     else if (e.k === "triz") {
       this.cena.triz(me, (e.mob.pos as THREE.Vector3).clone().setY(0));
       this.overlay.damage(this.head(me, 1.9), "por um triz!", "miss");
@@ -1687,6 +1688,7 @@ export class Game {
   private pat: number | null = null; // patente da última vez, pra festejar quando sobe
   private marcas(m: Mob, vivo: boolean) {
     const c = this.ch.d.cls;
+    this.overlay.sinais(m.id, vivo ? m.sinais ?? [] : []);
     if (c === "ladino") this.overlay.brechas(m.id, vivo ? m.brecha ?? 0 : 0);
     else if (c === "mago") this.overlay.elemento(m.id, vivo ? m.elem ?? null : null);
   }
@@ -2277,7 +2279,7 @@ export class Game {
     // bicho grande: ajoelha a dois quadrados e chega o corpo mais meio metro, até o flanco
     const cp = W.chan?.ponto?.corpo && W.chan.ponto, longe = cp && cheb(cp.x, cp.z, me.x, me.z) > 1;
     this.achego.lerp(longe ? this.v.set(cp.x - me.x, 0, cp.z - me.z).setLength(0.55) : this.v.set(0, 0, 0), 1 - Math.exp(-9 * dt));
-    this.hero.update(dt, this.achego.lengthSq() > 1e-4 ? p.clone().add(this.achego) : p, me.facing, !voa && !W.montado && (me.t < 1 || !!me.dir[0] || !!me.dir[1]), !voa && (W.combatT > 0 || !!W.target) && !W.montado, voa ? "montaria" : W.montado ? "sela" : pe ? { lanca: "colher-pesca-lanca", espera: "colher-pesca", puxa: "colher-pesca-puxa" }[pe.fase] : W.chan ? (SKILL[W.chan.id]?.conj ? "conjura" : W.chan.id) : false);
+    this.hero.update(dt, this.achego.lengthSq() > 1e-4 ? p.clone().add(this.achego) : p, me.facing, !voa && !W.montado && (me.t < 1 || !!me.dir[0] || !!me.dir[1]), !voa && (W.combatT > 0 || !!W.target) && !W.montado, voa ? "montaria" : W.montado ? "sela" : pe ? { lanca: "colher-pesca-lanca", espera: "colher-pesca", puxa: "colher-pesca-puxa" }[pe.fase] : W.chan ? (SKILL[W.chan.id]?.conj ? (this.ch.d.cls === "guerreiro" ? "arma-golpe" : "conjura") : W.chan.id) : false);
     W.podeMontar = !this.cave && !this.casas.dentro && !this.prova && !voa;
     this.social.desenha(dt, (x, z) => this.naVista(x, z, 1));
     this.montada.queda(this.hero);
@@ -2303,7 +2305,7 @@ export class Game {
     this.hero.ghost(W.escondido);
     this.miraFx.update(dt, W.me.dead ? (this.mirando = null) : this.mirando, this.mirando && this.sobCursor(), W, p);
     if (!W.me.dead && this.ch.d.cls === "barbaro") this.cena.fervendo(this.head(p, 1.5), W.mec.n / 100, dt);
-    if (!W.me.dead) for (const b of W.buffs) SKILL[b.id]?.kind === "song" ? this.cena.cancao(b.id, p, dt, b.id !== W.cancao, W.combatT > 0) : this.cena.aura(b.id, p, dt);
+    if (!W.me.dead) for (const b of W.buffs) SKILL[b.id]?.kind === "song" ? this.cena.cancao(b.id, p, dt, b.id !== W.cancao, W.combatT > 0) : this.cena.aura(b.id, p, dt, W.guardadas());
     // monstros: o modelo só existe perto da vista
     const ex = Math.round(ex0), ez = Math.round(ez0), alem = voa ? 7 : 0;
     let novos = voa ? 1 : this.fade > 0 || !this.pronto ? 99 : 2; // jogando, poucos modelos novos por quadro: o bando que o chefe chama entra sem segurar a tela
@@ -2598,7 +2600,7 @@ export class Game {
       }),
       mec: W.mec.hud(),
       cast: W.montando ? { id: "montar", name: W.montando.m.nome, k: W.montando.t / TEMPO_MONTAR } : W.chan && { id: W.chan.id, name: W.chan.ponto ? OFICIOS[W.chan.ponto.of].verbo : SKILL[W.chan.id].name, k: W.chan.max ? W.chan.t / W.chan.max : -1 },
-      buffs: [...W.buffs.map((b) => ({ id: b.id, name: b.name, left: b.t, max: b.max })), ...W.apoios.l.filter((r) => !W.buff(r.id)).map((r) => ({ id: r.id, name: SKILL[r.id].name, left: r.t, max: r.max, de: r.de }))],
+      buffs: [...W.buffs.map((b) => ({ id: b.id, name: b.name, left: b.t, max: b.max, n: b.id === "laminas-inquietas" ? W.guardadas() : undefined })), ...W.apoios.l.filter((r) => !W.buff(r.id)).map((r) => ({ id: r.id, name: SKILL[r.id].name, left: r.t, max: r.max, de: r.de }))],
       ills: ills(W),
       mesa: [d.comida, d.petisco, W.ton && { id: `tonico-${W.ton.id}`, t: W.ton.t }].flatMap((q) => (q ? [{ ...q }] : [])),
       battle: near.sort((a, b) => cheb(a.x, a.z, me.x, me.z) - cheb(b.x, b.z, me.x, me.z) || a.id - b.id).slice(0, 8).map((m) => ({ id: m.id, kind: faceOf(m.sim.tpl), name: m.sim.tpl.name, level: m.sim.level, frac: m.sim.hp / m.sim.stats.hpMax, target: W.target === m, d: cheb(m.x, m.z, me.x, me.z) })),
@@ -2607,7 +2609,7 @@ export class Game {
         const q = this.questState(n.id);
         return { x: n.x, z: n.z, dia: this.doDia(n.id), k: (q === "offer" || q === "ready" ? q : "npc") as "npc" };
       }), ...this.social.outros.map((o) => ({ x: o.x, z: o.z, k: (o.grupo ? "grupo" : "outro") as "grupo" }))],
-      target: W.target && { id: W.target.id, kind: faceOf(W.target.sim.tpl), name: W.target.sim.tpl.name, level: W.target.sim.level, hp: Math.max(0, Math.ceil(W.target.sim.hp)), hpMax: W.target.sim.stats.hpMax, boss: !!W.target.sim.tpl.boss, rare: !!W.target.sim.tpl.rare, how: W.target.sim.tpl.how ?? "", brechas: this.noAlvo(W.target), elem: W.target.elem ?? null, em: this.batendo(W.target) },
+      target: W.target && { id: W.target.id, kind: faceOf(W.target.sim.tpl), name: W.target.sim.tpl.name, level: W.target.sim.level, hp: Math.max(0, Math.ceil(W.target.sim.hp)), hpMax: W.target.sim.stats.hpMax, boss: !!W.target.sim.tpl.boss, rare: !!W.target.sim.tpl.rare, how: W.target.sim.tpl.how ?? "", brechas: this.noAlvo(W.target), elem: W.target.elem ?? null, males: malesDe(W.target), em: this.batendo(W.target) },
       toasts: [...this.toasts],
       duelo: this.duelo,
       lista: this.lista && { x: this.lista.x, y: this.lista.y, itens: this.lista.l.map(({ of, icone, nome, sub }) => ({ of, icone, nome, sub })) },
