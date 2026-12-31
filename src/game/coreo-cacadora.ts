@@ -93,7 +93,7 @@ export const ARCO: Record<string, Coreo> = {
     { t: 0.36, h: -0.3, vira: -360, q: [12, -30, 0], c: [22, -4, 0], o: [2, 2], L: [0.3, 1.02, 0.44], bL: [-0.3, 0.9, 0.2], R: [-0.4, 0.62, 0.1], e: [0.16, 0.28, 6, 0], d: [-0.2, -0.26, -50, 0] },
     { t: 0.46, h: -0.32, vira: -360, c: [24, -4, 0], R: [-0.42, 0.56, 0.12], w: "pausa" },
   ] },
-  // Marca da Caça: aponta dois dedos pro alvo e risca a marca no ar
+  // Mira da Caça: dois dedos levados à frente dos olhos, medindo a presa
   marca: { dur: 0.94, passos: [
     { t: 0.1, h: -0.08, q: [0, 4, 0], c: [2, 14, 0], o: [0, 0], L: [0.38, 0.82, 0.02], bL: [0.1, 0.9, 0.4], R: [-0.02, 1.36, 0.4], dR: [0.1, 0.5, 1], pR: [0.6, -0.4, 0], cR: [-1, -0.4, 0.1], e: E0, d: D0 },
     { t: 0.18, z: 0.05, q: [2, 12, 0], c: [2, 22, 0], R: [-0.08, 1.3, 0.62], dR: [0.05, 0.1, 1], pR: [0, -1, 0.1] },

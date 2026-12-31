@@ -1692,10 +1692,9 @@ input[type="range"] { accent-color: #d9a94a; }
 .lotes .nome { gap: 3px; } .lotes .nome b { font: 700 16px/1.15 var(--serif); }
 .dono { display: flex; align-items: center; gap: 7px; min-width: 0; } .dono .icon { flex: none; width: 28px; height: 28px; border-radius: 50%; box-shadow: 0 0 0 1px #000, 0 0 0 2px #a8782e; } .dono > span { min-width: 0; display: grid; gap: 2px; }
 .dono b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 14.5px/1.1 var(--sans); color: #cfe0f4; } .dono.meu b { color: #9be08a; }
-.prazo { display: grid; gap: 4px; } .prazo i { height: 4px; border-radius: 2px; background: linear-gradient(90deg, #c1903e calc(var(--k) * 100%), #00000070 0); } .prazo.perto i { background: linear-gradient(90deg, #ff9a5a calc(var(--k) * 100%), #00000070 0); } .prazo.fim i { background: linear-gradient(90deg, #ff5a4a calc(var(--k) * 100%), #00000070 0); } .prazo.fim small { color: #ff9a8a; }
 .valor { display: grid; justify-items: end; gap: 2px; min-width: 0; } .valor .coins { font: 800 17px/1.1 var(--sans); color: #ffe08a; font-variant-numeric: tabular-nums lining-nums; } .valor.bom small { color: #9be08a; }
 .lotes .btn { min-width: 88px; justify-self: end; } .lotes .seu { justify-self: center; }
-.lotes:not(.compra) .prazo { width: 74px; } .lotes:not(.compra) .valor { min-width: 96px; }
+.lotes:not(.compra) .valor { min-width: 96px; }
 .conta .good .coins { font-size: 18px; } .conta li + li { color: #d8c49a; } .conta .barraca { margin-top: 5px; padding-top: 6px; border-top: 1px solid #7d5a2660; color: #9be08a; }
 .da-mochila { margin: 4px 0 0; font: 700 15px/1.2 var(--serif); color: var(--gold); }
 .port .lotes-topo, .land .lotes-topo { display: none; }

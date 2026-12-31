@@ -364,10 +364,10 @@ export class GolpesHeroi {
     },
     chuva: ({ a, f, c, me, dur }) => {
       const { fx, V } = this;
-      fx.glifo(a, "@chuva", c, 1.65, dur + 0.2, { gira: 0.4, op: 0.75 });
+      fx.glifo(a, "@chuva", c, 2.6, dur + 0.2, { gira: 0.4, op: 0.75 });
       fx.em(0.22, () => { for (let i = -1; i <= 1; i++) fx.lanca(alto(me, 1.9).addScaledVector(f, 0.35), v(f.x * 0.4 + i * 0.18, 1, f.z * 0.4), c, 4, 0.34, 0.36); V.impact(alto(me, 1.9).addScaledVector(f, 0.35), false, c); });
       // flecha de guerra: vem de onde a Caçadora está, de ponta, e fica fincada no mesmo ângulo, até o chão virar paliteiro
-      for (let t = 0.3, i = 0; t < dur - 0.35; t += 0.085, i++) fx.em(t, () => { const u = i * 2.4 + sorte(0.4), k = 1.75 * Math.sqrt((i % 11) / 11 + 0.04), at = v(a.x + cos(u) * k, 0, a.z + sin(u) * k); this.G.put("seta", "cai", at, c, 0, { s: 1.55 + rnd() * 0.35, dur: 1.4, tomba: 0.4 + sorte(0.07), rot: Math.atan2(-f.x, -f.z) + sorte(0.16), raiz: false }), i % 2 || fx.em(0.36, () => this.G.poeira(at, 0.5)); });
+      for (let t = 0.3, i = 0; t < dur - 0.35; t += 0.055, i++) fx.em(t, () => { const u = i * 2.4 + sorte(0.4), k = 2.65 * Math.sqrt((i % 11) / 11 + 0.04), at = v(a.x + cos(u) * k, 0, a.z + sin(u) * k); this.G.put("seta", "cai", at, c, 0, { s: 1.55 + rnd() * 0.35, dur: 1.4, tomba: 0.4 + sorte(0.07), rot: Math.atan2(-f.x, -f.z) + sorte(0.16), raiz: false }), i % 2 || fx.em(0.36, () => this.G.poeira(at, 0.5)); });
     },
     perna: ({ a, c, me, f }) => {
       const { fx, V } = this, fly = 0.24 + me.distanceTo(a) * 0.045;
@@ -386,11 +386,12 @@ export class GolpesHeroi {
       for (let i = 0; i < 4; i++) fx.em(0.05 + i * 0.07, () => V.afterimage(this.hero.rig, "#a8e08a", 0.24, 0.3));
       fx.em(0.36, () => V.dustBurst(me, 12, 2));
     },
-    marca: ({ a, c }) => {
-      const { fx, V } = this, w = this.hero.weapon === "crossbow" ? "L" : "R";
-      for (let i = 0; i < 24; i++) fx.em(0.16 + (i / 24) * 0.42, () => V.spark({ pos: this.mao(w), color: "#ffffff", color2: c, life: 0.5, size: 5, drag: 0 }));
-      fx.em(0.2, () => fx.glifo(a, "mira", c, 1.15, 1.5, { gira: 0.9 }));
-      fx.em(0.58, () => (fx.brasao(a.clone().setY(-0.7), "mira", c, 1.1, 0.55), V.ring(a, 1.3, 0.4, c, 0.2), fx.lanca(this.mao(w), alto(a, 1).sub(this.mao(w)), c, this.mao(w).distanceTo(alto(a, 1)), 0.18, 0.3), fx.sobe(a, c, 12, 0.6, 1.5)));
+    // a mira se acende nos olhos de quem caça: o círculo fecha em volta, risca o chão e sobe com ele
+    marca: ({ me, c, f }) => {
+      const { fx, V } = this, olho = () => alto(me, 1.62).addScaledVector(f, 0.22);
+      for (let i = 0; i < 26; i++) fx.em(0.08 + (i / 26) * 0.44, () => { const a = i * 0.62, r = 1.3 - i * 0.045, o = olho(); V.spark({ pos: v(o.x + cos(a) * r, o.y + sin(a * 2) * 0.12, o.z + sin(a) * r), color: "#ffffff", color2: c, life: 0.4, size: 5, drag: 0 }); });
+      fx.em(0.12, () => fx.glifo(me, "mira", c, 1.9, 1.3, { gira: 0.9 }));
+      fx.em(0.55, () => (fx.brasao(me, "mira", c, 1.3, 0.7), V.ring(me, 1.7, 0.4, c, 0.2), V.light(olho(), c, 5, 0.4, 7), fx.lanca(olho(), f, c, 3.4, 0.3, 0.34), fx.sobe(me, c, 16, 0.7, 1.7)));
     },
     trio: ({ f, a, c, me }) => {
       const { fx, V } = this, fly = 0.24 + me.distanceTo(a) * 0.045;
@@ -786,6 +787,8 @@ export class GolpesHeroi {
     if (id === "vela" && chance(3)) V.spark({ pos: v(me.x - 0.42, 1.62 + rnd() * 0.05, me.z), vel: v(sorte(0.1), 0.5, 0), color: "#fff6c0", color2: "#ffa040", life: 0.5, size: 4.4, drag: 1 });
     if (id === "clamor" && chance(12)) fx.sobe(me, "#a8ffc0", 1, 0.6, 1.6);
     if (id === "anjo" && chance(5)) { const s = rnd() < 0.5 ? 1 : -1; V.spark({ pos: v(me.x + s * (0.4 + rnd() * 0.35), 1.7 + rnd() * 0.4, me.z - 0.2), vel: v(0, -0.5, 0), color: "#ffffff", color2: "#ffe9a0", life: 1, size: 4, drag: 1 }); }
+    // Mira da Caça: a mira roda na altura dos olhos
+    if (id === "marca" && chance(26)) { const a = (performance.now() / 260) % 6.28 + (rnd() < 0.5 ? PI : 0); V.spark({ pos: v(me.x + cos(a) * 0.62, 1.62, me.z + sin(a) * 0.62), vel: v(0, 0.12, 0), color: "#fff0d8", color2: "#ff9a5a", life: 0.4, size: 3.8, drag: 1 }); }
     // Peso do Ar: tudo cai, dentro do alcance de verdade (3 quadrados), e a beira fica riscada no chão
     if (id === "peso-ar") {
       for (let i = 0; i < 2; i++) if (chance(34)) { const a = rnd() * 6.28, r = Math.sqrt(rnd()) * 3.4; V.spark({ pos: v(me.x + cos(a) * r, 1.6 + rnd() * 0.9, me.z + sin(a) * r), vel: v(0, -4.2, 0), color: "#ffffff", color2: "#8aa8ff", life: 0.42, size: 5, drag: 0.1 }); }

@@ -17,6 +17,7 @@ import { Quests } from "../src/ui/Windows";
 import { Skills } from "../src/ui/Skills";
 import { Conquistas } from "../src/ui/Conquistas";
 import { Faccao } from "../src/ui/Faccao";
+import { Leilao } from "../src/ui/Leilao";
 import { Guerra } from "../src/sim/social/guerra";
 import { REPUTACAO } from "../src/sim/faccoes";
 import { Desmanche } from "../src/ui/Desmanche";
@@ -59,6 +60,8 @@ for (const cls of CLS) {
     }
   }
   for (const lv of [1, 4, 5, 20, 50]) { const c = new Character(fighter(cls, lv, false)); assert.ok(renderToStaticMarkup(<Skills game={{ ch: c } as never} hud={{ level: lv, sp: c.d.sp, choose: false, bar: [] } as never} start={() => () => {}} place={() => {}} />).length > 500), n++; }
+  // leilão: comprar, com anúncio de item e de recurso, sem prazo nenhum escrito
+  { const c = new Character(fighter(cls, 40, false)), it = Object.values(c.d.equip)[0]!, lotes = [{ id: 1, dono: "x", nome: "Zoio", cls: "ladino", nv: 22, item: it, qtd: 1, preco: 900 }, { id: 2, dono: "eu", nome: "Eu", rec: "minerio-cru", qtd: 40, preco: 7 }]; const g = { ch: c, pedeSocial() {}, social: { pregao: { rev: 1, lotes, gaveta: { ouro: 5, itens: [], rec: {}, livro: [] } } } } as never, h = { level: 40, gold: 1e5, talk: null, social: { eu: { id: "eu" } } } as never, t = renderToStaticMarkup(<Leilao game={g} hud={h} />); assert.ok(t.includes("Zoio") && !/undefined|NaN|horas|acabando/.test(t), t.slice(0, 200)), n++; }
   // facção: antes do nível, escolhendo, e dos dois lados com cada reputação, com e sem notícia da guerra
   { const G = new Guerra(); G.dono = { morro: "lioren", passo: "dravok" }, G.pontos = { morro: [3, 9] }, G.gente = [2, 1]; G.ontem = { lado: "dravok", terras: [1, 1], pagou: 900, gente: 1 }; G.soldo.set("eu", 50);
     for (const lado of [null, "dravok", "lioren"] as const) for (const level of [9, 16, 50]) for (const rep of [0, -30, -100, -250, -500]) for (const guerra of [null, G.vista("eu", 1e12, 4000), G.vista("x", 1e12, 0)]) { const g = { social: { guerra }, pedeSocial() {} } as never, h = { level, faccao: { lado, honra: level * 200, rep, chama: true, prot: 0, briga: 0 } } as never, t = renderToStaticMarkup(<Faccao game={g} hud={h} />); assert.ok(!/undefined|NaN/.test(t)), n++; assert.equal(t.includes("Lutar por Dravok"), !lado && level >= 16); if (lado) assert.ok(t.includes(REPUTACAO[[0, -30, -100, -250, -500].indexOf(rep)].nome)); } }

@@ -86,7 +86,7 @@ refaz a cada meio minuto. Conta bloqueada não aparece. Cálculo em `Mundo.ranki
 
 ## Leilão
 A Valéria, na praça de Tresvias, guarda o que a pessoa quer vender e vende sozinha, mesmo com ela fora do jogo (`src/ui/Leilao.tsx`, regras em `social/regras.ts LEILAO`, contas em `social/central.ts`).
-- Vende item solto da mochila e recurso da sacola. Prazo de 12, 24 ou 48 horas, até 30 anúncios por pessoa.
+- Vende item solto da mochila e recurso da sacola. Sem prazo: o anúncio fica até vender ou a pessoa tirar. Até 30 anúncios por pessoa (`LEILAO.porPessoa`).
 - Pôr à venda custa 2% (no mínimo 10 de ouro), que não volta. Da venda ficam 12%. Tudo isso vai pro **cofre do leilão** (`cofreLeilao`, gravado), guardado pra facção que dominar a terra repartir por dia. O ouro e o que não vendeu esperam em "Meus anúncios".
 - Comprar pede confirmação. O preço que a pessoa viu vai junto: se mudou, a compra não acontece.
 - O leilão tem linha própria no banco: voltar uma versão do servidor não apaga o que está guardado. Personagem com coisa no leilão não pode ser apagado.

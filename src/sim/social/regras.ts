@@ -43,7 +43,8 @@ export const limpa = (s: string, n: number) => String(s ?? "").replace(/[\u0000-
 export const mesmo = (a: string, b: string) => a.localeCompare(b, "pt", { sensitivity: "base" }) === 0;
 
 // ------------------------------------------------------------------ leilão
-export const LEILAO = { taxa: 0.02, taxaMin: 10, imposto: 0.12, porPessoa: 30, total: 1500, horas: [12, 24, 48], preco: 2e9 };
+// sem prazo: o anúncio fica até vender ou o dono tirar. Quem segura o tamanho do livro é o limite por pessoa
+export const LEILAO = { taxa: 0.02, taxaMin: 10, imposto: 0.12, porPessoa: 30, total: 3000, preco: 2e9 };
 export const taxaLeilao = (preco: number, qtd: number) => Math.max(LEILAO.taxaMin, Math.ceil(preco * qtd * LEILAO.taxa)); // pra anunciar; não volta
 export const liquido = (total: number) => Math.max(1, Math.round(total * (1 - LEILAO.imposto)));
 // quanto a pessoa receberia pela mesma venda na barraca dela

@@ -534,7 +534,7 @@ mesmo tempo não dá. Aguenta pouco, então o jogo dela é não deixar ninguém 
 | Nv | Habilidade | Efeito | Mana | Recarga |
 |---|---|---|---|---|
 | 1 | **Tiro Certeiro** | Uma flecha puxada até o fim: **210% → 382%** de dano num alvo a até 6 quadrados. | 10 | 4 s |
-| 1 | **Chuva de Flechas** | Flechas caem numa área de 3 × 3 no alvo: **45% → 82%** de dano por segundo, por 5 segundos. | 20 | 10 s |
+| 1 | **Chuva de Flechas** | Flechas caem numa área de 5 × 5 no alvo: **70% → 127%** de dano por segundo, por 5 segundos. | 20 | 9 s |
 | 10 | **Tiro na Perna** | Causa **120% → 218%** de dano, e o alvo fica 40% mais lento por 5 segundos. | 9 | 9 s |
 | 20 | **Flecha Perfurante** | Atravessa todos em linha reta, até 6 quadrados: **170% → 309%** de dano em cada um. | 18 | 8 s |
 | 50 | **Tiro de Abate** | Uma flecha só, no lugar certo, a até 7 quadrados: **440% → 800%** de dano. Só pega em alvo com menos de 25% da vida, e, se ele cair, metade da recarga volta. | 22 | 14 s |
@@ -545,7 +545,7 @@ mesmo tempo não dá. Aguenta pouco, então o jogo dela é não deixar ninguém 
 | Nv | Habilidade | Efeito | Mana | Recarga |
 |---|---|---|---|---|
 | 1 | **Salto para Trás** | Salta 3 quadrados pra longe do alvo. Quem estava encostado fica 40% mais lento por 3 segundos. | 8 | 10 s |
-| 1 | **Marca da Caça** | Marca um inimigo: ele recebe **12% → 24%** a mais de dano por 12 segundos. | 15 | 20 s |
+| 1 | **Mira da Caça** | Reforço em si mesmo: **12% → 24%** a mais de dano em qualquer inimigo, por 15 segundos. | 15 | 20 s |
 | 30 | **Assobio** | O inimigo larga você e vai ver o que foi, por **3 → 6 s**. Golpe nele quebra o engano. Chefe: metade do tempo. | 10 | 18 s |
 | 40 | **Ervas do Mato** | Recupera **18% → 32%** da vida em 4 s, mesmo andando. | 22 | 75 s |
 

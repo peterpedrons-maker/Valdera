@@ -17,7 +17,7 @@ Tudo é decidido no servidor. Facção, guerra de guilda e mapa aberto entram mu
 - **Ninguém morre:** quem perde continua de pé, com 30% da vida. Não se perde XP, ouro nem item.
 - **Vitórias** ficam contadas no personagem, e quem está perto vê quem venceu.
 - **Força:** no duelo o dano vale 40% do normal, a cura 45%, e atordoar, prender e atrasar duram a metade. Cada classe tem um ajuste próprio, medido
-  em lutas de todas contra todas (níveis 20 e 40): metade dos duelos acaba em até 30 segundos, e cada classe ganha de 39% a 64%.
+  em lutas de todas contra todas (níveis 20 e 40): metade dos duelos acaba em até 30 segundos, e cada classe ganha de 46% a 55%, medido em mais de 2 mil lutas por nível.
   `npm run arena` mede de novo.
 - Lutar contra gente não treina atributo.
 

@@ -2,7 +2,7 @@
 // some ou nasce ouro, se some ou nasce item, ou se alguém acaba em dois grupos. Vai junto na build: isto é o que um dia manda no servidor.
 import "./confere-apoio";
 import { Central } from "../src/sim/social/central";
-import { BANCA_TAXA, GRUPO_MAX, GUILDA_OURO, PAPEL_DE, liquido, naBarraca, nivelGuilda, parteXp } from "../src/sim/social/regras";
+import { LEILAO, BANCA_TAXA, GRUPO_MAX, GUILDA_OURO, PAPEL_DE, liquido, naBarraca, nivelGuilda, parteXp } from "../src/sim/social/regras";
 import type { Aviso, Bolsa, Pedido } from "../src/sim/social/tipos";
 import { addItem } from "../src/sim/inventory";
 import { ITEM_TPL } from "../src/sim/data/items";
@@ -81,10 +81,10 @@ function mundo(semente = 5) {
 { // leilão: anuncia, compra parte, vende com o dono fora, tira, vence, e nada se perde
   const { C, bolsas, av, pede, anda } = mundo(), A = bolsas.Ana.d, B = bolsas.Bento.d, it = A.inv.find((e) => e.item.qty === 50)!.item, tenho = (d: typeof A, tpl: string) => d.inv.filter((e) => e.item.tpl === tpl).reduce((s, e) => s + e.item.qty, 0);
   A.rec = { "minerio-cru": 40 };
-  ok("anuncia", !pede("Ana", { t: "leilao.poe", uid: it.uid, qtd: 30, preco: 100, horas: 24 })), ok("a coisa sai da mochila e a taxa é paga", tenho(A, it.tpl) === 20 && A.gold === 1e6 - 60);
-  ok("recurso também", !pede("Ana", { t: "leilao.poe", rec: "minerio-cru", qtd: 40, preco: 7, horas: 12 })), ok("e sai do saco", !A.rec["minerio-cru"]);
-  ok("não anuncia o que não tem", !!pede("Ana", { t: "leilao.poe", rec: "minerio-cru", qtd: 1, preco: 7, horas: 12 }) && !!pede("Ana", { t: "leilao.poe", uid: "nada", qtd: 1, preco: 7, horas: 12 }) && !!pede("Ana", { t: "leilao.poe", uid: it.uid, qtd: 99, preco: 7, horas: 12 }));
-  ok("preço e prazo tortos não passam", [0, -5, 1.5, NaN, 1e12].every((preco) => !!pede("Ana", { t: "leilao.poe", uid: it.uid, qtd: 1, preco, horas: 24 })) && !!pede("Ana", { t: "leilao.poe", uid: it.uid, qtd: 1, preco: 5, horas: 999 }));
+  ok("anuncia", !pede("Ana", { t: "leilao.poe", uid: it.uid, qtd: 30, preco: 100 })), ok("a coisa sai da mochila e a taxa é paga", tenho(A, it.tpl) === 20 && A.gold === 1e6 - 60);
+  ok("recurso também", !pede("Ana", { t: "leilao.poe", rec: "minerio-cru", qtd: 40, preco: 7 })), ok("e sai do saco", !A.rec["minerio-cru"]);
+  ok("não anuncia o que não tem", !!pede("Ana", { t: "leilao.poe", rec: "minerio-cru", qtd: 1, preco: 7 }) && !!pede("Ana", { t: "leilao.poe", uid: "nada", qtd: 1, preco: 7 }) && !!pede("Ana", { t: "leilao.poe", uid: it.uid, qtd: 99, preco: 7 }));
+  ok("preço torto não passa", [0, -5, 1.5, NaN, 1e12].every((preco) => !!pede("Ana", { t: "leilao.poe", uid: it.uid, qtd: 1, preco })));
   C.sai("Ana"), C.pede("Bento", { t: "leilao.ve", rev: 0 }), ok("o livro chega em quem abre", av.Bento.some((q) => q.t === "leilao" && q.p.lotes.length === 2)); const [p1, m1] = [...C.lotes];
   ok("compra parte com o dono fora do jogo", !pede("Bento", { t: "leilao.compra", id: p1.id, qtd: 10, preco: 100 }) && tenho(B, it.tpl) === 60 && B.gold === 1e6 - 1000), ok("o que sobrou continua à venda", p1.qtd === 20);
   ok("preço que mudou, quantidade demais: não", !!pede("Bento", { t: "leilao.compra", id: p1.id, qtd: 1, preco: 1 }) && !!pede("Bento", { t: "leilao.compra", id: p1.id, qtd: 21, preco: 100 }));
@@ -94,8 +94,10 @@ function mundo(semente = 5) {
   ok("retira o ouro da venda, menos 12%", !pede("Ana", { t: "leilao.saca" }) && A.gold === era + 880 + 246), ok("só uma vez", !!pede("Ana", { t: "leilao.saca" }) && A.gold === era + 1126 && C.cofreLeilao === 60 + 10 + 154), ok("o cofre sobrevive a reabrir", D.cofreLeilao === C.cofreLeilao), ok("a barraca rende mais que o leilão, em qualquer preço", [10, 300, 1000, 5000, 2e4, 1e6].every((t) => naBarraca(t) - BANCA_TAXA > liquido(t)));
   ok("ninguém tira o anúncio dos outros", !!pede("Bento", { t: "leilao.tira", id: p1.id }) && C.lotes.length === 1), ok("nem compra o próprio", !!pede("Ana", { t: "leilao.compra", id: p1.id, qtd: 1, preco: 100 }));
   ok("tira o próprio, e volta", !pede("Ana", { t: "leilao.tira", id: p1.id }) && tenho(A, it.tpl) === 40 && !C.lotes.length);
-  pede("Ana", { t: "leilao.poe", uid: A.inv.find((e) => e.item.tpl === it.tpl)!.item.uid, qtd: 5, preco: 9, horas: 12 }), anda(12 * 3600 + 5), ok("venceu sem vender: espera na gaveta", !C.lotes.length && tenho(A, it.tpl) === 35), pede("Ana", { t: "leilao.saca" }), ok("e volta inteiro", tenho(A, it.tpl) === 40);
-  C.leiloeiro = () => false, ok("longe do leiloeiro, nada", !!pede("Ana", { t: "leilao.poe", uid: it.uid, qtd: 1, preco: 5, horas: 24 }) && !!pede("Ana", { t: "leilao.saca" }));
+  pede("Ana", { t: "leilao.poe", uid: A.inv.find((e) => e.item.tpl === it.tpl)!.item.uid, qtd: 5, preco: 9 }), anda(90 * 86400), ok("três meses depois continua à venda", C.lotes.length === 1 && tenho(A, it.tpl) === 35), pede("Ana", { t: "leilao.tira", id: C.lotes[0].id }), pede("Ana", { t: "leilao.saca" }), ok("tirou, e volta inteiro", tenho(A, it.tpl) === 40);
+  { const u = () => A.inv.find((e) => e.item.tpl === it.tpl)!.item.uid; for (let i = 0; i < LEILAO.porPessoa; i++) pede("Ana", { t: "leilao.poe", uid: u(), qtd: 1, preco: 9 }); ok("limite por pessoa", C.lotes.length === LEILAO.porPessoa && /limite|anúncios/.test(pede("Ana", { t: "leilao.poe", uid: u(), qtd: 1, preco: 9 }))); for (const q of [...C.lotes]) pede("Ana", { t: "leilao.tira", id: q.id }); ok("e nada se perde", tenho(A, it.tpl) === 40); }
+  { const g = JSON.parse(JSON.stringify(C.guarda())); g.leilao.lotes = [{ id: 7, dono: "Ana", nome: "Ana", rec: "minerio-cru", qtd: 3, preco: 5, ate: 1 }]; const E = new Central(() => {}); E.abre(g); E.passa(Date.now() + 9e9); ok("anúncio de antes, com prazo vencido, fica à venda", E.lotes.length === 1 && !("ate" in E.lotes[0])); }
+  C.leiloeiro = () => false, ok("longe do leiloeiro, nada", !!pede("Ana", { t: "leilao.poe", uid: it.uid, qtd: 1, preco: 5 }) && !!pede("Ana", { t: "leilao.saca" }));
 }
 { // barraca e dado
   const { C, pede, aceita, bolsas, anda } = mundo(), it = bolsas.Ana.d.inv[0].item;
@@ -127,7 +129,7 @@ for (const semente of [1, 2, 3, 4]) {
       const m = v.troca.meu, vazio = !m.ouro && !m.itens.length;
       C.pede(q, vazio ? (item && r.range(0, 1) < 0.5 ? { t: "troca.poe", uid: item.uid, qtd: ni(1, item.qty) } : { t: "troca.ouro", n: ni(1, bolsas[q].d.gold) }) : m.travou && v.troca.dele.travou ? { t: "troca.confirma" } : { t: "troca.trava" });
     }
-    else if (r.range(0, 1) < 0.2) { const k = C.lotes.length ? um(C.lotes) : null, d = r.range(0, 1); C.pede(q, k && d < 0.55 ? { t: "leilao.compra", id: k.id, qtd: ni(1, Math.min(9, k.qtd)), preco: k.preco } : k && d < 0.65 ? { t: "leilao.tira", id: k.id } : d < 0.75 || !item ? { t: "leilao.saca" } : { t: "leilao.poe", uid: item.uid, qtd: ni(1, item.qty), preco: ni(1, 900), horas: 12 }); }
+    else if (r.range(0, 1) < 0.2) { const k = C.lotes.length ? um(C.lotes) : null, d = r.range(0, 1); C.pede(q, k && d < 0.55 ? { t: "leilao.compra", id: k.id, qtd: ni(1, Math.min(9, k.qtd)), preco: k.preco } : k && d < 0.65 ? { t: "leilao.tira", id: k.id } : d < 0.75 || !item ? { t: "leilao.saca" } : { t: "leilao.poe", uid: item.uid, qtd: ni(1, item.qty), preco: ni(1, 900) }); }
     else C.pede(q, um(l));
     if (r.range(0, 1) < 0.01) { const w = um(NOMES), f = C.contas.get(w)!.f; f.online ? C.sai(w) : C.entra({ ...f }, bolsas[w]); }
     anda(r.range(0, 1.6));

@@ -104,8 +104,6 @@ export class Central {
       for (const q of vencidos) if (q.tipo !== "amigo") this.diz(q.de, `${this.nome(q.para)} não respondeu.`);
       this.muda();
     }
-    const vence = this.lotes.filter((q) => q.ate <= agora);
-    if (vence.length) { this.lotes = this.lotes.filter((q) => q.ate > agora), this.leilaoRev++; for (const q of vence) this.naGaveta(q.dono, q, `${this.nomeLote(q)} não vendeu.`), this.diz(q.dono, `${this.nomeLote(q)} não vendeu. Está com o leiloeiro.`); this.muda(); }
     if (this.fila.passa(agora)) { for (const c of this.fila.chamadas) for (const id of daChamada(c)) if (c.ate === agora + CHAMA_S * 1000) this.avisa(id, { t: "toque", som: "convite" }); this.muda(); }
     if (agora >= this.guerraT || agora < this.guerraT - 60e3) {
       this.guerraT = agora + 20e3, this.contaLados();
@@ -654,10 +652,10 @@ export class Central {
     if (this.trocaDe(id)) return "Termine a troca antes.";
     const d = eu.bolsa.d, inteiro = (v: unknown, a: number, b: number) => typeof v === "number" && Number.isInteger(v) && v >= a && v <= b, fim = (texto: string, som = true) => { this.leilaoRev++, this.avisa(id, { t: "bolsa" }), som && this.avisa(id, { t: "toque", som: "moeda" }), this.diz(id, texto), this.mostraLeilao(id); };
     if (p.t === "leilao.poe") {
-      if (!LEILAO.horas.includes(p.horas) || !inteiro(p.preco, 1, LEILAO.preco) || !inteiro(p.qtd, 1, 999) || p.preco * p.qtd > LEILAO.preco) return "Ponha quantidade e preço.";
+      if (!inteiro(p.preco, 1, LEILAO.preco) || !inteiro(p.qtd, 1, 999) || p.preco * p.qtd > LEILAO.preco) return "Ponha quantidade e preço.";
       if (this.lotes.filter((q) => q.dono === id).length >= LEILAO.porPessoa) return `Você já tem ${LEILAO.porPessoa} anúncios. Tire um antes.`;
       if (this.lotes.length >= LEILAO.total) return "O leilão está lotado agora. Tente mais tarde.";
-      const taxa = taxaLeilao(p.preco, p.qtd), lote: Lote = { id: this.seq++, dono: id, nome: eu.f.nome, cls: eu.f.cls, nv: eu.f.nv, qtd: p.qtd, preco: p.preco, ate: this.agora + p.horas * 3600e3 };
+      const taxa = taxaLeilao(p.preco, p.qtd), lote: Lote = { id: this.seq++, dono: id, nome: eu.f.nome, cls: eu.f.cls, nv: eu.f.nv, qtd: p.qtd, preco: p.preco };
       if (d.gold < taxa) return `Anunciar isto custa ${taxa.toLocaleString("pt-BR")} de ouro.`;
       if (p.uid) {
         const it = d.inv.find((e) => e.item.uid === p.uid)?.item;
@@ -790,6 +788,6 @@ export class Central {
     for (const q of g.guildas) this.guildas.set(q.id, q);
     if (g.guerra) this.guerra.abre(g.guerra);
     this.seq = Math.max(this.seq, g.seq);
-    if (g.leilao) (this.lotes = g.leilao.lotes), (this.cofreLeilao = g.leilao.cofre ?? 0), (this.gavetas = new Map(g.leilao.gavetas)), (this.seq = Math.max(this.seq, 1, ...this.lotes.map((q) => q.id + 1)));
+    if (g.leilao) (this.lotes = g.leilao.lotes.map((q) => { const { ate: _prazo, ...l } = q as Lote & { ate?: number }; return l; })) /* os de antes tinham prazo */, (this.cofreLeilao = g.leilao.cofre ?? 0), (this.gavetas = new Map(g.leilao.gavetas)), (this.seq = Math.max(this.seq, 1, ...this.lotes.map((q) => q.id + 1)));
   }
 }
