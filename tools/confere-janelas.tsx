@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { renderToStaticMarkup } from "react-dom/server";
 import { attrCost } from "../src/sim/data/classes";
@@ -151,4 +152,7 @@ for (const id of Object.keys(RECURSO)) if (!RECURSO[id].feito) assert.ok(cartaoR
   voltaTeclas(); assert.ok(deFabrica() && atalhoDe(T("Digit1")) === 0 && atalhoDe(T("KeyR")) === -1);
 }
 console.log(`Missões únicas: ${(100 * QUESTS.filter((q) => !q.dia).reduce((a, q) => a + q.xp, 0) / Array.from({ length: 49 }, (_, i) => xpToNext(i + 1)).reduce((a, b) => a + b, 0)).toFixed(1)}% da XP do 1 ao 50.`);
+// palavra de estado (`cheia`, `on`, `fora`…) nunca pode ter estilo solto: vale pro jogo inteiro e desmonta quem usa a mesma palavra. Já virou os losangos da classe em coluna
+{ const css = readFileSync("src/index.css", "utf8").replace(/\/\*[^]*?\*\//g, "");
+  for (const w of ["cheia", "cheio", "on", "off", "fora", "imp", "sel", "usado", "minha", "good", "volta"]) assert.ok(!new RegExp(`(^|[},])\\s*\\.${w}\\s*[,{]`).test(css.replace(/\.(good|bad|dim)[^{}]*\{[^}]*color[^}]*\}/g, "")), `estilo solto: .${w}`); }
 console.log(`Janelas conferidas: ${n} telas em 8 classes, ${QUESTS.length} missões. Devolver pontos fecha a conta.`);

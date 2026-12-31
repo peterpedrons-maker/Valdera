@@ -103,7 +103,7 @@ function Vender({ game, hud, sel, setSel }: P & { sel: ReadonlySet<string>; setS
   useEffect(() => { if (!indo) return; const t = setTimeout(() => setIndo(false), 4000); return () => clearTimeout(t); }, [indo]);
   return (
     <div className="craft venda-j">
-      <div className="minha" data-drop="venda">
+      <div className="minha-bolsa" data-drop="venda">
         <div className="marca"><span>Marcar:</span>{ATE.map(([g, t]) => { const n = soltas(ch, g).length; return <button key={g} className="btn small" disabled={!n} onClick={() => marca(g)}>{t} <small>{n}</small></button>; })}{l.length > 0 && <button className="btn small" onClick={() => poe(new Set())}>Desmarcar</button>}</div>
         {inv.length ? <div className="grid saco rolagem">{inv.map((it) => <Slot key={it.uid} it={it} sel={sel.has(it.uid)} onDown={() => troca(it.uid)} tipNode={() => <Comparada game={game} hud={hud} it={it} from="bag" price={precoVenda(it) * it.qty} />}>{sel.has(it.uid) && <em className="visto" aria-hidden="true">✓</em>}</Slot>)}</div> : <p className="none">A mochila está vazia.</p>}
       </div>

@@ -238,7 +238,7 @@ export function Engrave({ game, hud }: P) {
           </div>
         </div>
         {!n ? <p className="dim">Este item não tem encaixe. Um Cinzel abre um, e só um por item.</p> : cur ? (
-          <div className="cheia">
+          <div className="runa-posta">
             <p><b>{SCROLL_NAME[cur.stat]}</b> dá <b className="good">{val(cur.stat, cur.lv)}</b> de {STAT_NAMES[cur.stat].toLowerCase()}. {cur.lv < 4 ? `No nível 4 daria ${val(cur.stat, 4)}.` : "É o nível mais alto."}</p>
             <div className="row"><Btn main={sure === "solv"} disabled={!sv} onClick={twice("solv", () => game.dissolve(it.uid, i, put))}>{sure === "solv" ? "Apagar a runa mesmo?" : "Limpar o encaixe"}</Btn><small className="dim">{sv ? `Gasta 1 Solvente (tem ${sv}). A runa se perde.` : "Precisa de um Solvente."}</small></div>
           </div>
