@@ -60,3 +60,20 @@ esquerda, como tomo (dono); Caçador e Bárbaro sem mão esquerda, com par (Kurt
 - Duas mãos e par ocupam as duas casas: ganham um encaixe e um bônus a mais, pra não perder pra quem veste duas peças. Medir com o robô antes de fechar.
 - Sai o que foi feito e não publicado: Aljava (fica só de visual nas costas), Besta de Mão avulsa (vira o par), Machado de Mão e Machadinha.
 - Ladino fica sem segunda Espada Curta: as Adagas já fazem isso.
+
+### Um efeito por arma (SÓ IDEIA, 31/12/2026)
+
+Dono: "a gente pode ir um pouco mais além, ter mais tipos de coisa, o tamboril dá chance de stun"; e Bardo que também luta de perto, com espada e adaga. Muda a decisão anterior de "só atributos".
+Regras: um efeito pequeno por peça, sempre com ícone à vista; nenhum repete a passiva da classe nem é preciso pra soltar habilidade; atordoar tem intervalo, não pega em chefe e vale metade contra gente.
+
+- Guerreiro: Montante, cada 4º ataque sai com 50% a mais · Daikatana, crítico faz sangrar · Espadas Gêmeas, chance de golpe duplo · Broquel, quem bate em você às vezes fica lento.
+- Paladino: Martelo, o ataque às vezes deixa lento em volta · Alabarda, alcança dois quadrados · Escudo, devolve parte do dano bloqueado · Lanterna, cura devagar quem está perto.
+- Caçador: Arco Longo, mais dano de longe · Besta Pesada, o virote atravessa · Bestas Leves, chance de tiro duplo.
+- Bárbaro: Clava, reduz a armadura · Machado, mais dano em quem está com pouca vida · Machados Gêmeos, crítico devolve vida.
+- Mago: Cajado, reações mais fortes · Foice, derrubar inimigo devolve mana · Orbe, solta uma esfera a mais de vez em quando · Tomo, conjura mais rápido.
+- Clérigo: Báculo, cura que sobra vira proteção · Estandarte, reforços duram mais e vão mais longe · Livro, Luz Viva mais forte · Relicário, socorre sozinho quem fica com pouca vida, com intervalo longo.
+- Bardo: Alaúde, reduz a armadura (Kurt) · Flauta, esquiva (Kurt) · Trompa, reduz a resistência mágica (Kurt; pede separar a defesa dos inimigos) · Tamboril, chance de atordoar · Livro de Canções, a canção antiga ecoa por mais tempo · Lâmina, cada 5º ataque vira nota em volta.
+- Ladino: Garras, sangramento que acumula · Adagas, chance de abrir duas brechas · Adaga de Aparar, depois de esquivar o próximo ataque é crítico.
+
+Bardo de perto: Espada Curta e adaga, as mesmas do Ladino. A arma na mão decide: com lâmina, as habilidades usam o ataque físico, saem de perto e batem mais; as canções não mudam. Sem caminho novo.
+Daikatana: fica. Nome histórico da espada é nodachi. Se o nome incomodar o grupo: mesma arma como Espada Bastarda.
