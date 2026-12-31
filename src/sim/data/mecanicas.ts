@@ -14,9 +14,9 @@ export interface Mecanica {
 export const MECANICAS: Record<ClassId, Mecanica> = {
   guerreiro: { nome: "Ímpeto", max: 100, cor: "#ff9a3a", desc: "O Guerreiro não usa mana. Cada inimigo que você acerta enche a barra, e os golpes fortes gastam dela. Com a barra cheia, a próxima habilidade de dano sai 40% mais forte, e a onda dela pega todos em volta." },
   paladino: { nome: "Juramento", max: 5, cor: "#ffe08a", desc: "A cada 5 golpes automáticos que acertam, o quinto sai com luz: dano sagrado a mais e um pouquinho de vida de volta." },
-  cacador: { nome: "Mira", max: 5, cor: "#c8f06a", desc: "Cada disparo que acerta o mesmo alvo firma a mira. Com 5, a próxima habilidade de tiro é crítico certo. Trocar de alvo desfaz a mira; se ele cai, ela passa pro próximo." },
+  cacador: { nome: "Mira", max: 5, cor: "#c8f06a", desc: "Cada ataque ou habilidade que acerta firma a sua mira, em qualquer inimigo. Com 5, o próximo ataque ou habilidade é crítico certo, e mais forte que um crítico comum. Trocar de alvo não desfaz nada." },
   barbaro: { nome: "Fúria", max: 100, cor: "#ff3a2a", desc: "Bater e apanhar aumentam a fúria. Quanto maior, mais rápido você ataca, até 25%. Não se gasta: só baixa quando a luta para." },
-  mago: { nome: "Elementos", max: 1, cor: "#c8a0ff", desc: "Cada magia deixa a marca do elemento dela no alvo. Acertar com outro elemento causa uma reação: fogo e gelo, Vapor; fogo e raio, Estouro; gelo e raio, Condução; arcano com qualquer um, Ruptura." },
+  mago: { nome: "Elementos", max: 1, cor: "#c8a0ff", desc: "Cada magia deixa a marca do elemento dela no alvo, e o ataque do cajado deixa a marca arcana. Magia de outro elemento reage com a marca e deixa a dela pra próxima: fogo e gelo, Vapor; fogo e raio, Estouro; gelo e raio, Condução; arcano com qualquer um, Ruptura. Quem sofre uma reação bate mais fraco por 4 segundos." },
   clerigo: { nome: "Graça", max: 5, cor: "#fff0b0", desc: "Cada golpe seu que acerta junta um ponto de Graça, até 5. A próxima cura gasta todos e cura 10% a mais por ponto; e a próxima habilidade de dano depois dela sai 14% mais forte por ponto gasto." },
   bardo: { nome: "Canções", max: 0, cor: "#ffb0d8", desc: "Uma canção de cada vez, que não acaba. A que sai ainda ecoa por 5 segundos: quem troca na hora certa soma as duas." },
   ladino: { nome: "Brechas", max: 5, cor: "#ff5a4a", desc: "Cada golpe que acerta abre uma brecha no alvo, até 5. O golpe final gasta todas, e o dano é por brecha." },
@@ -29,6 +29,7 @@ export const IMPETO = {
 };
 export const JURAMENTO = { golpes: 5, power: 0.8, cura: 0.012 }; // cura: parte da vida máxima
 export const SANGUE = { bate: 7, apanha: 6, vel: 0.25, espera: 4, esfria: 14 };
+export const MIRA = { crit: 25, dura: 30 }; // crit: dano crítico a mais, em pontos; dura: segundos parado até a mira afrouxar
 export const GRACA = { cura: 0.1, dano: 0.14 }; // por ponto
 
 export const ELEMENTO: Record<string, Elemento> = {
@@ -47,12 +48,14 @@ export const DESENHO: Record<Elemento, string> = {
   arcano: '<path fill="currentColor" d="M12 1l2.6 8.4L23 12l-8.4 2.6L12 23l-2.6-8.4L1 12l8.4-2.6z"/>',
 };
 export const MARCA_DURA = 8; // segundos que a marca fica no alvo
-export const REAGE_DE_NOVO = 2.5; // segundos até o mesmo alvo poder reagir outra vez
+export const REAGE_DE_NOVO = 2; // segundos até o mesmo alvo poder reagir outra vez
+export const ABALA = 10; // toda reação deixa quem a sofreu batendo tantos por cento mais fraco por 4 s; Vapor, o dobro
+export const REACAO_ODIO = 0.3; // quanto a reação irrita o inimigo: o Mago bate mais forte sem tomar o chefe do tanque
 export const REACAO: Record<Reacao, { nome: string; cor: string; power: number }> = {
-  vapor: { nome: "Vapor!", cor: "#e8f4ff", power: 0.55 }, // queima todos em volta, e quem respira bate mais fraco
-  estouro: { nome: "Estouro!", cor: "#ffb03a", power: 1 }, // tudo num alvo só
-  conducao: { nome: "Condução!", cor: "#a8e8ff", power: 0.5 }, // salta pros vizinhos e trava um instante
-  ruptura: { nome: "Ruptura!", cor: "#d890ff", power: 0.7 }, // rasga a marca e devolve mana
+  vapor: { nome: "Vapor!", cor: "#e8f4ff", power: 1 }, // queima todos em volta, e quem respira bate mais fraco
+  estouro: { nome: "Estouro!", cor: "#ffb03a", power: 1.6 }, // tudo num alvo só
+  conducao: { nome: "Condução!", cor: "#a8e8ff", power: 0.9 }, // salta pros vizinhos e trava um instante
+  ruptura: { nome: "Ruptura!", cor: "#d890ff", power: 1.2 }, // rasga a marca e devolve mana
 };
 export function reacao(a: Elemento, b: Elemento): Reacao | null {
   if (a === b) return null;

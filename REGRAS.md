@@ -303,20 +303,22 @@ de depender de aparar, bloquear ou estar com pouca vida. E enche por acerto, **n
 |---|---|---|---|
 | Guerreiro | **Ímpeto** | 12 por golpe automático, 9 por habilidade que acerta e mais 1 por inimigo ou corte a mais, 15 na Investida, até 100. Some 5 por segundo fora de luta | **Fica no lugar da mana**: é com ele que se paga habilidade. Cheio, a próxima habilidade de dano sai 40% mais forte, e a onda dela pega quem está em volta (25% do golpe) |
 | Paladino | **Juramento** | 1 por golpe automático que acerta | O quinto sai com luz: 80% de dano a mais e 1,2% da vida de volta |
-| Caçadora | **Mira** | 1 por disparo no mesmo alvo, até 5 | Com 5, a próxima habilidade de tiro é crítico certo. Trocar de alvo zera; se ele cai, a mira passa pro próximo |
+| Caçadora | **Mira** | 1 por ataque ou habilidade que acerta, em qualquer inimigo, até 5. Área conta 1. Fica na Caçadora, não no alvo, e só afrouxa depois de 30 s parada fora de luta | Com 5, o próximo ataque ou habilidade é crítico certo em todos que pegar, com 25 pontos a mais de dano crítico. Gasta quando acerta, não quando sai: flecha em bicho já caído não leva a mira |
 | Bárbaro | **Fúria** | 7 por acerto, 6 por golpe que leva, até 100 | Até 25% mais velocidade de ataque. Não se gasta: esfria 4 s depois que a luta para |
-| Mago | **Elementos** | Cada magia marca o alvo com o elemento dela, por 8 s | Acertar com outro elemento reage (tabela abaixo). O mesmo alvo só reage de novo depois de 2,5 s |
+| Mago | **Elementos** | Cada magia marca o alvo com o elemento dela, por 8 s. O ataque do cajado deixa a marca arcana em quem não tem marca, então uma magia só já reage, desde o nível 1 | Acertar com outro elemento reage (tabela abaixo), e a magia nova deixa a marca dela pra próxima. O mesmo alvo só reage de novo depois de 2 s |
 | Clérigo | **Graça** | 1 ponto por golpe que acerta, até 5 | A próxima cura gasta todos: 10% a mais de cura por ponto. E a próxima habilidade de dano sai 14% mais forte por ponto gasto |
 
 | Reação | Elementos | Efeito |
 |---|---|---|
-| **Vapor** | fogo e gelo | 55% de dano no alvo e metade disso em quem está encostado; todos batem 20% mais fraco por 4 s |
-| **Estouro** | fogo e raio | 100% de dano, tudo no alvo |
-| **Condução** | gelo e raio | 50% de dano no alvo, metade em até 3 vizinhos, e todos travam por 0,7 s |
-| **Ruptura** | arcano com qualquer um | 70% de dano e 4% da mana de volta |
+| **Vapor** | fogo e gelo | 100% de dano no alvo e 35% disso em quem está encostado; todos batem 20% mais fraco por 4 s |
+| **Estouro** | fogo e raio | 160% de dano, tudo no alvo |
+| **Condução** | gelo e raio | 90% de dano no alvo, 35% disso em até 3 vizinhos, e todos travam por 0,7 s |
+| **Ruptura** | arcano com qualquer um | 120% de dano e 4% da mana de volta |
 
-**Onde aparece:** barra ou cinco losangos **embaixo da vida**, no quadro do personagem (Ímpeto no lugar da mana, Fúria numa barra fina, Juramento e Graça em
-losangos). O que mora no inimigo aparece embaixo da vida **dele**: brechas, mira, elementos. Nada desenhado solto no meio da tela nem em cima dos atalhos.
+Toda reação também deixa quem a sofreu batendo 10% mais fraco por 4 s (Vapor, 20%), e irrita o inimigo só 30% do que o dano dela irritaria: o Mago bate mais forte sem tomar o chefe do tanque.
+
+**Onde aparece:** barra ou cinco losangos **embaixo da vida**, no quadro do personagem (Ímpeto no lugar da mana, Fúria numa barra fina, Juramento, Graça e Mira em
+losangos). O que mora no inimigo aparece embaixo da vida **dele**: brechas e elementos. Nada desenhado solto no meio da tela nem em cima dos atalhos.
 
 **Guerreiro sem mana:** ataque gasta Ímpeto; o que defende, provoca, salva ou dura minutos é de graça, pra nunca faltar na hora do aperto. O preço não sobe com o
 nível da habilidade. Mana e recuperação de mana no equipamento dele viram vida e recuperação de vida (`statsDe`, em `stats.ts`), e poção de mana não faz nada.

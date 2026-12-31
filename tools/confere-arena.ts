@@ -186,6 +186,23 @@ const duelam = (A: Arena, a: J, b: J, rng: Rng) => {
   }
   return { t: t - PVP.conta, fins };
 };
+ok("Mira da Caçadora: mora nela, não no alvo. Cinco acertos em bichos diferentes, e o próximo, automático ou área, é crítico certo", () => {
+  const { A, l: [a] } = monta("mina-1", 1, ["cacador"]), W = a.W, P = W as unknown as { hitMob(m: Mob, k: number, o?: object): void }, l = A.mobs.filter((q) => !q.sim.tpl.boss).slice(0, 3); for (const m of l) (m.sim.hp = m.sim.stats.hpMax = 1e6), (m.sim.stats.eva = 0); a.ch.stats.critRate = 0; a.ch.stats.acc = 1e6; W.target = l[0];
+  const bate = (alvos: Mob[], o: object) => { W.events.length = 0; const act = { done: false }; for (const m of alvos) P.hitMob(m, 1, { ...o, act }); return W.events.filter((e) => e.k === "dmg").map((e) => (e as { crit: boolean }).crit); };
+  for (let i = 0; i < 5; i++) { assert.equal(W.mec.n, i); assert.deepEqual(bate([l[i % 3]], i % 2 ? { skill: true } : { auto: true }), [false]); } assert.ok(W.mec.cheia); l[1].sim.state = "dead"; bate([l[1]], { auto: true }); assert.ok(W.mec.cheia, "flecha em bicho caído levou a mira"); l[1].sim.state = l[0].sim.state;
+  assert.deepEqual(bate([l[2]], { auto: true }), [true], "automático com a mira cheia"); assert.equal(W.mec.n, 0);
+  for (let i = 0; i < 5; i++) assert.deepEqual(bate(l, { skill: true, area: true }), [false, false, false]); assert.equal(W.mec.n, 5, "área conta uma vez"); assert.deepEqual(bate(l, { skill: true, area: true }), [true, true, true]); assert.equal(W.mec.n, 0);
+  // a Chuva de Flechas de verdade: gasta a mira só na primeira leva
+  a.ch.d.skills.chuva = 1; const id = Object.values(SKILL).find((s) => s.cls === "cacador" && s.kind === "ground" && s.power)!.id; a.ch.d.skills[id] = 1; a.ch.d.mp = 1e4; W.mec.n = 5; const z = W as unknown as { zoneFx: object[]; meuChao(dt: number): void }; perto(W, l[0]); W.target = l[0]; W.cd = {}; W.cast(id); assert.equal(z.zoneFx.length, 1, `${id} não foi pro chão`); (z.zoneFx[0] as { x: number; z: number }).x = l[0].x; (z.zoneFx[0] as { z: number }).z = l[0].z; const levas: boolean[] = []; for (let i = 0; i < 3; i++) { W.events.length = 0; z.meuChao(1.01); levas.push(...W.events.filter((e) => e.k === "dmg" && e.who === l[0].id).map((e) => (e as { crit: boolean }).crit)); } assert.equal(levas[0], true, "a primeira leva é crítica"); assert.ok(levas.length > 1 && !levas.slice(1).some(Boolean), "as outras não"); assert.equal(W.mec.n, 0);
+});
+ok("Elementos do Mago: o cajado deixa a marca arcana, uma magia só já reage no nível 1, e a magia nova fica pra próxima", () => {
+  const { A, l: [a] } = monta("mina-1", 1, ["mago"]), W = a.W, P = W as unknown as { hitMob(m: Mob, k: number, o?: object): void }, m = A.mobs.find((q) => !q.sim.tpl.boss)!; (m.sim.hp = m.sim.stats.hpMax = 1e6), (m.sim.stats.eva = 0); a.ch.stats.acc = 1e6;
+  const bate = (o: object) => { W.events.length = 0; P.hitMob(m, 1, { ...o, act: { done: false } }); return W.events.filter((e) => e.k === "mec").map((e) => (e as { id: string }).id); };
+  assert.deepEqual(bate({ auto: true }), []); assert.equal(m.elem, "arcano"); assert.deepEqual(bate({ skill: true, elem: "fogo" }), ["ruptura"]); assert.equal(m.elem, "fogo"); assert.deepEqual(bate({ skill: true, elem: "gelo" }), [], "cedo demais"); assert.equal(m.elem, "gelo"); assert.deepEqual(bate({ auto: true }), []); assert.equal(m.elem, "gelo", "o cajado não apaga marca"); m.reageT = 0;
+  assert.deepEqual(bate({ skill: true, elem: "raio" }), ["conducao"]); m.reageT = 0; assert.deepEqual(bate({ skill: true, elem: "fogo" }), ["estouro"]); m.reageT = 0; assert.deepEqual(bate({ skill: true, elem: "fogo" }), []); assert.deepEqual(bate({ skill: true, elem: "gelo" }), ["vapor"]);
+  // quem sofre a reação bate mais fraco, e o fraco não apaga o forte
+  W.pendingHit = []; m.reageT = 0; m.dullT = 0; bate({ skill: true, elem: "arcano" }); const h = W.pendingHit.find((q) => q.mob === m)!; assert.ok(h.odio! < 1, "a reação não toma o chefe do tanque"); P.hitMob(m, h.power, h); assert.deepEqual([m.dullT, m.dullV], [4, 10]); m.dullV = 20; P.hitMob(m, h.power, h); assert.equal(m.dullV, 20);
+});
 ok("duelo: as oito classes, todas contra todas, no nível 20 e no 40", () => {
   const tempos: number[] = [], ganha: Record<string, number> = {}, lutas: Record<string, number> = {};
   for (const lv of [20, 40]) for (let i = 0; i < 8; i++) for (let j = i; j < 8; j++) for (const s of [1, 2]) {

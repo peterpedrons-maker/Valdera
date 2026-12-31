@@ -3,7 +3,7 @@ import type { Hud } from "@/game/Game";
 import { Bar, tipFor } from "./kit";
 
 // O medidor da mecânica da classe, discreto: barra fina ou losangos embaixo da vida, no quadro do personagem. O que mora no inimigo (brechas do
-// Ladino, mira da Caçadora, elementos do Mago) aparece embaixo da vida dele. Nada solto no meio da tela.
+// Ladino, elementos do Mago) aparece embaixo da vida dele. Nada solto no meio da tela.
 export const Elem = ({ e }: { e: Elemento }) => <svg className="elem" viewBox="0 0 24 24" style={{ color: COR_ELEMENTO[e] }} fill="currentColor" role="img" aria-label={`Marca de ${NOME_ELEMENTO[e]}`} dangerouslySetInnerHTML={{ __html: DESENHO[e] }} />;
 
 const dica = (cls: Hud["classe"]) => tipFor(() => <><h5>{MECANICAS[cls].nome}</h5><p>{MECANICAS[cls].desc}</p></>);
@@ -18,6 +18,6 @@ export const Impeto = ({ hud }: { hud: Hud }) => <div className={`tanque${hud.mp
 export function Medidor({ hud }: { hud: Hud }) {
   const m = hud.mec;
   if (m?.cls === "barbaro") return <div className={`tanque${m.cheia ? " cheia" : ""}`} {...dica("barbaro")}><Bar kind="furia" now={m.n} max={100}><em>Fúria</em> {Math.round(m.n)}</Bar></div>;
-  if (m?.cls === "paladino" || m?.cls === "clerigo") return <Losangos cls={m.cls} n={m.n} luz={m.bencao} />;
+  if (m?.cls === "paladino" || m?.cls === "clerigo" || m?.cls === "cacador") return <Losangos cls={m.cls} n={m.n} luz={m.bencao} />;
   return null;
 }

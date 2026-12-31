@@ -130,7 +130,7 @@ export class Overlay {
     if (e.dataset.n !== String(n)) (e.dataset.n = String(n)), [...e.children].forEach((c, i) => c.classList.toggle("on", i < n)), (e.style.display = n ? "" : "none"), e.classList.toggle("cheia", n === 5);
   }
 
-  // Mago: a marca do elemento no alvo. Caçadora: as flechas da mira
+  // Mago: a marca do elemento no alvo
   private el = new Map<number, HTMLDivElement>();
   elemento(id: number, e: Elemento | null) {
     let d = this.el.get(id);
@@ -138,10 +138,6 @@ export class Overlay {
     if (!b || (!d && !e)) return;
     if (!d) (d = document.createElement("div")), (d.className = "marca-elem"), b.el.appendChild(d), this.el.set(id, d);
     if (d.dataset.e !== (e ?? "")) (d.dataset.e = e ?? ""), (d.style.display = e ? "" : "none"), e && ((d.style.color = COR_ELEMENTO[e]), (d.innerHTML = `<svg viewBox="0 0 24 24">${DESENHO[e]}</svg>`));
-  }
-  mira(id: number, n: number) {
-    this.brechas(id, n);
-    this.br.get(id)?.classList.add("mira");
   }
 
   removeBar(id: number) {

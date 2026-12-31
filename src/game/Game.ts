@@ -1651,13 +1651,14 @@ export class Game {
     this.refresh();
     this.applyLook();
   }
-  // o que a classe junta: Fúria, Ímpeto cheio, Juramento, Graça; e a mira e as brechas, que moram no alvo, contadas aqui também pra ninguém tirar o olho do personagem
+  // o que a classe junta: Fúria, Ímpeto cheio, Juramento, Graça, Mira; e as brechas, que moram no alvo, contadas aqui também pra ninguém tirar o olho do personagem
   private junto(): Junto | null {
     const c = this.ch.d.cls, W = this.world, q = W.mec.hud(), t = W.target && W.target.sim.state !== "dead" ? W.target : null;
     if (c === "barbaro") return { cls: c, k: W.mec.n / 100, cheia: W.mec.n >= 90 };
     if (c === "guerreiro") return W.mec.cheia ? { cls: "impeto", k: 1, cheia: true } : null; // a barra dele é a do lugar da mana: aqui só o aviso de cheia
     if (c === "paladino" || c === "clerigo") return { cls: c, n: q?.n ?? 0, luz: q?.bencao, cheia: (q?.n ?? 0) >= (c === "paladino" ? 4 : 5) };
-    if (c === "ladino" || c === "cacador") { const n = t ? this.noAlvo(t) ?? 0 : 0; return { cls: c, n, cheia: n >= 5 }; }
+    if (c === "cacador") return { cls: c, n: q?.n ?? 0, cheia: (q?.n ?? 0) >= 5 };
+    if (c === "ladino") { const n = t ? this.noAlvo(t) ?? 0 : 0; return { cls: c, n, cheia: n >= 5 }; }
     return null;
   }
   private vultos = new Set<number>(); // os rivais à vista
@@ -1666,7 +1667,6 @@ export class Game {
     const c = this.ch.d.cls;
     if (c === "ladino") this.overlay.brechas(m.id, vivo ? m.brecha ?? 0 : 0);
     else if (c === "mago") this.overlay.elemento(m.id, vivo ? m.elem ?? null : null);
-    else if (c === "cacador") this.overlay.mira(m.id, vivo ? this.world.mec.miraEm(m) : 0);
   }
   // o que está pegando em alguém: tontura, lentidão, guarda quebrada, veneno, sangue, marca, corrente, clarão
   private sinais(m: Mob, topo: number, dt: number) {
@@ -1693,8 +1693,8 @@ export class Game {
     // ofuscado pelo Clarão: pontos de luz na frente dos olhos
     if (m.dullT > 0 && Math.random() < dt * 9) this.vfx.spark({ pos: new THREE.Vector3(m.pos.x + (Math.random() - 0.5) * 0.5, topo - 0.15, m.pos.z + 0.3), vel: new THREE.Vector3(0, 0.25, 0), color: "#ffffff", color2: "#fff0a0", life: 0.5, size: 3.4, drag: 1 });
   }
-  // o que a mecânica da classe marcou neste inimigo: brechas do Ladino, mira da Caçadora
-  private noAlvo(m: Mob) { const c = this.ch.d.cls; return c === "ladino" ? m.brecha ?? 0 : c === "cacador" ? this.world.mec.miraEm(m) : null; }
+  // o que a mecânica da classe marcou neste inimigo: brechas do Ladino
+  private noAlvo(m: Mob) { return this.ch.d.cls === "ladino" ? m.brecha ?? 0 : null; }
   private refresh() {
     if (this.world.me.dead) this.respawn();
     this.ch.d.hp = this.ch.stats.hpMax;
