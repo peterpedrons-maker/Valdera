@@ -317,6 +317,27 @@ de depender de aparar, bloquear ou estar com pouca vida. E enche por acerto, **n
 
 Toda reação também deixa quem a sofreu batendo 10% mais fraco por 4 s (Vapor, 20%), e irrita o inimigo só 30% do que o dano dela irritaria: o Mago bate mais forte sem tomar o chefe do tanque.
 
+### Habilidades com a cara da classe
+
+Além da passiva, algumas habilidades mexem com a mecânica da classe (números em `data/mecanicas.ts`). As do Ladino já são assim: abrem e gastam brechas.
+
+| Classe | Habilidade | O que faz a mais |
+|---|---|---|
+| Guerreiro | Golpe Triplo | Cada corte depois do primeiro enche 4 de Ímpeto |
+| Guerreiro | Abalo | Com a barra cheia, atordoa por 1 s |
+| Paladino | Golpe Sagrado, Pancada de Escudo | Contam como golpe do Juramento |
+| Paladino | Julgamento | Completa o Juramento se faltar só um golpe |
+| Bárbaro | Machadada, Ceifada | Até 30% mais fortes, conforme a Fúria |
+| Bárbaro | Pisão | 14 de Fúria por inimigo, em vez de 7 |
+| Caçadora | Tiro Triplo | Cada flecha conta pra Mira |
+| Caçadora | Armadilha de Espinhos, Rede | Acertar inimigo preso conta 2 pra Mira |
+| Mago | Foco Elemental | Reações 25% mais fortes |
+| Mago | Bola de Fogo | Com alguém marcado por outro elemento na área, explode em 5 × 5 |
+| Clérigo | Centelha | Junta 2 de Graça |
+| Clérigo | Poço de Luz | Junta 1 de Graça por segundo com inimigo em cima |
+| Bardo | Nota Cortante | Muda com a canção no ar: Marcha, 25% mais forte; Hino da Lâmina, sangra 60% em 5 s; Cantiga do Eco, acerta de novo com 35%; Hino da Tempestade, metade da recarga; Hino da Muralha, inimigo 12% mais fraco por 4 s |
+| Bardo | Rufo | A canção que saiu ecoa por mais 5 s |
+
 **Onde aparece:** barra ou cinco losangos **embaixo da vida**, no quadro do personagem (Ímpeto no lugar da mana, Fúria numa barra fina, Juramento, Graça e Mira em
 losangos). O que mora no inimigo aparece embaixo da vida **dele**: brechas e elementos. Nada desenhado solto no meio da tela nem em cima dos atalhos.
 
