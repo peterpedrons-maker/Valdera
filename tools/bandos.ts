@@ -1,11 +1,12 @@
 import { Character } from "../src/sim/character";
 import { PATHS, SKILL, saltos, skillPower, type Skill } from "../src/sim/data/skills";
 import { fighter } from "../src/sim/prova";
-import { monsterStats } from "../src/sim/data/monsters";
+import { MONSTERS, monsterStats } from "../src/sim/data/monsters";
+import { FEROZ_CONTA, xpPorNivel, xpToNext } from "../src/sim/progression";
 import { Rng } from "../src/sim/rng";
 import { Arena, TileWorld, cheb, type Mob } from "../src/sim/tiles";
 import type { ClassId } from "../src/sim/types";
-import { FEROZ, feroz, ninhos, type SpawnZone } from "../src/sim/data/spots";
+import { feroz, ferozVale, ninhos, type SpawnZone } from "../src/sim/data/spots";
 import { SPAWN_ZONES } from "../src/sim/data/vale";
 import { ESTRADA_ZONES } from "../src/sim/data/estrada";
 import { MORRO_ZONES } from "../src/sim/data/morro";
@@ -19,11 +20,11 @@ const G: Record<string, string> = {}; (globalThis as { localStorage?: unknown })
 const DT = 0.05, V = () => ({ x: 0, y: 0, z: 0, set() { return this; } }) as never, vivo = (m: Mob) => m.sim.state !== "dead" && !m.sim.hide;
 export const CLS: ClassId[] = ["guerreiro", "paladino", "barbaro", "ladino", "cacador", "mago", "clerigo", "bardo"];
 export interface Bando { seg: number; porMin: number; vidas: number; limpou: boolean; uso: Record<string, number>; golpes: number }
-export function caca(cls: ClassId, lv: number, n: number, via = 0, semente = 5, bicho = "lobo", fera = false, saco = false): Bando { // `saco`: ele só apanha, dez segundos
+export function caca(cls: ClassId, lv: number, n: number, via = 0, semente = 5, bicho = "lobo", fera = false, saco = false, mlv = lv): Bando { // `mlv`: nível do bicho; `saco`: ele só apanha, dez segundos
   const ch = new Character(fighter(cls, lv, false, { via })), A = new Arena(true), map = { blocked: () => false, passa: () => true };
   const W = new TileWorld(ch, map as never, new Rng(semente), [], [0, 0], V(), V, () => false, A); W.moveTo(0, 0);
-  let k = 0; for (let r = 0; k < n; r++) for (let a = -r; a <= r && k < n; a++) for (let b = -r; b <= r && k < n; b++) if (Math.max(Math.abs(a), Math.abs(b)) === r) W.place(bicho, lv, a, 6 + b, 1), k++;
-  for (const m of A.mobs) { if (fera) (m.sim.tpl = feroz(m.sim.tpl)), (m.sim.stats = monsterStats(m.sim.tpl, lv)), (m.sim.hp = m.sim.stats.hpMax); (m.angry = true), (m.dono = W); }
+  let k = 0; for (let r = 0; k < n; r++) for (let a = -r; a <= r && k < n; a++) for (let b = -r; b <= r && k < n; b++) if (Math.max(Math.abs(a), Math.abs(b)) === r) W.place(bicho, mlv, a, 6 + b, 1), k++;
+  for (const m of A.mobs) { if (fera) (m.sim.tpl = feroz(m.sim.tpl, mlv)), (m.sim.stats = monsterStats(m.sim.tpl, mlv)), (m.sim.hp = m.sim.stats.hpMax); (m.angry = true), (m.dono = W); }
   const sk = Object.keys(ch.d.skills).flatMap((id) => (SKILL[id] && !["passive", "revive", "monta", "heal", "curse"].includes(SKILL[id].kind) ? [SKILL[id]] : [])), uso: Record<string, number> = {};
   const conta = (s: Skill, t: Mob, L: Mob[]) => { const R = s.range ?? 1, me = W.me, d = cheb(me.x, me.z, t.x, t.z), em = (x: number, z: number, r: number) => L.filter((m) => cheb(m.x, m.z, x, z) <= r).length;
     switch (s.kind) { case "ring": return em(me.x, me.z, R); case "ground": return s.range ? (d <= s.range ? em(t.x, t.z, s.r ?? 1) : 0) * (s.dur ?? 1) : em(me.x, me.z, s.r ?? 1) * (s.dur ?? 1); case "blast": case "leap": return d <= R ? em(t.x, t.z, 1) : 0;
@@ -68,10 +69,11 @@ if (process.env.JUNTA) for (const [mapa, l] of Object.entries({ vale: SPAWN_ZONE
   const r = l.filter((z) => z.spot && z.groups > 1).map((z) => junta(z, +(process.env.LONGE ?? 0), (process.env.JEITO ?? "corre") as "corre")), v = r.map((q) => q.veio).sort((a, b) => a - b);
   console.log(`${mapa.padEnd(8)} ${r.length} spots · inimigos por spot ${(r.reduce((s, q) => s + q.tem, 0) / r.length).toFixed(1)} · juntou em média ${(v.reduce((a, b) => a + b, 0) / v.length).toFixed(1)}, o maior ${v.at(-1)} · auge ${(r.reduce((s, q) => s + q.auge, 0) / r.length).toFixed(1)}/${Math.max(...r.map((q) => q.auge))}`);
 }
-// o que rende por minuto, contando o caminho até o próximo: bando de 5 (cada um vale 1) contra feroz (vale FEROZ.xp + 15% do lugar), um por vez ou 4 juntos
-export const rende = (c: ClassId, lv: number, via = 0) => { const b = caca(c, lv, 5, via), f = caca(c, lv, 1, via, 5, "lobo", true), j = caca(c, lv, 4, via, 5, "lobo", true), X = FEROZ.xp * 1.15;
-  return { bando: 300 / (b.seg + 6), feroz: (X * 60) / (f.seg + 5), quatro: (X * 240) / (j.seg + 8), seg: f.seg, dor: f.vidas, dorBando: b.vidas, dor4: j.vidas }; };
-if (process.env.FERA) for (const lv of process.env.FERA.split(",").map(Number)) for (const c of CLS) { const r = rende(c, lv); console.log(`nv${lv} ${c.padEnd(9)} bando ${r.bando.toFixed(1).padStart(5)} (${r.dorBando.toFixed(1)}v) | feroz ${r.feroz.toFixed(1).padStart(5)} em ${r.seg.toFixed(0)}s, ${r.dor.toFixed(2)}v | quatro ${r.quatro.toFixed(1).padStart(5)} (${r.dor4.toFixed(1)}v)`); }
+// feroz: em quanto tempo cai, quantas vidas inteiras custa sem poção nem cura, e o que rende por minuto perto de limpar bando de 5 (ele volta em 12 s; entre um bando e outro, 6 s de caminho)
+export const duela = (c: ClassId, lv: number, bicho = "lobo", abaixo = 0, via = 0) => { const b = caca(c, lv, 5, via), f = caca(c, lv, 1, via, 5, bicho, true, false, lv - abaixo), X = ferozVale(lv - abaixo) * xpPorNivel(lv, lv - abaixo - FEROZ_CONTA);
+  return { seg: f.seg, dor: f.vidas, dorBando: b.vidas, k: (X * 60) / (f.seg + 13) / (300 / (b.seg + 6)), parte: (monsterStats(feroz(MONSTERS[bicho], lv - abaixo), lv - abaixo).xp * xpPorNivel(lv, lv - abaixo - FEROZ_CONTA) * 100) / xpToNext(lv) }; };
+if (process.env.TODAS) { const [parte, de] = process.env.TODAS.split("/").map(Number); Object.values(ISOLADOS).flat().filter((_, i) => !(i % 2)).forEach((z, i) => { if (i % de !== parte) return; const l = (["guerreiro", "cacador"] as ClassId[]).map((c) => caca(c, z.levels[0], 1, 0, 5, z.monster, true)); console.log(`${String(z.levels[0]).padStart(2)} ${z.monster.padEnd(18)} ${l.map((q) => `${q.seg.toFixed(0)}s ${q.vidas.toFixed(2)}v`).join("  ")}`); }); }
+else if (process.env.FERA) for (const q of process.env.FERA.split(",")) { const [lv, bicho = "lobo", ab = "0"] = q.split(":"); const l = CLS.map((c) => duela(c, +lv, bicho, +ab)); console.log(`nv${lv} contra ${bicho} ${+lv - +ab}: ${CLS.map((c, i) => `${c.slice(0, 4)} ${l[i].seg.toFixed(0)}s ${l[i].dor.toFixed(2)}v ×${l[i].k.toFixed(2)}`).join(" | ")} | ${l[0].parte.toFixed(1)}% do nível`); }
 else if (process.env.MEDE) {
   for (const lv of process.env.MEDE.split(",").map(Number)) for (const cls of CLS) for (const via of PATHS[cls] && lv >= 15 ? [0, 1] : [0]) {
     const r = [1, 5, 10, 20].map((n) => caca(cls, lv, n, via)); console.log(`nv${lv} ${cls.padEnd(9)} ${via} | ` + r.map((q) => `${q.porMin.toFixed(1).padStart(5)}/min ${q.vidas.toFixed(1).padStart(5)}v${q.limpou ? "" : "!"}`).join(" | ") + (process.env.USO ? " " + JSON.stringify(r[3].uso) : ""));
@@ -89,16 +91,21 @@ else if (!process.env.JUNTA) {
   ok("quem se irritou segue: dá pra levar o bando, sozinho ou em grupo", media(leva.map((q) => q.veio)) > 4, `${media(leva.map((q) => q.veio)).toFixed(1)} em média, ${Math.max(...leva.map((q) => q.veio))} no maior`);
   const ritmo = (n: number) => { const r = caca("guerreiro", 20, n, 0, 5, "lobo", false, true); return r.golpes / r.seg / n; };
   const um = ritmo(2), cinco = ritmo(6); ok("com quatro ou mais em cima, cada um bate mais depressa", cinco > um * 1.15, `${um.toFixed(2)} golpes por segundo com dois, ${cinco.toFixed(2)} com seis`);
-  // ferozes: pra quem prefere um contra um
-  for (const lv of [4, 20, 40]) { const l = CLS.map((c) => rende(c, lv)), k = l.map((q) => q.feroz / q.bando), o = [...k].sort((a, b) => a - b);
-    ok(`nível ${lv}: caçar feroz rende parecido com limpar bando de cinco, sem passar muito em classe nenhuma`, o[0] >= 0.7 && o[4] >= 0.88 && o[4] <= 1.2 && o[7] <= 1.45, `de ${o[0].toFixed(2)} a ${o[7].toFixed(2)} vezes, no meio ${o[4].toFixed(2)}`);
-    ok(`nível ${lv}: um feroz dói menos que um bando de cinco`, l.every((q) => q.dor < q.dorBando), `${media(l.map((q) => q.dor)).toFixed(1)} contra ${media(l.map((q) => q.dorBando)).toFixed(1)} vidas`); }
-  let juntos = 0, longe = 0, casa = 0, tot = 0;
-  for (const q of Object.values(ISOLADOS).flat()) { const ch = new Character(fighter("guerreiro", q.levels[1], false)), A = new Arena(true), W = new TileWorld(ch, { blocked: () => false, passa: () => true } as never, new Rng(3), [q], [q.x, q.z], V(), V, () => false, A); tot++;
-    if (A.mobs.length === 6 && A.mobs.every((m) => m.sim.tpl.feroz)) casa++;
-    for (const m of A.mobs) m.born = 0; W.moveTo(q.x, q.z); for (let t = 0; t < 4; t += DT) A.passa(DT), (ch.d.hp = ch.stats.hpMax); longe += A.mobs.filter((m) => m.angry).length;
-    const alvo = A.mobs[0]; W.attack(alvo); for (let t = 0; t < 14 && vivo(alvo); t += DT) A.passa(DT), (ch.d.hp = ch.stats.hpMax), (W.events.length = 0), ch.takeEvents(); juntos = Math.max(juntos, A.mobs.filter((m) => m.angry && vivo(m) && m !== alvo).length); }
-  ok("cada território tem seis ferozes", casa === tot, `${casa} de ${tot}`);
-  ok("no meio do território ninguém vem, e quem luta com um não chama outro", longe === 0 && juntos === 0, `${longe} vieram sozinhos, ${juntos} vieram juntos`);
+  // ferozes: pra quem prefere um contra um. Luta de verdade, que rende menos por minuto que limpar bando (é um só, e volta), e nunca dois juntos
+  for (const lv of [8, 20, 40]) { const l = CLS.map((c) => duela(c, lv)), t = l.map((q) => q.seg).sort((a, b) => a - b), k = l.map((q) => q.k).sort((a, b) => a - b), d = l.map((q) => q.dor);
+    ok(`nível ${lv}: feroz do mesmo nível é luta longa`, t[0] >= 18 && t[4] >= 25 && t[7] <= 80, `de ${t[0].toFixed(0)} a ${t[7].toFixed(0)} segundos`);
+    ok(`nível ${lv}: e custa perto de uma vida, sem poção nem cura`, Math.min(...d) >= 0.4 && media(d) >= 0.75, `de ${Math.min(...d).toFixed(1)} a ${Math.max(...d).toFixed(1)}`);
+    ok(`nível ${lv}: nenhuma classe sobe mais depressa neles do que limpando bando`, k[7] < 1, `de ${k[0].toFixed(2)} a ${k[7].toFixed(2)} vezes`); }
+  const v = duela("barbaro", 8, "vespa-trigal", 3); ok("Bárbaro 8 contra a vespa feroz 5: sem 20% de nível de uma vez", v.parte < 8 && v.seg > 12, `${v.parte.toFixed(1)}% em ${v.seg.toFixed(0)} segundos`);
+  let casa = 0, tot = 0, longe = 0, junto = 0; const todos = Object.values(ISOLADOS).flat();
+  for (const q of todos) { const ch = new Character(fighter("guerreiro", q.levels[1], false)), A = new Arena(true), W = new TileWorld(ch, { blocked: () => false, passa: () => true } as never, new Rng(3), [q], [q.x + 9, q.z], V(), V, () => false, A); tot++;
+    if (A.mobs.length === 1 && A.mobs[0].sim.tpl.feroz) casa++; const m = A.mobs[0]; if (!m) continue; m.born = 0; longe += m.angry ? 1 : 0; (m.angry = true), (m.dono = W);
+    W.moveTo(q.x + 60, q.z); let max = 0; for (let t = 0; t < 16; t += DT) A.passa(DT), (ch.d.hp = ch.stats.hpMax), (W.me.dead = false), (max = Math.max(max, Math.hypot(m.x - q.x, m.z - q.z))); if (max > 29) junto++; }
+  ok("cada lugar tem um feroz só, e ele não é levado até o próximo", casa === tot && !longe && !junto, `${casa} de ${tot}, ${junto} foram longe demais`);
+  { const q = ISOLADOS.vale[2], ch = new Character(fighter("guerreiro", 14, false)), A = new Arena(true), W = new TileWorld(ch, { blocked: () => false, passa: () => true } as never, new Rng(3), [q], [q.x + 2, q.z], V(), V, () => false, A), a = A.mobs[0]; W.moveTo(q.x + 1, q.z); let diz = "", xp = 0;
+    a.sim.hp = 1, a.sim.stats.eva = 0; W.attack(a); const ouve = () => { for (const e of W.events) if (e.k === "log" && /abaixo do seu nível/.test(e.text)) diz = e.text; else if (e.k === "kill") xp = e.xp; W.events.length = 0; }; for (let t = 0; t < 8 && !xp; t += DT) A.passa(DT), ouve();
+    const cheia = monsterStats(a.sim.tpl, a.sim.level).xp, k = xpPorNivel(14, a.sim.level - FEROZ_CONTA); ok("bicho fraco: a XP cai e a pessoa é avisada", !!diz && xp === Math.round(cheia * k) && k < 0.2, `${xp} de ${cheia}: "${diz}"`);
+    W.moveTo(q.x + 9, q.z); let volta = 0; for (let t = 0; t < 40 && !volta; t += DT) { A.passa(DT), ouve(); if (A.mobs.some((m) => m !== a && vivo(m))) volta = t; } ok("o feroz volta sozinho no mesmo lugar", volta > 6 && volta < 30 && A.mobs.filter(vivo).length === 1, `${volta.toFixed(0)} segundos`); }
+  ok("bicho fraco rende pouco", xpPorNivel(20, 17) === 1 && xpPorNivel(20, 14) === 0.55 && xpPorNivel(40, 5) === 0.05 && xpPorNivel(5, 9) === 1, "3 abaixo inteira, 6 abaixo 55%, 11 ou mais 5%");
   if (ruim) throw new Error(`${ruim} provas falharam`);
 }

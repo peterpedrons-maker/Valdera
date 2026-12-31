@@ -1164,8 +1164,7 @@ Dona Cinza, A Sede e Khaled: de 4 a 5 minutos sozinho.
 
 ### Tempo até o 100
 
-**A XP de cada monstro é fixa**: depende do tipo e do nível dele, nunca do seu. Quem afasta do bicho fraco é a curva: no nível 30, um monstro de nível 10 enche
-menos de 0,05% da barra.
+**A XP de cada monstro** depende do tipo e do nível dele, e cai pra quem está mais de 3 níveis acima (tabela em "Bicho fraco rende pouco"). A curva faz o resto.
 
 Monstros do seu nível pra sair do nível `n`: `8 + 0,35 n² + 6 × 1,09^n`, e **do nível 5 em diante mais 10% por nível** (o dobro no 15, 3,5 vezes no 30, 5,4 no 49). Por cima disso vem a **folga do começo**: até o 6 pede só 42%, a folga vai acabando até o 40, e dali em diante aperta mais 1,5% por nível. Vem ainda o **alívio** (`alivio`): do 8 ao 20 pede só a metade disso, volta aos poucos até o 40, e do 40 em diante nada muda. Missão, chefe e raro acompanham o alívio, pra continuarem valendo a mesma parte do nível. Quem estava no meio do nível fica com a mesma parte da barra (`CURVA` em `progression.ts`). Contando 200 por hora:
 
@@ -1227,15 +1226,21 @@ Todo mapa ao ar livre é feito de spots. É a regra pra qualquer mapa novo, e `n
 
 #### Ferozes: pra quem prefere um contra um
 
-Cada mapa tem 5 ou 6 **territórios de ferozes** (61 ao todo): seis inimigos por território, cada um sozinho no seu canto, a pelo menos 13 passos do vizinho. Parado no meio, ninguém vem; lutando com um, nenhum outro entra.
+São 122 pelo mundo, de 10 a 12 por mapa, em pares da mesma espécie. **Um só em cada lugar:** cai e volta ali mesmo uns 12 segundos depois (com alguém em cima do lugar, espera sair). O próximo fica a mais de 55 passos, e ele larga a 26 da casa: não dá pra juntar dois.
 
-- **O feroz** é um bicho comum da região, maior, com 3 vezes a vida, 1,5 vez a força e **4 vezes a experiência** (mais os 15% do lugar), e 4 vezes a chance de equipamento, pedra e relíquia (`FEROZ`, em `spots.ts`). A luta dura de 12 a 30 segundos.
-- **Rende o mesmo por minuto que limpar bando** de cinco, no meio das classes, e dói bem menos. As de alvo único (Ladino e Caçador) ganham um pouco mais aqui, as de área ganham mais no bando (`npm run bandos` prova nos níveis 4, 20 e 40). Com 5,5 rendia 40% a mais, e virava o único jeito de subir.
-- **Juntar vários não adianta:** a área se divide inteira entre eles, em qualquer classe.
-- Não tem líder. Volta em uns 45 segundos, um por um.
-- **No mapa (M):** anel vermelho; no seu nível, moldura vermelha com dois dentes. `npm run spots` confere cada canto: chão livre em volta, caminho a pé desde a cidade, longe de spot, gente, gruta e passagem.
+- **A força é a dele**, igual pra toda espécie (`FEROZ`, em `spots.ts`): uns 35 segundos de luta e perto de uma vida inteira de dano, contra alguém do mesmo nível, sem poção nem cura. Quase 5 vezes a vida do lobo comum, mais que o dobro da defesa, e golpe duas vezes e meia mais forte (mais leve até o nível 16).
+- **Experiência:** vale 2 comuns até o nível 8, e vai subindo até 5 no nível 25. Por minuto rende metade de limpar bando de cinco: é caça calma, sem bando em cima, com 3 vezes a chance de equipamento e pedra (e mais 60% de equipamento do lugar). Conta como dois níveis abaixo do que é, na regra de cima do bicho fraco.
+- **No mapa (M):** anel vermelho; no seu nível, moldura vermelha com dois dentes. `npm run spots` confere cada lugar: um só, chão livre em volta, caminho a pé desde a cidade, longe de spot, gente, gruta, passagem e de outro feroz.
 
-Dados em `src/sim/data/isolados.ts`, fora das listas de spot de cada mapa: o cenário se monta por aquelas, e um território novo não muda nada de lugar.
+Dados em `src/sim/data/isolados.ts`, fora das listas de spot de cada mapa: o cenário se monta por aquelas, e um feroz novo não muda nada de lugar.
+
+#### Bicho fraco rende pouco
+
+Vale pra todo inimigo, chefe também (`xpPorNivel`, em `progression.ts`). Em grupo, cada pessoa pelo próprio nível. Missão, coleta e ofício não mudam. Quem mata um desses é avisado na conversa, e a ficha do lugar no mapa mostra quanto rende.
+
+| Quantos níveis abaixo de você | até 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 ou mais |
+|---|---|---|---|---|---|---|---|---|---|
+| Experiência | inteira | 85% | 70% | 55% | 40% | 28% | 18% | 10% | 5% |
 
 **Quanto rende** (robô com equipamento do nível, pagando as poções, uma hora sem parar): 200 a 550 abates por hora na Estrada
 Velha e 160 a 520 no Morro dos Ogros, conforme a classe e o spot (de 1 a 4 níveis por hora no Morro, contra 2 a 6 na Estrada). É o mesmo ritmo por nível que o Vale já tinha: o spot organiza a caça, não acelera a subida.

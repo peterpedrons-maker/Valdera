@@ -1,6 +1,7 @@
 import { GRUPO_MIN, MODO } from "../data/grupo";
 import { ITEM_TPL } from "../data/items";
 import { INV_H, INV_W, addItem } from "../inventory";
+import { xpPorNivel } from "../progression";
 import type { InvEntry, ItemInstance } from "../types";
 import {
   AMIGOS_MAX, ANUNCIO_S, BANCA_IMPOSTO, BANCA_TAXA, BANCA_VAGAS, CARGO, CARGOS, CONVITE_S, DOA_MAX, GRUPO_MAX, GUILDA_NV, GUILDA_OURO, IGNORA_MAX, LONGE_TROCA,
@@ -463,7 +464,7 @@ export class Central {
     const g = this.grupoDe(quem), perto = (g?.membros ?? [quem]).filter((m) => m === quem || this.perto(quem, m, LONGE_XP)), l = perto.filter((m) => m === quem || participa(this.f(m)!.nv, nvBicho));
     return l.map((id) => {
       const c = this.contas.get(id)!, gu = c.guilda ? this.guildas.get(c.guilda) : undefined, m = gu?.membros.find((q) => q.id === id);
-      let n = xp * parteXp(l.length);
+      let n = xp * parteXp(l.length) * xpPorNivel(this.f(id)!.nv, nvBicho);
       n *= 1 + this.guerra.bonus(c.f.fac, c.f.mapa);
       if (gu && l.some((k) => k !== id && this.contas.get(k)!.guilda === gu.id)) n *= 1 + bonusGuilda(nivelGuilda(gu.xp)[0]);
       n = Math.max(1, Math.round(n));

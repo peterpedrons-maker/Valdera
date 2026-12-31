@@ -29,6 +29,7 @@ import { DE_GRUPO, LARGO_MAX, largo, reparte, ECO, TREINO_HAB, SKILL, classSkill
 import { DA_CLASSE, atrasadas, rollDrops, type Drop } from "./loot";
 import { spawnMonster, type MState, type MonsterSim, type Vec3 } from "./monsterAI";
 import { MONSTERS, monsterStats } from "./data/monsters";
+import { FEROZ_CONTA, MAX_LEVEL, xpPorNivel } from "./progression";
 import type { Rng } from "./rng";
 import { feroz, LIDER_A_CADA, RENDA, alcance, desgarrados, ninhos, type Renda, type SpawnZone, type Spot } from "./data/spots";
 import type { ItemInstance, Stats } from "./types";
@@ -1824,6 +1825,7 @@ export class TileWorld {
       }
     return this.mobs.length > had;
   }
+  private fracos = new Set<number>(); // de que níveis já se avisou que rende pouco
   // ninho de um spot: o bando inteiro no mesmo lugar de sempre, mesmo com o jogador por perto
   private spawnNest(zone: number, first: boolean): boolean {
     const z = this.zones[zone], s = z.in, gid = ++this.A.groupId;
@@ -1849,8 +1851,8 @@ export class TileWorld {
           sim.stats = monsterStats(sim.tpl, sim.level);
           sim.hp = sim.stats.hpMax;
         }
-        if (z.ferozes) {
-          sim.tpl = feroz(sim.tpl);
+        if (z.feroz) {
+          sim.tpl = feroz(sim.tpl, sim.level);
           sim.stats = monsterStats(sim.tpl, sim.level), (sim.hp = sim.stats.hpMax);
         }
         const m = this.enlist(this.mk(sim, x, y, pos, zone, gid));
@@ -2066,7 +2068,7 @@ export class TileWorld {
     if (eles && !hostil(this, eles)) return; // o duelo acabou, ou ele correu pra cidade, com o golpe no ar
     if (eles && !emDuelo(this, eles)) this.briga(eles);
     const cru = power; // antes das contas: é o que ecoa
-    if (o.n && !eles && !m.sim.tpl.boss) power *= m.sim.tpl.feroz ? 1 / o.n : reparte(this.ch.d.cls, o.n); // feroz é bicho pra se pegar sozinho: juntar vários não adianta, a área se divide inteira entre eles
+    if (o.n && !eles && !m.sim.tpl.boss) power *= reparte(this.ch.d.cls, o.n);
     const s = this.ch.stats, st = m.sim.stats, boss = m.sim.tpl.boss;
     // luz: arma acesa no golpe automático e a passiva contra mortos-vivos
     const undead = !!m.sim.tpl.undead && this.ch.passive("purificar");
@@ -2229,7 +2231,9 @@ export class TileWorld {
       if (p && (p.gold || p.items.length)) o.events.push({ k: "log", text: `Sua parte de ${c.name}: ${[...(p.gold ? [`${p.gold} de ouro`] : []), ...p.items.map((i) => itemTpl(i.tpl).name + (i.qty > 1 ? ` ×${i.qty}` : ""))].join(", ")}.`, color: "#5ae85a" });
       else if (!juntos.includes(o) && m.deu?.get(o.eu) && temSaque(c)) o.events.push({ k: "log", text: `A sacolinha de ${c.name} é de ${this.ch.d.name}, que causou mais dano.`, color: "#cfc4a8" });
     }
-    const xp = Math.round((this.reparte ? this.reparte(bruto, m.sim.level) : bruto) * (1 + (this.ch.petisco?.xp ?? 0) / 100));
+    const nvXp = m.sim.level - (m.sim.tpl.feroz ? FEROZ_CONTA : 0), rende = xpPorNivel(lv, nvXp);
+    if (rende < 1 && !this.fracos.has(nvXp) && lv < MAX_LEVEL) this.fracos.add(nvXp), this.events.push({ k: "log", text: `${m.sim.tpl.name} está abaixo do seu nível: rende só ${Math.round(rende * 100)}% da experiência.`, color: "#cfc4a8" });
+    const xp = Math.round((this.reparte ? this.reparte(bruto, nvXp) : Math.max(1, bruto * rende)) * (1 + (this.ch.petisco?.xp ?? 0) / 100));
     this.ch.gainXp(xp);
     if (m.sim.tpl.boss && m.sim.tpl.desafio) (this.ch.d.dia ??= {})[m.sim.tpl.id] = hoje();
     this.events.push({ k: "kill", mob: m, xp, corpse: c.partes ? { ...c, ...c.partes.get(this.eu)! } : c });
@@ -2925,7 +2929,7 @@ export class TileWorld {
 
     if (!m.angry) {
       if (!me.dead && !m.volta && this.time > (m.born ?? 0) && dist <= this.notice(m) && this.sees(m.x, m.z, me.x, me.z)) this.anger(m);
-    } else if (me.dead || (this.mecBoss?.m !== m /* em fúria ele não larga a briga */ && !(T?.scent && dist < 24) && ((dist > LEASH && cheb(m.x, m.z, ...m.home) > 6) || cheb(m.x, m.z, ...m.home) > 26 || (s.tpl.boss && this.zones[m.zone]?.mix && cheb(me.x, me.z, ...m.home) > 21)))) { // chefe de masmorra não sai da sala dele
+    } else if (me.dead || (this.mecBoss?.m !== m /* em fúria ele não larga a briga */ && !(T?.scent && dist < 24 && !s.tpl.feroz) && ((dist > LEASH && cheb(m.x, m.z, ...m.home) > 6) || cheb(m.x, m.z, ...m.home) > 26 || (s.tpl.boss && this.zones[m.zone]?.mix && cheb(me.x, me.z, ...m.home) > 21)))) { // chefe de masmorra não sai da sala dele
       m.angry = false;
       m.volta = cheb(m.x, m.z, ...m.home) > 5;
       if (m.volta && this.target === m) this.target = null; // desistiu: o jogador também larga

@@ -15,7 +15,7 @@ import type { Game, Hud } from "@/game/Game";
 import { ITEM_TPL, iconOf } from "@/sim/data/items";
 import { SKILL, describe } from "@/sim/data/skills";
 import { BAR, FILEIRAS } from "@/sim/character";
-import { FEROZ_DIZ } from "@/sim/data/spots";
+import { ferozVale } from "@/sim/data/spots";
 import { atalhoDe, deFabrica, doMouse, mudaBarras, poeTecla, teclaDe, trocaTeclas, useBarras, usadas, useTeclas, useTroca, voltaTeclas, teclaLivre } from "./atalhos";
 import { Btn, Bar, Icon, hideTip, tipFor, Face } from "./kit";
 import { SkillInfo, type StartRef } from "./Skills";
@@ -206,10 +206,10 @@ export function SpotBox({ hud }: { hud: Hud }) {
   const s = hud.spot;
   if (!s) return null;
   return (
-    <div className={`spotbox${s.vivo ? " vivo" : ""}`} {...tipFor(() => <><h5>{s.name}</h5><p>{s.dica}</p>{s.lider && <p className="good">Aqui: {s.renda}</p>}{s.lider ? <p>A cada {s.need} abates o líder do lugar, {s.lider}, aparece no próximo bando.</p> : <p>Lugar de ferozes: seis inimigos, cada um sozinho no seu canto. Mais fortes, e {FEROZ_DIZ}.</p>}</>)}>
+    <div className={`spotbox${s.vivo ? " vivo" : ""}`} {...tipFor(() => <><h5>{s.name}</h5><p>{s.dica}</p>{s.lider && <p className="good">Aqui: {s.renda}</p>}{s.lider ? <p>A cada {s.need} abates o líder do lugar, {s.lider}, aparece no próximo bando.</p> : <p>Um inimigo só, muito mais forte, que volta depois de cair. Abaixo do seu nível ele vale menos.</p>}</>)}>
       <b>{s.name} <em style={{ color: threat(s.lv[1], hud.level) }}>{s.lv[0]}–{s.lv[1]}</em></b>
-      <small>{s.lider ? s.renda : FEROZ_DIZ}</small>
-      <span>{!s.lider ? "Ferozes, um de cada vez" : s.vivo ? `${s.lider} está aqui!` : s.kills >= s.need ? "O líder vem no próximo bando" : <>Líder <em>{s.kills} / {s.need}</em></>}</span>
+      <small>{s.lider ? s.renda : `Vale ${Math.round(ferozVale(s.lv[0]))} vezes a experiência do comum`}</small>
+      <span>{!s.lider ? "Sozinho, e forte" : s.vivo ? `${s.lider} está aqui!` : s.kills >= s.need ? "O líder vem no próximo bando" : <>Líder <em>{s.kills} / {s.need}</em></>}</span>
       {!s.vivo && !!s.lider && <i><u style={{ transform: `scaleX(${s.kills / s.need})` }} /></i>}
     </div>
   );

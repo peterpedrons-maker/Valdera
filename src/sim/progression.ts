@@ -26,7 +26,11 @@ export function acertaCurva(d: { level: number; xp: number; curva?: number }) {
   d.curva = CURVA;
 }
 
-// A XP de cada monstro é fixa (tipo e nível dele): não muda com o nível de quem bate. O que afasta do monstro fraco é a curva acima, que cresce muito mais rápido que ela.
+// Bicho fraco rende pouco (pedido do dono, 31/12: "ir diminuindo conforme ele fica muito level acima"). Até 3 níveis abaixo de quem mata, a XP é inteira; dali cai a cada
+// nível, até 5% com 11 ou mais. Vale pra todo inimigo, chefe também, e em grupo cada um pelo próprio nível. Missão não muda
+const QUEDA = [0.85, 0.7, 0.55, 0.4, 0.28, 0.18, 0.1];
+export const xpPorNivel = (eu: number, dele: number): number => { const d = eu - dele; return d <= 3 ? 1 : QUEDA[d - 4] ?? 0.05; };
+export const FEROZ_CONTA = 2; // o feroz conta como dois níveis abaixo do que é: enfrentar os do próprio nível é que rende
 
 // nos mapas abertos, monstro muito abaixo do jogador não derruba nada de valor
 export const DROP_PENALTY_DIFF = -10;

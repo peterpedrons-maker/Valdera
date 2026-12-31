@@ -46,6 +46,7 @@ function mundo(semente = 5) {
   ok("cabem seis", C.visao("Eli")!.grupo?.membros.length === GRUPO_MAX), ok("o sétimo não", pede("Ana", { t: "grupo.convida", nome: "Gil" }).includes("cheio"));
   const x = C.reparte("Ana", 1000, 45); ok("XP repartido", x.length === 6 && x.every((q) => q.xp === Math.round(1000 * parteXp(6)))), ok("cada pessoa a mais aumenta o que o grupo rende", [2, 3, 4, 5, 6].every((n) => parteXp(n) * n > parteXp(n - 1) * (n - 1)));
   C.atualiza("Eli", { x: 400 }), ok("quem está longe não ganha", C.reparte("Ana", 1000, 45).length === 5), C.atualiza("Eli", { x: 0 });
+  { const f = (C as unknown as { f(id: string): { nv: number } }).f("Eli"), era = f.nv; C.atualiza("Eli", { nv: 50 }); const g = C.reparte("Ana", 1000, 39), e = g.find((q) => q.id === "Eli")!; ok("bicho fraco: cada um do grupo ganha pelo próprio nível", e.xp === Math.round(1000 * parteXp(g.length) * 0.05) && g.some((q) => q.xp > e.xp * 5)), C.atualiza("Eli", { nv: era }); }
   C.atualiza("Dora", { nv: 10 }), ok("quem está muito abaixo não é carregado", !C.reparte("Ana", 1000, 45).some((q) => q.id === "Dora"));
   ok("só o líder escolhe a masmorra", pede("Bento", { t: "grupo.modo", modo: "grupo" }).includes("líder")), pede("Ana", { t: "grupo.modo", modo: "grupo" }), ok("masmorra de grupo ligada", C.visao("Bento")!.grupo?.modo === "grupo");
   pede("Ana", { t: "grupo.sai" }), ok("a liderança passa", C.visao("Bento")!.grupo?.lider === "Bento");

@@ -125,7 +125,7 @@ export interface MonsterTpl {
   special?: { kind: Special; every: [number, number]; warn: number; power: number; from?: number }; // from = nível em que passa a usar
   map?: string; // em que mapa vive
   rare?: boolean; // raro, com nome próprio
-  feroz?: boolean; // isolado, num território de ferozes: mais vida, mais força, muito mais experiência
+  feroz?: boolean; // inimigo isolado (spots.ts): mais vida, defesa e força, e mais experiência
   lider?: boolean; // líder de um spot: o mesmo bicho, maior e com nome
   how?: string; // como luta, em uma linha
   bite?: Fx & { p: number }; // o golpe normal, com esta chance, também faz isto
