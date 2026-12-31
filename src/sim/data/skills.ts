@@ -88,10 +88,14 @@ export const LARGO_MAX = 3;
 export const largo = (s: Skill) => (!s.so && !s.exec && !s.soon && !!s.power && (s.kind === "melee" || s.kind === "rush") ? LARGO[s.cls!] ?? 0 : 0);
 // Área do Mago: até `cheio` inimigos cada um leva o golpe inteiro; daí em diante a força se reparte, e quanto mais gente, menos em cada um. Chefe e jogador levam
 // sempre inteiro, e não contam. Sem isso, com vinte em cima, o Mago matava o triplo de qualquer outra classe (tools/bandos.ts mede)
-export const REPARTE: Partial<Record<ClassId, { cheio: number; p: number }>> = { mago: { cheio: 3, p: 0.7 } };
+export const REPARTE: Partial<Record<ClassId, { cheio: number; p: number }>> = { mago: { cheio: 3, p: 0.58 } };
 export const reparte = (cls: ClassId, n: number) => { const q = REPARTE[cls]; return q && n > q.cheio ? (q.cheio / n) ** q.p : 1; };
+// Limpar bando: o golpe em área destas classes bate mais forte em bicho comum. Chefe e jogador levam o de sempre, então duelo e luta de chefe não mudam. Veio de quem joga:
+// contra cinco, no 35, o Mago limpava 26 por minuto e as outras de 12 a 17 (tools/bandos.ts mede)
+export const LIMPA: Partial<Record<ClassId, number>> = { guerreiro: 1.45, paladino: 1.4, barbaro: 1.15, ladino: 1.25, cacador: 1.25, clerigo: 1.5, bardo: 1.45 };
 const REPARTIDA = new Set<SkillKind>(["blast", "ring", "ground", "line"]);
-export const describe = (s: Skill, n: number) => (s.desc + (s.conj ? ` ${s.cls === "cacador" ? "Mira" : s.cls === "guerreiro" ? "Arma o golpe" : "Conjura"} parado por ${segs(skillConj(s, n))}: andar cancela, apanhar não.` : "") + (s.power && REPARTE[s.cls!] && (REPARTIDA.has(s.kind) || s.bounce) ? ` Com mais de ${REPARTE[s.cls!]!.cheio} inimigos, a força se reparte entre eles.` : "") + (largo(s) ? ` Quem estiver colado no alvo leva ${Math.round(largo(s) * 100)}% disso.` : "")).replace("{s}", String(saltos(s, n))).replace("{p}", `${Math.round(skillPower(s, n) * 100)}%`).replace("{v}", valTxt(s, n)).replace("{x}", `${Math.round((s.pulsa ? skillPower(s, n) * (s.pulsa.power / s.power!) : 0) * 100)}%`).replace("{d}", `${Math.round(skillDot(s, n) * 100)}%`);
+const EM_VOLTA = new Set<SkillKind>(["ring", "cone", "arc", "blast", "leap", "ground", "line", "plow"]);
+export const describe = (s: Skill, n: number) => (s.desc + (s.conj ? ` ${s.cls === "cacador" ? "Mira" : s.cls === "guerreiro" ? "Arma o golpe" : "Conjura"} parado por ${segs(skillConj(s, n))}: andar cancela, apanhar não.` : "") + (s.power && LIMPA[s.cls!] && EM_VOLTA.has(s.kind) ? ` Em inimigo comum, ${Math.round((LIMPA[s.cls!]! - 1) * 100)}% mais forte.` : "") + (s.power && REPARTE[s.cls!] && (REPARTIDA.has(s.kind) || s.bounce) ? ` Com mais de ${REPARTE[s.cls!]!.cheio} inimigos, a força se reparte entre eles.` : "") + (largo(s) ? ` Quem estiver colado no alvo leva ${Math.round(largo(s) * 100)}% disso.` : "")).replace("{s}", String(saltos(s, n))).replace("{p}", `${Math.round(skillPower(s, n) * 100)}%`).replace("{v}", valTxt(s, n)).replace("{x}", `${Math.round((s.pulsa ? skillPower(s, n) * (s.pulsa.power / s.power!) : 0) * 100)}%`).replace("{d}", `${Math.round(skillDot(s, n) * 100)}%`);
 // o que muda no próximo nível: [nome, agora, depois]
 export function nextLevel(s: Skill, n: number): [string, string, string][] {
   const out: [string, string, string][] = [];

@@ -25,7 +25,7 @@ import { type Fx, type Move, type Pool, type Special, type Status } from "./data
 import { ESPERA_SELA, GOLPES_CAIR, JANELA_CAIR, TEMPO_MONTAR, montariaDe, type Montaria } from "./data/montarias";
 import { CLASSES } from "./data/classes";
 import { SORTE_GRUPO } from "./social/regras";
-import { DE_GRUPO, LARGO_MAX, largo, reparte, ECO, TREINO_HAB, SKILL, classSkills, skillDot, saltos, skillCd, skillConj, skillMp, skillPower, skillVal, trainCap, type Skill, type SkillKind } from "./data/skills";
+import { DE_GRUPO, LIMPA, LARGO_MAX, largo, reparte, ECO, TREINO_HAB, SKILL, classSkills, skillDot, saltos, skillCd, skillConj, skillMp, skillPower, skillVal, trainCap, type Skill, type SkillKind } from "./data/skills";
 import { DA_CLASSE, atrasadas, rollDrops, type Drop } from "./loot";
 import { spawnMonster, type MState, type MonsterSim, type Vec3 } from "./monsterAI";
 import { MONSTERS, monsterStats } from "./data/monsters";
@@ -2155,6 +2155,7 @@ export class TileWorld {
     if (eles && !emDuelo(this, eles)) this.briga(eles);
     const cru = power; // antes das contas: é o que ecoa
     if (o.n && !eles && !m.sim.tpl.boss) power *= reparte(this.ch.d.cls, o.n);
+    if (o.area && !eles && !m.sim.tpl.boss) power *= LIMPA[this.ch.d.cls] ?? 1;
     const s = this.ch.stats, st = m.sim.stats, boss = m.sim.tpl.boss;
     // luz: arma acesa no golpe automático e a passiva contra mortos-vivos
     const undead = !!m.sim.tpl.undead && this.ch.passive("purificar");
@@ -2977,7 +2978,7 @@ export class TileWorld {
         }
       } else {
         this.events.push({ k: "pulso", id: cont.id, x: m.x, z: m.z, r: R });
-        for (const o of this.alvos) if (o.sim.state !== "dead" && cheb(o.x, o.z, m.x, m.z) <= R) this.pendingHit.push({ mob: o, t: 0.1, power: cont.pw!, skill: true, act: { done: true } });
+        for (const o of this.alvos) if (o.sim.state !== "dead" && cheb(o.x, o.z, m.x, m.z) <= R) this.pendingHit.push({ mob: o, t: 0.1, power: cont.pw!, skill: true, area: !o.gente, act: { done: true } });
       }
     }
     if (q && !this.manso && m.atk <= 0 && !giro && !raj && !this.chan?.conj && d <= R && (R === 1 ? m.t >= 0.55 : (this.stillT > 0.12 || ch.d.cls === "cacador") && this.sees(m.x, m.z, q.x, q.z))) {

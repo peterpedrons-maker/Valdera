@@ -234,7 +234,8 @@ As datas são as mesmas pra toda classe; os nomes abaixo são os do Guerreiro.
 ### Níveis da habilidade
 
 - A habilidade chega no **nível 1** dela. Cada ponto sobe 1, até o **19**.
-- **Área do Mago se reparte:** até 3 inimigos, cada um leva o golpe inteiro; com 5, 70%; com 10, 43%; com 20, 26% (`REPARTE`, em `skills.ts`). Chefe e jogador levam sempre inteiro. As outras classes não mudam. Medido em `npm run bandos`: antes, com 10 em cima, o Mago Elemental derrubava de duas a três vezes mais que as outras; agora fica na frente por pouco.
+- **Área do Mago se reparte:** até 3 inimigos, cada um leva o golpe inteiro; com 5, 74%; com 10, 50%; com 20, 33% (`REPARTE`, em `skills.ts`). Chefe e jogador levam sempre inteiro. Medido em `npm run bandos`: antes, com 10 em cima, o Mago Elemental derrubava de duas a três vezes mais que as outras; agora fica na frente por pouco.
+- **As outras limpam melhor** (31/12/2026, veio de quem joga: "as outras classes estão muito fracas"; `LIMPA`, em `skills.ts`): golpe em área em bicho comum sai mais forte. Guerreiro e Bardo 45%, Paladino 40%, Clérigo 50%, Ladino e Caçador 25%, Bárbaro 15%. Chefe e jogador levam o de sempre. As áreas do Mago ganharam de 2 a 3 s de recarga. Contra 5 no nível 35, as outras foram de 12 a 17 por minuto pra 17 a 19, e o Mago ficou em 26.
 - **Bicho bravo segue, e juntar bando custa caro:** quem se irritou vai atrás até 26 quadrados da casa, sozinho ou em grupo, e ninguém desiste antes disso nem volta curado no meio da luta. Em troca, eles são mais agressivos no mapa: reparam de mais longe (3 quadrados até o nível 4, 5 até o 9, 7 dali em diante), correm 20% mais que antes (sempre um pouco menos que uma pessoa a pé) e, com quatro ou mais em cima de alguém, cada um bate uns 40% mais vezes (`CORRE`, `BANDO` e `AFOITO`, em `tiles.ts`). Chefe e masmorra de grupo não mudam.
 - **Alvo único é do Ladino:** num alvo que não cai, ele tira mais que qualquer outra classe em todos os níveis (de 8 a 30% mais que a segunda). A área dele não mudou, e contra gente a força foi compensada (`PVP.classe`).
 - **Golpe em área não erra de todo:** quem escaparia leva um raspão, 35% do dano, sem crítico e sem prender, atordoar ou empurrar (`RASPAO` em `tiles.ts`). Num alvo só, errar continua sendo errar.
@@ -726,7 +727,7 @@ menos aguenta.
 |---|---|---|---|---|
 | 1 | **Dardo de Fogo** | Um dardo em brasa: **220% → 400%** de dano num alvo a até 6 quadrados. | 11 | 4 s |
 | 1 | **Nova Gélida** | O ar congela em volta, numa área de 5 × 5: **120% → 218%** de dano, e todos ficam 40% mais lentos por 4 segundos. O gelo fica no chão por 5 segundos: quem pisar nele toma metade desse dano, uma vez só (quem levou o golpe e continuar em cima também, pouco mais de 1 segundo depois). | 16 | 8 s |
-| 10 | **Corrente de Raios** | Um raio de **130% → 236%** de dano, que salta pra mais **2 → 6** inimigos do mesmo bando ou que já estejam na luta (um a mais nos níveis 4, 7, 10 e 13 da habilidade). | 16 | 8 s |
+| 10 | **Corrente de Raios** | Um raio de **130% → 236%** de dano, que salta pra mais **2 → 6** inimigos do mesmo bando ou que já estejam na luta (um a mais nos níveis 4, 7, 10 e 13 da habilidade). | 16 | 10 s |
 | 20 | **Estaca de Gelo** | Causa **150% → 273%** de dano e congela o alvo por 1,6 segundo. | 14 | 12 s |
 | 50 | **Virar Cinzas** | Fogo por dentro: **460% → 836%** de dano num alvo a até 6 quadrados. Só pega em alvo com menos de 25% da vida, e, se ele cair, metade da recarga volta. | 26 | 14 s |
 | 60 | **Vendaval** 🕓 | Empurra tudo num leque à frente. |  |  |
@@ -755,10 +756,10 @@ Fogo, gelo e raio em área. O maior estrago do jogo, com a menor vida.
 
 | Nv | Habilidade | Efeito | Mana | Recarga |
 |---|---|---|---|---|
-| 5 | **Bola de Fogo** | Explode no alvo: **180% → 327%** de dano numa área de 3 × 3. | 16 | 7 s |
+| 5 | **Bola de Fogo** | Explode no alvo: **180% → 327%** de dano numa área de 3 × 3. | 16 | 9 s |
 | 15 | **Foco Elemental** | Você causa **8% → 16%** a mais de dano por 3 minutos. | 30 | 10 s |
-| 20 | **Meteoro** | Uma pedra em chamas cai depois de 1 segundo: **300% → 545%** de dano numa área de 3 × 3. | 26 | 14 s |
-| 30 | **Chão de Geada** | Área de 5 × 5 por 6 s: **30% → 55%** por segundo, e quem pisa fica 40% mais lento. | 20 | 13 s |
+| 20 | **Meteoro** | Uma pedra em chamas cai depois de 1 segundo: **300% → 545%** de dano numa área de 3 × 3. | 26 | 17 s |
+| 30 | **Chão de Geada** | Área de 5 × 5 por 6 s: **30% → 55%** por segundo, e quem pisa fica 40% mais lento. | 20 | 16 s |
 | 50 | **Tempestade de Raios** | Raios caem em 5 × 5 onde você apontar: **75% → 136%** de dano por segundo, por 6 segundos. | 44 | 28 s |
 | 50 | **Brasa Viva** | Por 12 segundos, toda magia sua de fogo deixa o alvo queimando: mais **50% → 100%** do seu ataque em 4 segundos. | 26 | 35 s |
 | 70 | **Parede de Fogo** 🕓 | Uma linha de chamas que fere quem atravessa. |  |  |
@@ -772,9 +773,9 @@ Prende, controla e luta com um familiar do lado.
 
 | Nv | Habilidade | Efeito | Mana | Recarga |
 |---|---|---|---|---|
-| 5 | **Orbe Arcano** | Uma esfera lenta que atravessa 6 quadrados: **180% → 327%** de dano em tudo que tocar. | 14 | 8 s |
+| 5 | **Orbe Arcano** | Uma esfera lenta que atravessa 6 quadrados: **180% → 327%** de dano em tudo que tocar. | 14 | 10 s |
 | 15 | **Familiar Arcano** | Uma luz viva voa com você por 3 minutos e atira no seu alvo a cada 2 segundos: **30% → 55%** de dano. | 35 | 10 s |
-| 20 | **Prisão Arcana** | Correntes de luz numa área de 3 × 3: **120% → 218%** de dano, e ninguém sai do lugar por 2,5 segundos. | 18 | 12 s |
+| 20 | **Prisão Arcana** | Correntes de luz numa área de 3 × 3: **120% → 218%** de dano, e ninguém sai do lugar por 2,5 segundos. | 18 | 14 s |
 | 30 | **Silêncio** | O alvo não usa golpes especiais por **4 → 8 s** (chefe: metade). | 16 | 18 s |
 | 50 | **Clareza** | Por 5 minutos, a sua mana volta **30% → 60%** mais rápido, mesmo lutando. | 30 | 10 s |
 | 50 | **Eco** | A próxima magia de ataque sai duas vezes: a segunda, um instante depois, com **40% → 75%** da força. Não vale pra magia que fica no chão. | 20 | 30 s |
