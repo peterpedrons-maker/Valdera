@@ -16,6 +16,8 @@ import { NORTH_EXIT, roadX } from "./vale";
 export type Mapa = "vale" | "estrada" | "morro" | "baixada" | "breu" | "brejo" | "altamonte" | "ferrovale" | "floresta" | "salinas" | "passo" | "garganta";
 export const NOME_MAPA: Record<Mapa, string> = { vale: "Vale do Trigal", estrada: "Estrada Velha", morro: "Morro dos Ogros", baixada: "Baixada dos Corvos", breu: "Mata do Breu", brejo: "Brejo Fundo", altamonte: "Campos de Altamonte", ferrovale: "Minas de Ferrovale", floresta: "Floresta Funda", salinas: "Salinas Mortas", passo: "Subida do Passo", garganta: "Garganta dos Saqueadores" };
 export const mapaDe = (z: number): Mapa => ORDEM[faixaDe(z)];
+// onde se pisa ao sair de cada passagem (zona de paz: ninguém espera ninguém na porta)
+export const CHEGADAS: [number, number][] = [CHEGADA, SAIDA_VALE, CHEGADA_M, CHEGADA_NORTE, CHEGADA_B, CHEGADA_LESTE, CHEGADA_D, CHEGADA_B_LESTE, CHEGADA_F, CHEGADA_D_SUL, CHEGADA_A, CHEGADA_B_NORTE, CHEGADA_G, CHEGADA_A_OESTE, CHEGADA_H, CHEGADA_D_NORTE, CHEGADA_S, CHEGADA_G_OESTE, CHEGADA_N, CHEGADA_H_NORTE, CHEGADA_K, CHEGADA_S_SUL];
 export function passagem(x: number, z: number): { to: [number, number]; map: Mapa } | null {
   if (z <= NORTH_EXIT.z - 4 && z >= NORTH_EXIT.z - 7 && Math.abs(x - roadX(z)) < 3.4) return { to: CHEGADA, map: "estrada" };
   if (z >= EHALF - 4 + EZ && z <= EHALF - 1 + EZ && Math.abs(x - estradaX(z - EZ)) < 3.6) return { to: SAIDA_VALE, map: "vale" };

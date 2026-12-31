@@ -1,8 +1,10 @@
 import type { Tonico, TonicoId } from "./data/cozinha";
-import { PVP, forcaPvp, hostil, limpa, passaVulto, rivalDe, vultoDe, type Duelo } from "./pvp";
+import { GUERRA, PVP, emDuelo, forcaPvp, hostil, limpa, naMira, passaVulto, rivalDe, vultoDe, type Duelo } from "./pvp";
+import { regraDoMapa } from "./regra-mapa";
+import { quedaDe, repDe } from "./faccoes";
 import { CAVERNA_X } from "./data/faixas";
 import { passaSalas, type SalaViva } from "./salas";
-import { AVISADO, esmaga, porte, porteEspecial, esperaPocao, goleDe, VERMELHO } from "./data/grupo";
+import { AVISADO, esmaga, porte, porteEspecial, esperaPocao, goleDe, POCAO_S, VERMELHO } from "./data/grupo";
 import { Apoios, monta, type Recebido } from "./apoio";
 import { APOIO, APOIO_LONGE, CURA_ALIADO, CURA_LONGE, type TipoApoio } from "./data/apoio";
 import type { MecDef } from "./data/mec-chefes";
@@ -83,6 +85,7 @@ const walker = (x: number, z: number, pos: Vec3): Walker => {
 export interface Mob extends Walker {
   id: number;
   gente?: TileWorld; // é o vulto de um jogador (pvp.ts)
+  quem?: string; // no jogo de quem vê: o id desse jogador
   sim: MonsterSim;
   volta?: boolean; // foi levado longe demais: desistiu e está voltando pra casa
   lembra?: number; // matou quem lutava com ele: até esta hora do mundo fica com a vida que está, sem se curar
@@ -207,6 +210,7 @@ export const SAQUE_R = 5;
 export const parteDe = (c: Corpse, eu: string): Parte | null => (c.partes ? c.partes.get(eu) ?? null : !c.de || c.de.includes(eu) ? c : null);
 export const temSaque = (c: Corpse) => c.gold > 0 || c.items.length > 0 || (!!c.partes && [...c.partes.values()].some((p) => p.gold > 0 || p.items.length > 0));
 export type Ev =
+  | { k: "guerra"; fase: "caiu" | "venceu"; com: string; honra?: number; rep?: number; itens?: number; ajuda?: 1 } // fora de duelo: derrubou alguém, ou foi derrubado
   | { k: "duelo"; fase: "conta" | "vale" | "venceu" | "perdeu" | "empate"; com: string; n: number }
   | { k: "costas"; mob: Mob } // o Ladino pegou o alvo desprevenido
   | { k: "pulso"; id: string; x: number; z: number; mob?: Mob; r?: number } // uma habilidade que continua (giro, brasa, totem, névoa) fez efeito agora
@@ -235,7 +239,7 @@ export type Ev =
   | { k: "portao"; id: string; nome: string; fim: boolean } // a sala ficou limpa: o portão sobe
   | { k: "apaga"; id: number } // some com os avisos dele
   | { k: "conta"; text: string } // recado calmo, na conversa
-  | { k: "die"; by: string; loss: number }
+  | { k: "die"; by: string; loss: number; gente?: boolean; itens?: number }
   | { k: "despawn"; id: number }
   | { k: "nasce"; id: number } // voltou pro ninho
   | { k: "lider"; id: number; name: string } // o líder do spot apareceu
@@ -351,6 +355,7 @@ export class Arena {
   groupId = 0;
   jogadores: TileWorld[] = [];
   private vultos = new Map<TileWorld, Mob>();
+  derrubou: ((quem: TileWorld, caiu: TileWorld) => void) | null = null; // gente derrubou gente fora de duelo: honra, reputação e domínio são com a Central. Vem antes de cair qualquer coisa
   vulto(W: TileWorld): Mob { let m = this.vultos.get(W); if (!m) this.vultos.set(W, (m = vultoDe(W))); return m; }
   // `isolada`: cópia de um grupo só (masmorra especial, por portal). As que têm entrada no mapa são uma só, com todo mundo dentro
   constructor(readonly varios = false, readonly isolada = false) {}
@@ -418,6 +423,8 @@ export class Arena {
     this.jaz.update(dt);
     for (const d of new Set(l.flatMap((W) => W.duelo ?? []))) d.a.passaDuelo(dt);
     for (const W of l) W.minhaVez(dt);
+    // o que um jogador deixou pegando em outro, fora de duelo, corre daqui: quem bateu por último é quem fere
+    if (this.comum) for (const W of l) { const m = !W.duelo && this.vultos.get(W); if (m) passaVulto(m, W.algoz, dt, (p) => W.algoz!.hitVulto(m, p)); }
     for (const m of [...this.mobs]) {
       const W = this.escolhe(m);
       if (!W) { m.angry = false; continue; } // ficou sozinho no meio da briga
@@ -439,9 +446,20 @@ export class TileWorld {
   get mobs() { return this.A.mobs; }
   // ---- gente contra gente (pvp.ts)
   duelo: Duelo | null = null;
-  get rivais(): Mob[] { return this.duelo ? this.A.jogadores.filter((o) => hostil(this, o)).map((o) => this.A.vulto(o)) : NENHUM; }
+  guildaId: string | null = null; // quem diz é a Central
+  protT = 0; // acabou de chegar: ninguém bate nele até isto passar, ou até ele bater em alguém
+  pvpT = 0; // está em briga com gente (fora de duelo)
+  bateuEm = new Map<string, number>(); // em quem bateu, e quando
+  algoz: TileWorld | null = null; // quem bateu nele por último
+  private get rivaisW(): TileWorld[] { return this.duelo || (this.A.comum && this.A.jogadores.length > 1 && regraDoMapa(this.me.x, this.me.z) !== "seguro") ? this.A.jogadores.filter((o) => cheb(o.me.x, o.me.z, this.me.x, this.me.z) <= GUERRA.vista && hostil(this, o)) : []; }
+  // todo mundo em quem dá pra bater agora. O golpe em área só pega quem está na mira (pvp.ts)
+  get rivais(): Mob[] { const l = this.rivaisW; return l.length ? l.map((o) => this.A.vulto(o)) : NENHUM; }
+  get emGente() { return this.pvpT > 0 || (!!this.duelo && this.duelo.conta <= 0); }
+  // bateu (ou tentou) em gente fora de duelo: os dois estão em briga, e a proteção de chegada acaba
+  private briga(o: TileWorld) { (this.protT = 0), this.bateuEm.set(o.eu, this.time), (this.pvpT = o.pvpT = GUERRA.briga), (o.algoz = this), (o.combatT = Math.max(o.combatT, 6)); }
+  hitVulto(m: Mob, power: number) { this.hitMob(m, power, { sure: true }); }
   // tudo em que esta pessoa pode bater
-  get alvos(): Mob[] { const r = this.rivais; return r.length ? [...this.A.mobs, ...r] : this.A.mobs; }
+  get alvos(): Mob[] { const r = this.rivaisW.filter((o) => naMira(this, o)).map((o) => this.A.vulto(o)); return r.length ? [...this.A.mobs, ...r] : this.A.mobs; }
   sofre(m: Mob, fx: Fx) { if (!this.me.dead) B.apply(this, m, fx, 1); }
   // um golpe de outro jogador chegando: passa pelas mesmas defesas de um golpe de monstro. Devolve o que tirou de verdade
   private apanhaDe(de: TileWorld, r: HitResult): number {
@@ -484,7 +502,7 @@ export class TileWorld {
   private get zones() { return this.A.zones; }
   private get respawns() { return this.A.respawns; }
   private get occ() { return this.A.occ; }
-  private get time() { return this.A.time; }
+  get time() { return this.A.time; }
   A: Arena; // o chão em que se está
   eu = ""; // quem é este jogador na conta de ódio dos monstros
   // com vários jogadores: os outros que estão no mesmo chão
@@ -1610,7 +1628,7 @@ export class TileWorld {
   private ultimo: Mob | null = null; // último inimigo com quem trocou golpe: é ele que ensina as passivas de cura
   private velaT = 3;
   heal(k: number, small = false) {
-    if (this.duelo && this.duelo.conta <= 0) k *= PVP.cura;
+    if (this.emGente) k *= PVP.cura;
     if (this.ch.passive("devocao")) k *= 1 + skillVal(SKILL.devocao, this.ch.trainLv("devocao")) / 100;
     if (!small && this.combatT > 0 && this.ultimo) for (const id of ["devocao", "transbordo"]) if (this.ch.passive(id)) for (let i = 0; i < 3; i++) this.teach(id, this.ultimo);
     if (!this.st.noheal && this.ch.passive("transbordo")) {
@@ -1654,6 +1672,8 @@ export class TileWorld {
     }
   }
 
+  // na masmorra de grupo e na briga com gente, poção tem recarga de verdade: senão ninguém cai nunca
+  get pocaoPesa() { return this.A.isolada || this.emGente; }
   potion(tplId: string) {
     if (this.me.dead || this.potCd > 0) return;
     const it = ITEM_TPL[tplId], warn = (text: string) => void this.events.push({ k: "warn", text });
@@ -1669,8 +1689,8 @@ export class TileWorld {
     const hp = this.ch.d.hp;
     if (this.st.noheal && tplId.includes("vida")) return void this.events.push({ k: "warn", text: "O sal na ferida não deixa curar." });
     if (this.ch.impeto && ITEM_TPL[tplId]?.heal?.mp && !ITEM_TPL[tplId].heal!.hp) return void this.events.push({ k: "warn", text: "Guerreiro não usa mana. Dá pra vender essa poção." });
-    const gole = goleDe(ITEM_TPL[tplId]?.heal), cheia = gole ? esperaPocao(gole, this.A.isolada) : 0, falta = gole ? Math.ceil(this.cds[gole] ?? 0) : 0;
-    if (falta > 0 && !this.A.isolada) return; // fora da masmorra de grupo é um piscar: nem avisa
+    const gole = goleDe(ITEM_TPL[tplId]?.heal), cheia = gole ? esperaPocao(gole, this.pocaoPesa) : 0, falta = gole ? Math.ceil(this.cds[gole] ?? 0) : 0;
+    if (falta > 0 && !this.pocaoPesa) return; // fora da masmorra de grupo é um piscar: nem avisa
     if (falta > 0) return void this.events.push({ k: "warn", text: `Outra poção de ${gole === "pocao-vida" ? "vida" : "mana"}, só daqui a ${falta} s.` });
     if (!this.ch.count(tplId)) return void this.events.push({ k: "warn", text: "Acabou essa poção." });
     if (this.ch.usePotion(tplId)) {
@@ -1747,7 +1767,7 @@ export class TileWorld {
   // larga no chão, aos pés: vira sacolinha, e o primeiro que pegar leva
   larga(it: ItemInstance) {
     const { x, z } = this.me, soltas = this.corpses.filter((c) => c.chao);
-    let c = soltas.find((q) => q.x === x && q.z === z && q.items.length < 24);
+    let c = soltas.find((q) => !q.de && q.x === x && q.z === z && q.items.length < 24);
     if (!c) {
       if (soltas.length >= 300) this.corpses.splice(this.corpses.indexOf(soltas[0]), 1);
       const id = this.A.corpseId++;
@@ -2010,7 +2030,8 @@ export class TileWorld {
   private hitMob(m: Mob, power: number, o: HitOpts = {}) {
     if (m.sim.state === "dead" || m.under) return;
     const eles = m.gente;
-    if (eles && !hostil(this, eles)) return; // o duelo acabou com o golpe no ar
+    if (eles && !hostil(this, eles)) return; // o duelo acabou, ou ele correu pra cidade, com o golpe no ar
+    if (eles && !emDuelo(this, eles)) this.briga(eles);
     const cru = power; // antes das contas: é o que ecoa
     const s = this.ch.stats, st = m.sim.stats, boss = m.sim.tpl.boss;
     // luz: arma acesa no golpe automático e a passiva contra mortos-vivos
@@ -2045,7 +2066,7 @@ export class TileWorld {
     this.events.push({ k: "dmg", who: m.id, n: r.dmg, crit: r.crit, miss: r.miss, blocked: false, tipo: raspa ? "raspa" : o.sure ? "dot" : o.skill || o.area ? "hab" : undefined });
     if (!eles) this.anger(m, o.isca);
     this.combatT = 6;
-    if (r.miss || (eles && !this.duelo)) return;
+    if (r.miss || (eles && !hostil(this, eles))) return;
     // fechado no escudo da mecânica: o golpe gasta o escudo, não a vida
     const v = this.mecDe(m), fechado = v?.d.k === "escudo" ? v : null;
     if (fechado) fechado.esc -= r.dmg;
@@ -2311,10 +2332,26 @@ export class TileWorld {
       this.heal(skillVal(SKILL.fe, this.ch.trainLv("fe")) / 100, true);
     }
     this.mec.apanhou();
-    if (this.ch.takeDamage(r.dmg) && !this.endure()) m.gente ? ((this.ch.d.hp = 1), this.fimDoDuelo(m.gente)) : this.fall(m.sim.tpl.name); // no duelo ninguém morre
+    if (this.ch.takeDamage(r.dmg) && !this.endure()) m.gente && emDuelo(this, m.gente) ? ((this.ch.d.hp = 1), this.fimDoDuelo(m.gente)) : this.fall(m.sim.tpl.name, m.gente); // no duelo ninguém morre
     return r.dmg;
   }
-  private fall(by: string) {
+  // sair do jogo no meio de uma briga com gente é cair pra quem estava batendo
+  foge() { if (!this.me.dead && this.pvpT > 0 && this.algoz && this.algoz.A === this.A) (this.ch.d.hp = 0), this.fall(this.algoz.ch.d.name, this.algoz); }
+  // caiu pra outro jogador com o nome sujo: parte do que leva fica no chão, e quem derrubou tem a vez
+  private perde(quem: TileWorld): number {
+    const d = this.ch.d, q = quedaDe(d.rep ?? 0, d.inv.length, () => this.rng.next()), itens: ItemInstance[] = [];
+    if (!repDe(d.rep)) return 0;
+    for (let i = 0; i < q.itens && d.inv.length; i++) itens.push(d.inv.splice(Math.floor(this.rng.next() * d.inv.length), 1)[0].item);
+    const veste = Object.keys(d.equip) as (keyof typeof d.equip)[];
+    if (q.peca && veste.length) { const k = this.rng.pick(veste); itens.push(d.equip[k]!), delete d.equip[k], this.ch.recompute(); }
+    if (!itens.length) return 0;
+    const { x, z } = this.me, id = this.A.corpseId++;
+    this.corpses.push({ id, mob: ninguem(id, x, z), name: `Pertences de ${d.name}`, x, z, t: SACO_S, gold: 0, items: itens, chao: true, de: [quem.eu, ...quem.outros.filter((o) => quem.companheiro(o) && cheb(o.me.x, o.me.z, x, z) <= VIEW).map((o) => o.eu)] });
+    return itens.length;
+  }
+  private fall(by: string, quem?: TileWorld) {
+    if (quem) this.A.derrubou?.(quem, this);
+    const levou = quem ? this.perde(quem) : 0;
     if (this.duelo) this.fimDoDuelo(rivalDe(this)); // um monstro se meteu
     this.me.dead = true;
     this.stop();
@@ -2331,7 +2368,9 @@ export class TileWorld {
     this.calm();
     if (this.A.varios) this.A.esquece(this, true);
     else for (const q of this.mobs) if (q.angry) (q.angry = false), this.A.guarda(q, this.time);
-    this.events.push({ k: "die", by, loss: this.ch.die() });
+    (this.pvpT = 0), (this.algoz = null), limpa(this.A.vulto(this));
+    this.events.push({ k: "die", by, loss: quem ? 0 : this.ch.die(), ...(quem && { gente: true, itens: levou }) }); // pra jogador não se perde experiência
+    if (quem?.ch.passive("sangue-quente") && !quem.me.dead) quem.heal(skillVal(SKILL["sangue-quente"], quem.ch.trainLv("sangue-quente")) / 100);
   }
   // tira do jogador tudo que os monstros deixaram
   calm() {
@@ -2385,6 +2424,10 @@ export class TileWorld {
     this.corposEVagas(dt, [this]);
   }
   minhaVez(dt: number) {
+    if (this.protT > 0) this.protT = Math.max(0, this.protT - dt);
+    if (this.pvpT > 0) this.pvpT = Math.max(0, this.pvpT - dt);
+    { const o = this.target?.gente; if (o && !this.duelo && (o.escondido || !hostil(this, o))) this.target = null; } // correu pra cidade, sumiu ou caiu
+    if (!this.pocaoPesa) for (const g of ["pocao-vida", "pocao-mana"]) if (this.cds[g] > POCAO_S) this.cds[g] = POCAO_S; // acabou a briga: volta a ser um piscar
     pulsa(this, dt);
     this.mec.update(dt);
     this.updateMe(dt);

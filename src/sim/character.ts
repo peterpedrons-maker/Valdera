@@ -1,3 +1,4 @@
+import type { Lado } from "./faccoes";
 import { juntaMissoes, type Feitas } from "./data/people";
 import type { Vault } from "./vault";
 import { aparenciaVale, nomeClasse, type Aparencia } from "./data/aparencia";
@@ -47,6 +48,10 @@ export interface CharacterData {
   prova?: boolean; // personagem do Campo de Prova: não vai pro save
   gm?: true; // personagem do dono, só pra testar: não entra no ranking
   dia?: Record<string, string>; // chefe de desafio → dia em que caiu (só volta no seguinte)
+  fac?: Lado; // a facção (faccoes.ts). Desde quando, a honra e a reputação
+  facEm?: number;
+  honra?: number;
+  rep?: number;
   montarias?: string[]; // as que comprou (data/montarias.ts)
   montaria?: string; // a escolhida: é ela que vem quando chama
   quests?: Feitas; // missões aceitas (abates contados)

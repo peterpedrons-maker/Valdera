@@ -2,6 +2,7 @@ import type { CharacterData } from "../character";
 import { aparenciaVale, type Aparencia } from "../data/aparencia";
 import { CLASSES } from "../data/classes";
 import type { Aviso, Banca, Brasao, Ficha, Papel, Pedido, Visao } from "../social/tipos";
+import { ehLado, type Lado } from "../faccoes";
 import type { ClassId, EquipSlot, ItemInstance } from "../types";
 import type { Resposta } from "../acoes";
 import type { Quadro, Quer } from "./foto";
@@ -18,9 +19,9 @@ export const SENHA_MIN = 8, SENHA_MAX = 128, MSG_MAX = 96 * 1024;
 
 export interface Boneco { id: string; nome: string; cls: ClassId; nv: number; ap?: Aparencia; equip: Partial<Record<EquipSlot, ItemInstance>>; mapa: string }
 // o que se vê de quem está por perto: chega uma vez, quando entra na vista
-export interface Perto { id: string; nome: string; titulo?: string | null; cls: ClassId; nv: number; ap?: Aparencia; equip: Partial<Record<EquipSlot, ItemInstance>>; guilda: { nome: string; sigla: string; brasao: Brasao } | null; banca: string | null; x: number; z: number; lado: number; montaria: string | null }
+export interface Perto { id: string; nome: string; titulo?: string | null; cls: ClassId; nv: number; ap?: Aparencia; equip: Partial<Record<EquipSlot, ItemInstance>>; guilda: { nome: string; sigla: string; brasao: Brasao } | null; banca: string | null; x: number; z: number; lado: number; montaria: string | null; fac?: Lado | null; pat?: number; rep?: number }
 // quem é quem no servidor: a lista já vem do maior nível pro menor (a: inimigos, c: chefes, pct: quanto falta do nível)
-export interface LinhaRank { id: string; nome: string; cls: ClassId; ap?: Aparencia; nv: number; pct: number; sigla: string | null; a: number; c: number; on: boolean }
+export interface LinhaRank { id: string; nome: string; cls: ClassId; ap?: Aparencia; nv: number; pct: number; sigla: string | null; a: number; c: number; h?: number; fac?: Lado | null; on: boolean }
 export interface Ranking { em: number; gente: LinhaRank[]; guildas: { nome: string; sigla: string; brasao: Brasao; nv: number; xp: number; membros: number }[] }
 export type Passo = [id: string, x: number, z: number, lado: number, anda: 0 | 1, vida: number, golpe: number]; // vida em 0 a 100
 
@@ -67,6 +68,7 @@ const FORMA: Record<Pedido["t"], Record<string, (v: unknown) => boolean>> = {
   "fila.entra": { quais: (v) => Array.isArray(v) && v.length <= 20 && v.every((q) => txt(q, 24)) }, "fila.sai": {}, "fila.responde": { sim: bool }, "masmorra.sai": {},
   convite: { id: n, sim: bool }, "amigo.pede": { nome }, "amigo.tira": { id }, "amigo.nota": { id, nota: (v) => txt(v, 200) }, ignora: { nome, sim: bool },
   "guilda.cria": { nome, sigla: (v) => txt(v, 8), brasao }, "guilda.convida": { nome }, "guilda.sai": {}, "guilda.dissolve": {}, "guilda.expulsa": { id }, "guilda.cargo": { id, cargo: (v) => txt(v, 12) }, "guilda.recado": { texto: (v) => txt(v, 400) }, "guilda.brasao": { brasao }, "guilda.doa": { pct: (v) => num(v, 0, 100) },
+  "faccao.ve": {}, "faccao.jura": { lado: ehLado }, "faccao.soldo": {},
   "duelo.pede": { id }, "duelo.desiste": {},
   "troca.pede": { id }, "troca.poe": { uid: id, qtd: talvez(n) }, "troca.tira": { uid: id }, "troca.ouro": { n }, "troca.trava": {}, "troca.confirma": {}, "troca.cancela": {},
   "barraca.abre": { nome, itens: (v) => Array.isArray(v) && v.length <= 12 && v.every((q) => obj(q) && id(q.uid) && n(q.preco)) }, "barraca.fecha": {}, "barraca.compra": { dono: id, uid: id, qtd: n },
@@ -84,7 +86,7 @@ const magico = (v: unknown) => typeof v === "string" && v in Object.prototype;
 const MUNDO = 60000, longe = (v: unknown) => num(v, -MUNDO, MUNDO);
 const cel = (v: unknown) => longe(v) && Number.isInteger(v);
 const QUER: Record<Quer["k"], (q: Record<string, unknown>) => boolean> = {
-  manso: (q) => typeof q.v === "boolean", alvo: (q) => (q.id === null || num(q.id, 0, 1e12)) && (q.so === undefined || typeof q.so === "boolean"), cast: (q) => txt(q.id, 40) && ((q.x === undefined && q.z === undefined) || (longe(q.x) && longe(q.z))), para: () => true, pocao: (q) => txt(q.id, 40), monta: () => true, apeia: () => true,
+  manso: (q) => typeof q.v === "boolean", alvo: (q) => (q.id === null || num(q.id, -1e12, 1e12)) && (q.so === undefined || typeof q.so === "boolean"), cast: (q) => txt(q.id, 40) && ((q.x === undefined && q.z === undefined) || (longe(q.x) && longe(q.z))), para: () => true, pocao: (q) => txt(q.id, 40), monta: () => true, apeia: () => true,
   pega: (q) => num(q.c, 0, 1e12) && txt(q.q, 64), colhe: (q) => num(q.p, 0, 1e12) && talvez(bool)(q.corpo), tudo: () => true, acorda: () => true, levanta: () => true, amigo: (q) => q.id === null || id(q.id),
 };
 const CAMPOS: Record<DoJogo["t"], (m: Record<string, unknown>) => boolean> = {
@@ -104,4 +106,4 @@ export function leDoJogo(cru: string): DoJogo | null {
   if (!obj(m) || typeof m.t !== "string" || !tem(CAMPOS, m.t) || !CAMPOS[m.t as DoJogo["t"]](m)) return null;
   return m as unknown as DoJogo;
 }
-export const fichaVista = (f: Ficha): Pick<Perto, "id" | "nome" | "titulo" | "cls" | "nv" | "ap" | "equip"> => ({ id: f.id, nome: f.nome, titulo: f.titulo ?? null, cls: f.cls, nv: f.nv, ap: f.ap, equip: f.equip });
+export const fichaVista = (f: Ficha): Pick<Perto, "id" | "nome" | "titulo" | "cls" | "nv" | "ap" | "equip" | "fac" | "pat" | "rep"> => ({ id: f.id, nome: f.nome, titulo: f.titulo ?? null, cls: f.cls, nv: f.nv, ap: f.ap, equip: f.equip, fac: f.fac ?? null, pat: f.pat ?? 0, rep: f.rep ?? 0 });

@@ -10,13 +10,15 @@ import { RECURSO, SACO_MAX } from "../data/oficios";
 import { LEILAO, liquido, taxaLeilao } from "./regras";
 import { especial } from "../data/especiais";
 import { CHAMA_S, Fila, daChamada, type Turma } from "./fila";
+import { LADOS, NV_FACCAO, OUTRO, TROCA_LADO_DIAS, ehLado, type Lado as Faccao } from "../faccoes";
+import { Guerra, type GuerraGuardada, type Lutador } from "./guerra";
 import type { Anuncio, Aviso, Banca, Bolsa, Convite, Ficha, Gaveta, Grupo, Guilda, Lado, Lote, Membro, Pedido, Sorteio, Troca, Visao } from "./tipos";
 
 // A CENTRAL. Quem decide tudo que envolve mais de um jogador: grupo, amizade, guilda, troca, barraca, dado e conversa. Não conhece tela nem
 // teclado, não confia em quem pede, e é a peça que no online sai do jogo e vai morar no servidor. `pede` recebe um pedido, `visao` diz o que
 // aquele jogador enxerga, e os avisos saem por `avisa`. O relógio (`agora`) vem de fora, pra o teste poder andar com ele.
 interface Conta { f: Ficha; bolsa: Bolsa | null; amigos: Map<string, string>; ignora: Set<string>; guilda: string | null; falas: number[] }
-export interface Guardado { contas: { f: Ficha; amigos: [string, string][]; ignora: string[]; guilda: string | null }[]; guildas: Guilda[]; seq: number; leilao?: { lotes: Lote[]; gavetas: [string, Gaveta][]; cofre?: number } }
+export interface Guardado { contas: { f: Ficha; amigos: [string, string][]; ignora: string[]; guilda: string | null }[]; guildas: Guilda[]; seq: number; leilao?: { lotes: Lote[]; gavetas: [string, Gaveta][]; cofre?: number }; guerra?: GuerraGuardada }
 
 export class Central {
   contas = new Map<string, Conta>();
@@ -31,6 +33,7 @@ export class Central {
   private gavetas = new Map<string, Gaveta>();
   private leilaoRev = 1;
   cofreLeilao = 0; // tudo que o leilão cobrou. Fica guardado pra facção que dominar a terra repartir por dia (PVP.md)
+  guerra = new Guerra();
   leiloeiro: (id: string) => boolean = () => true; // está na frente dele? Quem sabe é o mundo
   private seq = 1;
   agora = Date.now();
@@ -80,7 +83,7 @@ export class Central {
   // personagem apagado: some daqui também, senão o nome dele fica preso a um fantasma quando alguém usa de novo
   esquece(id: string) {
     if (!this.contas.has(id) || this.contas.get(id)!.f.online) return;
-    this.contas.delete(id), this.gavetas.delete(id);
+    this.contas.delete(id), this.gavetas.delete(id), this.guerra.esquece(id);
     for (const c of this.contas.values()) c.amigos.delete(id), c.ignora.delete(id);
     this.convites = this.convites.filter((q) => q.de !== id && q.para !== id), this.muda();
   }
@@ -104,6 +107,11 @@ export class Central {
     const vence = this.lotes.filter((q) => q.ate <= agora);
     if (vence.length) { this.lotes = this.lotes.filter((q) => q.ate > agora), this.leilaoRev++; for (const q of vence) this.naGaveta(q.dono, q, `${this.nomeLote(q)} não vendeu.`), this.diz(q.dono, `${this.nomeLote(q)} não vendeu. Está com o leiloeiro.`); this.muda(); }
     if (this.fila.passa(agora)) { for (const c of this.fila.chamadas) for (const id of daChamada(c)) if (c.ate === agora + CHAMA_S * 1000) this.avisa(id, { t: "toque", som: "convite" }); this.muda(); }
+    if (agora >= this.guerraT || agora < this.guerraT - 60e3) {
+      this.guerraT = agora + 20e3, this.contaLados();
+      const pagou = this.guerra.vira(agora, this.cofreLeilao, (k) => this.f(k));
+      if (pagou !== null) { this.cofreLeilao -= pagou; const texto = this.guerra.noticia(); for (const [k, c] of this.contas) if (c.f.online) this.avisa(k, { t: "texto", canal: "sistema", texto, grande: true }), this.avisa(k, { t: "toque", som: "carta" }); this.muda(); }
+    }
     const an = this.anuncios.length;
     this.anuncios = this.anuncios.filter((q) => q.ate > agora && this.f(q.dono)?.online);
     if (an !== this.anuncios.length) this.muda();
@@ -115,6 +123,39 @@ export class Central {
     return !!p?.online && !!q?.online && p.mapa === q.mapa && Math.max(Math.abs(p.x - q.x), Math.abs(p.z - q.z)) <= r;
   }
 
+  // ------------------------------------------------------------------ facção
+  private guerraT = 0;
+  // conta quem jogou nas últimas duas semanas: é o tamanho de cada lado
+  private contaLados() { const n: [number, number] = [0, 0]; for (const c of this.contas.values()) if (c.f.fac && (c.f.online || this.agora - c.f.visto < 14 * 86400e3)) n[c.f.fac === "dravok" ? 0 : 1]++; this.guerra.gente = n; }
+  // o lado da guilda é o do primeiro que jurou nela, começando pelo Mestre
+  ladoDaGuilda(g: Guilda | null | undefined): Faccao | null { for (const c of CARGOS) for (const m of g?.membros ?? []) if (m.cargo === c) { const l = this.f(m.id)?.fac; if (l) return l; } return null; }
+  // dois lados juntos, só na masmorra de grupo (a fila monta o grupo sozinha)
+  private rixa(a: string, b: string) { const p = this.f(a)?.fac, q = this.f(b)?.fac; return p && q && p !== q ? `${this.nome(b)} é de ${LADOS[q].nome}. Os dois lados só andam juntos nas masmorras de grupo.` : null; }
+  private jura(id: string, eu: Conta, lado: Faccao): string | void {
+    const d = eu.bolsa?.d;
+    if (!d || !ehLado(lado)) return;
+    if ((d.level ?? eu.f.nv) < NV_FACCAO) return `A escolha é no nível ${NV_FACCAO}.`;
+    if (d.fac === lado) return `Você já é de ${LADOS[lado].nome}.`;
+    if (d.fac) { const falta = Math.ceil(TROCA_LADO_DIAS - (this.agora - (d.facEm ?? 0)) / 86400e3); if (falta > 0) return `Quem jurou só troca de lado depois de ${TROCA_LADO_DIAS} dias. ${falta === 1 ? "Falta 1 dia" : `Faltam ${falta} dias`}.`; }
+    const g = this.grupoDe(id), contra = g?.membros.find((k) => k !== id && this.f(k)?.fac === OUTRO[lado]);
+    if (contra) return `${this.nome(contra)}, do seu grupo, é de ${LADOS[OUTRO[lado]].nome}. Saia do grupo antes.`;
+    const gu = this.guildaDe(id), dela = gu && this.ladoDaGuilda({ ...gu, membros: gu.membros.filter((m) => m.id !== id) });
+    if (dela && dela !== lado) return `A sua guilda é de ${LADOS[dela].nome}. Escolha o mesmo lado, ou saia dela antes.`;
+    const manda = (c: string) => c === "mestre" || c === "oficial";
+    if (gu && !dela && !manda(gu.membros.find((m) => m.id === id)!.cargo) && gu.membros.some((m) => manda(m.cargo) && (this.f(m.id)?.nv ?? 0) >= NV_FACCAO)) return "Quem escolhe o lado da guilda é o Mestre ou um Oficial. Fale com eles, ou saia da guilda antes.";
+    if (d.fac) d.honra = 0;
+    (d.fac = lado), (d.facEm = this.agora), (eu.f.fac = lado), this.contaLados();
+    this.avisa(id, { t: "bolsa" }), this.avisa(id, { t: "toque", som: "carta" });
+    for (const [k, c] of this.contas) if (c.f.online && c.f.fac === lado) this.avisa(k, { t: "texto", canal: "faccao", texto: k === id ? `Você jurou lealdade a ${LADOS[lado].nome}. ${LADOS[lado].lema}` : `${eu.f.nome} jurou lealdade a ${LADOS[lado].nome}.` });
+  }
+  // gente derrubou gente (quem viu foi o mundo). Devolve o que cada um ganhou, pra tela
+  abate(quem: string, caiu: string, reagiu: boolean, mapa: string, ajuda: string[]) {
+    const l = (id: string): Lutador | null => { const c = this.contas.get(id); return c?.bolsa ? { id, d: c.bolsa.d as Lutador["d"] } : null; }, a = l(quem), b = l(caiu);
+    if (!a || !b) return null;
+    if (this.trocaDe(caiu)) this.cancelaTroca(caiu);
+    this.fechaBanca(caiu);
+    return this.guerra.abate(a, b, reagiu, mapa, ajuda.flatMap((k) => l(k) ?? []));
+  }
   // ------------------------------------------------------------------ pedidos
   pede(id: string, p: Pedido): void {
     const eu = this.contas.get(id);
@@ -134,6 +175,7 @@ export class Central {
         if (g && g.lider !== id) return "Só o líder convida.";
         if (g && g.membros.length >= GRUPO_MAX) return "O grupo está cheio.";
         if (this.grupoDe(o.f.id)) return `${o.f.nome} já está num grupo.`;
+        for (const k of g?.membros ?? [id]) { const r = this.rixa(k, o.f.id); if (r) return r; }
         return this.convida("grupo", id, o.f.id, `${eu.f.nome} chama você pro grupo.`);
       }
       case "grupo.sai": return g ? void (this.naEspecial(id) && this.deixaEspecial?.(id), this.saiGrupo(id)) : "Você não está em grupo."; // sair do grupo é sair da cópia dele
@@ -175,6 +217,7 @@ export class Central {
         if (g) return "Saia do seu grupo antes.";
         if (!a.quer[eu.f.papel]) return `Eles não procuram ${PAPEL[eu.f.papel].toLowerCase()}.`;
         if (this.contas.get(a.dono)?.ignora.has(id)) return "Esse anúncio já saiu do quadro.";
+        { const r = this.rixa(id, a.dono); if (r) return r; }
         return this.convida("pedido", id, a.dono, `${eu.f.nome}, ${PAPEL[eu.f.papel].toLowerCase()} de nível ${eu.f.nv}, quer entrar no grupo.`);
       }
       case "convite": return this.responde(id, p.id, p.sim);
@@ -237,6 +280,7 @@ export class Central {
         const o = this.alvo(id, p.nome);
         if (typeof o === "string") return o;
         if (o.guilda) return `${o.f.nome} já tem guilda.`;
+        { const l = this.ladoDaGuilda(gu); if (l && o.f.fac && o.f.fac !== l) return `${o.f.nome} é de ${LADOS[o.f.fac].nome}, e a guilda é de ${LADOS[l].nome}.`; }
         if (gu.membros.length >= vagasGuilda(nivelGuilda(gu.xp)[0])) return "Não há vaga. A guilda ganha vagas quando sobe de nível.";
         return this.convida("guilda", id, o.f.id, `${eu.f.nome} chama você pra guilda ${gu.nome}.`, gu.id);
       }
@@ -272,6 +316,15 @@ export class Central {
       case "guilda.brasao": return !gu || !meu || !pode(meu.cargo, "brasao") ? "Só o Mestre muda o brasão." : !brasaoVale(p.brasao) ? "Esse brasão não existe." : void ((gu.brasao = { ...p.brasao }), this.anota(gu, `${eu.f.nome} mudou o brasão.`));
       case "guilda.doa": return meu ? void (meu.pct = Math.max(0, Math.min(DOA_MAX, Math.round(Number(p.pct) || 0)))) : "Você não tem guilda.";
       // ---- duelo: aqui só o convite; quem confere e começa a luta é o mundo (servidor/luta.ts)
+      case "faccao.ve": return void this.avisa(id, { t: "guerra", g: this.guerra.vista(id, this.agora, this.cofreLeilao) });
+      case "faccao.jura": return this.jura(id, eu, p.lado) ?? void this.avisa(id, { t: "guerra", g: this.guerra.vista(id, this.agora, this.cofreLeilao) });
+      case "faccao.soldo": {
+        const n = this.guerra.soldo.get(id) ?? 0;
+        if (!n || !eu.bolsa) return "Não há soldo esperando.";
+        this.guerra.soldo.delete(id), (eu.bolsa.d.gold += n);
+        this.avisa(id, { t: "bolsa" }), this.avisa(id, { t: "toque", som: "moeda" }), this.diz(id, `Soldo recebido: ${n.toLocaleString("pt-BR")} de ouro.`);
+        return void this.avisa(id, { t: "guerra", g: this.guerra.vista(id, this.agora, this.cofreLeilao) });
+      }
       case "duelo.pede": {
         const o = this.contas.get(p.id), r = o && this.alvo(id, o.f.nome);
         if (!o || typeof r === "string") return (r as string) ?? "Essa pessoa saiu.";
@@ -361,6 +414,8 @@ export class Central {
       const gu = this.guildas.get(q.guilda!);
       if (!gu || eu.guilda) return gu ? "Você já tem guilda." : "Essa guilda não existe mais.";
       if (gu.membros.length >= vagasGuilda(nivelGuilda(gu.xp)[0])) return "A guilda encheu.";
+      const l = this.ladoDaGuilda(gu), meu = eu.f.fac;
+      if (l && meu && l !== meu) return `A guilda é de ${LADOS[l].nome}, e você é de ${LADOS[meu].nome}.`;
       gu.membros.push({ id, cargo: "recruta", doou: 0, entrou: this.agora, pct: 0 }), (eu.guilda = gu.id);
       this.avisa(id, { t: "toque", som: "entrou" });
       return void this.anota(gu, `${eu.f.nome} entrou na guilda.`, true);
@@ -379,6 +434,7 @@ export class Central {
     if (this.grupoDe(novo)) return `${this.nome(novo)} já está num grupo.`;
     let g = this.grupoDe(lider);
     if (g && g.membros.length >= GRUPO_MAX) return "O grupo está cheio.";
+    for (const k of g?.membros ?? [lider]) { const r = this.rixa(k, novo); if (r) return r; }
     if (!g) (g = { id: this.seq++, lider, membros: [lider], saque: "dado", vez: 0, modo: "normal" }), this.grupos.set(g.id, g);
     g.membros.push(novo);
     // a vaga que ele veio preencher sai do quadro; quadro cheio, anúncio fora
@@ -410,6 +466,7 @@ export class Central {
     return l.map((id) => {
       const c = this.contas.get(id)!, gu = c.guilda ? this.guildas.get(c.guilda) : undefined, m = gu?.membros.find((q) => q.id === id);
       let n = xp * parteXp(l.length);
+      n *= 1 + this.guerra.bonus(c.f.fac, c.f.mapa);
       if (gu && l.some((k) => k !== id && this.contas.get(k)!.guilda === gu.id)) n *= 1 + bonusGuilda(nivelGuilda(gu.xp)[0]);
       n = Math.max(1, Math.round(n));
       const doa = m?.pct ? Math.floor((n * m.pct) / 100) : 0;
@@ -674,6 +731,7 @@ export class Central {
     }
     if (p.canal === "grupo") { const g = this.grupoDe(id); if (!g) return "Você não está em grupo."; quem = g.membros; }
     else if (p.canal === "guilda") { const g = this.guildaDe(id); if (!g) return "Você não tem guilda."; quem = g.membros.map((m) => m.id); }
+    else if (p.canal === "faccao") { const l = eu.f.fac; if (!l) return `Você ainda não escolheu um lado. A escolha é no nível ${NV_FACCAO}.`; quem = [...this.contas].filter(([, c]) => c.f.fac === l).map(([k]) => k); }
     else if (p.canal === "comercio" || p.canal === "geral") quem = [...this.contas.keys()];
     else if (p.canal === "local") quem = [...this.contas.keys()].filter((k) => k === id || this.perto(id, k, LONGE_LOCAL));
     else return;
@@ -725,11 +783,12 @@ export class Central {
 
   // ------------------------------------------------------------------ guardar e abrir
   guarda(): Guardado {
-    return { contas: [...this.contas.values()].map((c) => ({ f: { ...c.f, equip: {} }, amigos: [...c.amigos], ignora: [...c.ignora], guilda: c.guilda })), guildas: [...this.guildas.values()], seq: this.seq, leilao: { cofre: this.cofreLeilao, lotes: this.lotes, gavetas: [...this.gavetas].filter(([k]) => this.cheia(k) || this.gavetas.get(k)!.livro.length) } };
+    return { contas: [...this.contas.values()].map((c) => ({ f: { ...c.f, equip: {} }, amigos: [...c.amigos], ignora: [...c.ignora], guilda: c.guilda })), guildas: [...this.guildas.values()], seq: this.seq, guerra: this.guerra.guarda(), leilao: { cofre: this.cofreLeilao, lotes: this.lotes, gavetas: [...this.gavetas].filter(([k]) => this.cheia(k) || this.gavetas.get(k)!.livro.length) } };
   }
   abre(g: Guardado) {
     for (const c of g.contas) this.contas.set(c.f.id, { f: { ...c.f, online: false }, bolsa: null, amigos: new Map(c.amigos), ignora: new Set(c.ignora), guilda: c.guilda, falas: [] });
     for (const q of g.guildas) this.guildas.set(q.id, q);
+    if (g.guerra) this.guerra.abre(g.guerra);
     this.seq = Math.max(this.seq, g.seq);
     if (g.leilao) (this.lotes = g.leilao.lotes), (this.cofreLeilao = g.leilao.cofre ?? 0), (this.gavetas = new Map(g.leilao.gavetas)), (this.seq = Math.max(this.seq, 1, ...this.lotes.map((q) => q.id + 1)));
   }

@@ -1,3 +1,4 @@
+import { REP_VOLTA, patenteDe, repDe } from "../src/sim/faccoes";
 import { semeia, tituloDe } from "../src/sim/conquistas";
 import { migraFerr } from "../src/sim/coleta";
 import { completa } from "../src/sim/loot";
@@ -61,6 +62,8 @@ export class Mundo {
       L.nota = (id, tipo, d) => this.nota(id, tipo, d), L.matou = (id) => { const q = this.quem(id); if (q) this.cerca.matou(q); };
       L.grupoDe = (id) => this.C.grupoDe(id)?.membros ?? [];
       L.reparte = (id, xp, nv) => this.C.reparte(id, xp, nv);
+      L.abate = (q, c, reagiu, mapa, ajuda) => this.C.abate(q, c, reagiu, mapa, ajuda);
+      L.pontua = (id, mapa, n) => { const e = this.dentro.get(id); if (e) this.C.guerra.soma({ id, d: e.ch.d }, mapa, n); };
     }
   }
   // ------------------------------------------------------------------ a cerca e o dono
@@ -172,7 +175,8 @@ export class Mundo {
     e.lado = w.facing, e.anda = w.t < 1, e.golpe = J.golpes, e.montaria = J.W.montado?.id ?? null;
     const c = `${mapa}:${Math.floor(x / CELA)}:${Math.floor(z / CELA)}`;
     if (c !== e.foi) this.tiraDaCasa(e), (e.foi = c), (this.casas.get(c) ?? this.casas.set(c, new Set()).get(c)!).add(e);
-    this.C.atualiza(e.id, { mapa, x, z, hp: Math.ceil(d.hp), hpMax: s.hpMax, mp: Math.floor(d.mp), mpMax: s.mpMax, nv: d.level, titulo: tituloDe(d), cls: d.cls, ap: d.ap, equip: d.equip, cidade: mapa !== "masmorra" && this.chao!.gente.filter(([, a, b]) => Math.abs(a - w.x) < 30 && Math.abs(b - w.z) < 30).length >= 3 });
+    this.C.atualiza(e.id, { mapa, x, z, hp: Math.ceil(d.hp), hpMax: s.hpMax, mp: Math.floor(d.mp), mpMax: s.mpMax, nv: d.level, titulo: tituloDe(d), fac: d.fac ?? null, pat: patenteDe(d.honra), rep: repDe(d.rep), cls: d.cls, ap: d.ap, equip: d.equip, cidade: mapa !== "masmorra" && this.chao!.gente.filter(([, a, b]) => Math.abs(a - w.x) < 30 && Math.abs(b - w.z) < 30).length >= 3 });
+    J.W.guildaId = this.C.contas.get(e.id)?.guilda ?? null;
     J.W.tanque = !!this.C.grupoDe(e.id) && e.f.papel === "tanque";
   }
   // vinte vezes por segundo
@@ -193,13 +197,15 @@ export class Mundo {
   // +10 pra cima todo mundo fica sabendo; do +13 em diante, no meio da tela
   private festeja(e: Dentro, uid: string) { const it = e.ch.find(uid), n = it?.refine ?? 0; if (!it || n < 10) return; const texto = `${e.f.nome} conseguiu ${tpl(it.tpl).name} +${n}!`; for (const o of this.dentro.values()) o.linha.manda({ t: "aviso", a: { t: "texto", canal: "sistema", texto, itens: [structuredClone(it)], grande: n >= 13 } }); }
   // de minuto em minuto: quanto ouro cada um tem
-  confereOuro() { if (this.L) for (const e of this.dentro.values()) this.cerca.ouro(this.quem(e.id)!, e.ch.d.level, e.ch.d.gold + (e.ch.d.cofre?.gold ?? 0)); }
+  // e o nome sujo vai limpando com o tempo jogado
+  limpaNomes() { for (const e of this.dentro.values()) { const d = e.ch.d; if ((d.rep ?? 0) < 0) d.rep = Math.min(0, d.rep! + REP_VOLTA); } }
+  confereOuro() { this.limpaNomes(); if (this.L) for (const e of this.dentro.values()) this.cerca.ouro(this.quem(e.id)!, e.ch.d.level, e.ch.d.gold + (e.ch.d.cofre?.gold ?? 0)); }
   // escada, passagem e voo: masmorra mora depois de x = 1000, e trocar de um lado pro outro é um salto de verdade
   private salta(a: { x: number }, b: { x: number }) { return (a.x >= 1000) !== (b.x >= 1000) || (this.ensaio && b.x >= 1000); }
   private tiraDaCasa(e: Dentro) { const s = this.casas.get(e.foi); if (s) { s.delete(e); if (!s.size) this.casas.delete(e.foi); } e.foi = ""; }
 
   // ------------------------------------------------------------------ o que cada um enxerga, dez vezes por segundo
-  private aparencia(o: Dentro) { const g = this.C.guildaDe(o.id), eq = Object.entries(o.f.equip).map(([k, i]) => k + i.tpl + (i.refine ?? 0)).join(); return `${o.f.nv}|${o.f.titulo ?? ""}|${o.f.ap ? Object.values(o.f.ap).join() : ""}|${eq}|${g?.sigla ?? ""}|${g ? Object.values(g.brasao).join() : ""}|${this.C.bancas.get(o.id)?.nome ?? ""}|${o.montaria ?? ""}`; }
+  private aparencia(o: Dentro) { const g = this.C.guildaDe(o.id), eq = Object.entries(o.f.equip).map(([k, i]) => k + i.tpl + (i.refine ?? 0)).join(); return `${o.f.nv}|${o.f.fac ?? ""}${o.f.pat ?? 0}${o.f.rep ?? 0}|${o.f.titulo ?? ""}|${o.f.ap ? Object.values(o.f.ap).join() : ""}|${eq}|${g?.sigla ?? ""}|${g ? Object.values(g.brasao).join() : ""}|${this.C.bancas.get(o.id)?.nome ?? ""}|${o.montaria ?? ""}`; }
   private perto(o: Dentro): Perto { const g = this.C.guildaDe(o.id); return { ...fichaVista(o.f), guilda: g ? { nome: g.nome, sigla: g.sigla, brasao: g.brasao } : null, banca: this.C.bancas.get(o.id)?.nome ?? null, x: o.f.x, z: o.f.z, lado: o.lado, montaria: o.montaria }; }
   passo(agora = Date.now()) {
     this.C.passa(agora);
@@ -243,10 +249,10 @@ export class Mundo {
       const l = this.b.todos().flatMap((q): LinhaRank[] => {
         const e = this.dentro.get(q.id); let d: CharacterData; try { d = e?.ch.d ?? (JSON.parse(q.dados) as CharacterData); } catch { return []; }
         if (d.gm) return []; // personagem de teste do dono
-        const need = xpToNext(d.level); return [{ id: q.id, nome: d.name, cls: d.cls, ap: d.ap, nv: d.level, pct: Number.isFinite(need) ? Math.min(99.9, Math.round((1000 * d.xp) / need) / 10) : 0, sigla: this.C.guildaDe(q.id)?.sigla ?? null, a: d.feitos?.a ?? 0, c: d.feitos?.c ?? 0, on: !!e }];
+        const need = xpToNext(d.level); return [{ id: q.id, nome: d.name, cls: d.cls, ap: d.ap, nv: d.level, pct: Number.isFinite(need) ? Math.min(99.9, Math.round((1000 * d.xp) / need) / 10) : 0, sigla: this.C.guildaDe(q.id)?.sigla ?? null, a: d.feitos?.a ?? 0, c: d.feitos?.c ?? 0, h: d.fac ? Math.round(d.honra ?? 0) : 0, fac: d.fac ?? null, on: !!e }];
       }).sort((p, q) => q.nv - p.nv || q.pct - p.pct || p.nome.localeCompare(q.nome));
       // os 100 primeiros de cada lista (e de cada classe), numa só
-      const vai = new Set<LinhaRank>([l, [...l].sort((p, q) => q.a - p.a), [...l].sort((p, q) => q.c - p.c)].flatMap((k) => k.slice(0, 100))), por = new Map<string, number>();
+      const vai = new Set<LinhaRank>([l, [...l].sort((p, q) => q.a - p.a), [...l].sort((p, q) => q.c - p.c), l.filter((q) => q.fac).sort((p, q) => q.h! - p.h!)].flatMap((k) => k.slice(0, 100))), por = new Map<string, number>();
       for (const q of l) { const n = (por.get(q.cls) ?? 0) + 1; por.set(q.cls, n); if (n <= 20) vai.add(q); }
       this.rank = { em: agora, gente: l.filter((q) => vai.has(q)), guildas: [...this.C.guildas.values()].sort((p, q) => q.xp - p.xp || q.membros.length - p.membros.length).slice(0, 50).map((g) => ({ nome: g.nome, sigla: g.sigla, brasao: g.brasao, nv: nivelGuilda(g.xp)[0], xp: g.xp, membros: g.membros.length })) };
     }
@@ -254,7 +260,7 @@ export class Mundo {
   }
   social(id: string, p: Pedido) {
     if (p.t === "fala" && p.texto.startsWith("/") && this.comando(id, p.texto)) return;
-    if (p.t !== "troca.confirma" && p.t !== "barraca.compra" && !p.t.startsWith("leilao.")) return void this.C.pede(id, p);
+    if (p.t !== "troca.confirma" && p.t !== "barraca.compra" && p.t !== "faccao.soldo" && !p.t.startsWith("leilao.")) return void this.C.pede(id, p);
     // ouro que passa de mão em mão não é ouro que apareceu do nada
     const era = new Map([...this.dentro.values()].map((e) => [e, e.ch.d.gold])); this.C.pede(id, p);
     for (const [e, g] of era) if (e.ch.d.gold !== g) this.cerca.recebeu(this.quem(e.id)!, e.ch.d.gold - g);
@@ -285,9 +291,9 @@ export class Mundo {
   avisa(texto: string) { for (const e of this.dentro.values()) e.linha.manda({ t: "aviso", a: { t: "texto", canal: "sistema", texto, grande: true } }); }
   // guarda todo mundo e fecha. Não manda ninguém embora: a ligação cai, e o jogo de cada um volta sozinho quando o servidor reabrir
   // saída segura antes de desligar: decide os dados, tira cada um do mundo (troca e barraca devolvem tudo) e grava. Daí em diante ninguém entra (porta.ts)
-  recolhe() { if (this.fechando) return; this.fechando = true; this.C.encerra(); for (const e of [...this.dentro.values()]) try { this.sai(e.id); } catch (x) { console.error("recolhe", x); } this.salva(); }
+  recolhe() { if (this.fechando) return; this.fechando = true; if (this.L) this.L.fechando = true; this.C.encerra(); for (const e of [...this.dentro.values()]) try { this.sai(e.id); } catch (x) { console.error("recolhe", x); } this.salva(); }
   // quanto falta pra fechar, em segundos: aparece contando na tela de todos, e de quem entrar no meio
   private reabre = 0;
   reinicia(s: number) { this.reabre = Date.now() + s * 1000; for (const e of this.dentro.values()) e.linha.manda({ t: "reinicio", em: s }); }
-  fecha() { this.fechando = true; for (const e of [...this.dentro.values()]) this.sai(e.id); }
+  fecha() { this.fechando = true; if (this.L) this.L.fechando = true; for (const e of [...this.dentro.values()]) this.sai(e.id); }
 }

@@ -4,7 +4,8 @@ import { andarDe, casaEm, type Andar } from "../src/sim/data/casas";
 import { LIDER_A_CADA, RENDA } from "../src/sim/data/spots";
 import { REGIOES } from "../src/sim/data/oficios";
 import type { PontoVisto } from "../src/sim/coleta";
-import { PVP, rivalDe } from "../src/sim/pvp";
+import { GUERRA, PVP, hostil, reagiu, regraAqui, rivalDe } from "../src/sim/pvp";
+import { DOMINIO } from "../src/sim/faccoes";
 import { SKILL } from "../src/sim/data/skills";
 import { FLOORS, floorAt, PORTALS } from "../src/sim/data/caves";
 import { QUESTS, contaNa } from "../src/sim/data/people";
@@ -44,10 +45,20 @@ export class Luta {
   reparte: (id: string, xp: number, nv: number) => { id: string; xp: number }[] = (id, xp) => [{ id, xp }];
   nota: (id: string, tipo: Tipo, detalhe?: string) => void = () => {}; // a cerca (cerca.ts) quer saber de quem força
   matou: (id: string) => void = () => {};
+  // facções: a Central faz a conta de honra, reputação e domínio
+  abate: (quem: string, caiu: string, reagiu: boolean, mapa: string, ajuda: string[]) => { honra: number; rep: number; ajuda: [string, number][] } | null = () => null;
+  pontua: (id: string, mapa: string, n: number) => void = () => {};
+  fechando = false; // o servidor está saindo: ninguém "foge" por causa disso
   constructor(private chao: Chao) {
     // alguém tem que semear o mundo antes de o primeiro jogador chegar: este nunca entra nele
     const m = chao.para(() => 0), z = new TileWorld(new Character(newCharacter("Zelador", "guerreiro")), m, this.rng, [...Object.values(ZONAS).flat(), ...FLOORS.flatMap((f) => f.zones)], [1, 466], V(), V, m.morador, this.A);
     this.A.sai(z);
+    this.A.derrubou = (Q, C) => {
+      const mapa = mapaDe(C.me.z), r = this.abate(Q.eu, C.eu, reagiu(C, Q), mapa, Q.outros.filter((o) => Q.companheiro(o) && cheb(o.me.x, o.me.z, C.me.x, C.me.z) <= VISTA).map((o) => o.eu));
+      Q.events.push({ k: "guerra", fase: "venceu", com: C.ch.d.name, honra: r?.honra ?? 0, rep: r?.rep ?? 0 });
+      for (const [k, n] of r?.ajuda ?? []) this.jog.get(k)?.W.events.push({ k: "guerra", fase: "venceu", com: C.ch.d.name, honra: n, ajuda: 1 });
+      for (const o of this.jog.values()) if (o.W !== Q && o.W !== C && o.W.A === this.A && mapaDe(o.W.me.z) === mapa && o.W.me.x < 1000) o.ev.push({ k: "log", text: `${Q.ch.d.name} derrubou ${C.ch.d.name}.`, color: "#ff9a6a" });
+    };
     // coleta: cada região sorteia entre os lugares bons gravados com o chão, longe de outro ponto e de quem está jogando
     REGIOES.forEach((r, i) => { const bons = chao.coleta[i] ?? []; this.A.jaz.abre(r, () => { for (let k = 0; k < 40 && bons.length; k++) { const q = this.rng.pick(bons); if (this.A.jaz.pontos.every((p) => cheb(p.x, p.z, ...q) >= 3) && this.A.jogadores.every((W) => cheb(W.me.x, W.me.z, ...q) >= 4) && !this.A.occ.has(chaveDe(...q))) return q; } return null; }); });
   }
@@ -73,7 +84,7 @@ export class Luta {
   private cochila(J: Jog) { (J.terra = this.terra(J)), (J.dorme = Date.now() + DORME), (J.fila = []), J.W.stop(), J.W.A.sai(J.W); }
   private desperta(J: Jog) { if (J.dorme) (J.dorme = 0), J.W.A.entra(J.W), J.W.poePe(J.W.me); }
   // chegou: volta pro mundo e conta tudo de novo pra tela dele
-  private acorda(J: Jog) { this.desperta(J), J.ve.clear(), J.viu.clear(), (J.eu = {}), (J.d = {}), (J.corpos = ""), (J.pontos = ""), (J.dT = 0), (J.ev = []); }
+  private acorda(J: Jog) { this.desperta(J), (J.W.protT = GUERRA.chega), J.ve.clear(), J.viu.clear(), (J.eu = {}), (J.d = {}), (J.corpos = ""), (J.pontos = ""), (J.dT = 0), (J.ev = []); }
   // a tela e o servidor discordam de onde a pessoa está: vale o servidor, e os dois ficam no mesmo lugar
   acerta(id: string) { const J = this.jog.get(id); if (!J || J.W.me.dead) return; if (J.dorme) this.acorda(J); if (!J.fila.length) this.volta(J); }
   private terra(J: Jog) { const m = J.W.me, i = floorAt(m.x, m.z); return i >= 0 ? `${i}:${this.copiaDe(J.id)?.n ?? ""}` : mapaDe(m.z); }
@@ -82,6 +93,7 @@ export class Luta {
   sai(id: string) {
     const J = this.jog.get(id);
     if (!J) return;
+    if (!this.fechando) J.W.foge(); // saiu no meio da briga com gente: caiu
     this.ondeParou(id);
     J.ch.d.mapa = this.mapa(id)!;
     const c = this.copiaDe(id); if (c) c.gente.get(id)!.onde = J.W.me.dead ? undefined : [J.W.me.x, J.W.me.z]; // caiu a internet: a cópia guarda o lugar
@@ -194,6 +206,7 @@ export class Luta {
       if (J.W.combatT > 0) return `${quem} está em luta.`;
       if (floorAt(J.W.me.x, J.W.me.z) >= 0 || casaEm(J.W.me.x, J.W.me.z)) return "Duelo só a céu aberto.";
     }
+    if (hostil(A.W, B.W)) return "Aqui vocês já podem lutar pra valer.";
     if (A.W.A !== B.W.A || cheb(A.W.me.x, A.W.me.z, B.W.me.x, B.W.me.z) > PVP.chama) return "Chegue mais perto.";
     if (!comeca) return;
     for (const J of [A, B]) J.W.apeia(), J.W.stop(), J.W.stopChan();
@@ -217,7 +230,7 @@ export class Luta {
         if (nao) return W.events.push({ k: "warn", text: nao }), true;
         (W.combatT = 0), (W.target = null), W.colheAqui(p); return true; }
       case "tudo": return true;
-      case "acorda": if (W.me.dead) this.copiaDe(J.id) ? this.deixa(J.id) : W.respawn(...this.acordaEm(J)); return true; // dentro da cópia, desistir é sair dela
+      case "acorda": if (W.me.dead) this.copiaDe(J.id) ? this.deixa(J.id) : W.respawn(...this.acordaEm(J)), (W.protT = GUERRA.chega); return true; // dentro da cópia, desistir é sair dela
       case "levanta": W.reviver(this.perdeu.get(J.id) ?? 0); return true;
     }
   }
@@ -236,7 +249,7 @@ export class Luta {
       cura: (k) => { const a = ch.d.hp; W.heal(k); return Math.round(ch.d.hp - a); },
       recebe: (r) => W.recebe(r),
       anjo: (k) => void W.buffs.push({ id: "anjo", name: "Anjo da Guarda", t: 30, max: 30, v: k * 100 }),
-      levanta: (k) => { if (!W.me.dead) return; W.me.dead = false; ch.d.hp = Math.round(ch.stats.hpMax * k); ch.d.xp += this.perdeu.get(o.id) ?? 0; W.moveTo(W.me.x, W.me.z); W.buffs.push({ id: "veu", name: SKILL.veu.name, t: 6, max: 6, v: 0, pool: Math.round(ch.stats.hpMax * 0.25) }); }, // tempo de respirar
+      levanta: (k) => { if (!W.me.dead) return; W.me.dead = false; ch.d.hp = Math.round(ch.stats.hpMax * k); ch.d.xp += this.perdeu.get(o.id) ?? 0; W.moveTo(W.me.x, W.me.z); W.protT = GUERRA.levanta; W.buffs.push({ id: "veu", name: SKILL.veu.name, t: 6, max: 6, v: 0, pool: Math.round(ch.stats.hpMax * 0.25) }); }, // tempo de respirar
     };
   }
   // ------------------------------------------------------------------ um passo do mundo
@@ -278,6 +291,7 @@ export class Luta {
     // no chefe, a façanha é de todo mundo que lutou, mesmo sem grupo
     const lutou = J.W.A.participou(m), so = lutou.length <= 1, deGrupo = (m.porte?.hp ?? 1) > 1;
     if (m.sim.tpl.boss) for (const W of new Set([J.W, ...lutou])) { const f = (W.ch.d.feitos ??= { a: 0, c: 0 }); f.c++, abateu(W.ch.d, m.sim.tpl.id, so, deGrupo); }
+    if (J.W.A === this.A && m.x < 1000) this.pontua(J.id, mapaDe(m.z), m.sim.tpl.boss ? DOMINIO.chefe : (m.sim.tpl as { lider?: boolean }).lider ? DOMINIO.lider : DOMINIO.bicho);
     for (const id of new Set([J.id, ...this.grupoDe(J.id)])) {
       const o = this.jog.get(id);
       if (!o || o.W.A !== J.W.A || cheb(o.W.me.x, o.W.me.z, m.x, m.z) > VISTA) continue;
@@ -289,7 +303,7 @@ export class Luta {
   // ------------------------------------------------------------------ o que cada um fica sabendo
   quadros(): Map<string, Quadro> {
     const out = new Map<string, Quadro>(), perto = new Set<Mob>(), l = [...this.jog.values()], estados = new Map<string, { s: string; e: EstadoOutro }>();
-    const vistos = l.map((J) => J.dorme ? [] : J.W.alvos.filter((m) => cheb(m.x, m.z, J.W.me.x, J.W.me.z) <= VISTA && !(m.gente && m.sim.hide) && (perto.add(m), true)));
+    const vistos = l.map((J) => J.dorme ? [] : [...J.W.A.mobs, ...J.W.rivais].filter((m) => cheb(m.x, m.z, J.W.me.x, J.W.me.z) <= VISTA && !(m.gente && m.sim.hide) && (perto.add(m), true)));
     for (const m of perto) { const j = jeito(m), s = JSON.stringify(j), a = this.jeitos.get(m.id); if (!a || a.s !== s) this.jeitos.set(m.id, { s, j, v: (a?.v ?? 0) + 1 }); }
     if (this.jeitos.size > 6000) { const vivos = new Set(this.chaos().flatMap((A) => A.mobs.map((m) => m.id))); for (const k of this.jeitos.keys()) if (!vivos.has(k)) this.jeitos.delete(k); }
     l.forEach((J, i) => {
@@ -351,7 +365,7 @@ export class Luta {
     const W = J.W, r = (n: number) => Math.round(n * 10) / 10, v = W.mecBoss, s = W.spotAt(W.me.x, W.me.z);
     return {
       spot: s && { name: s.name, lv: s.zone.levels, renda: RENDA[s.renda].nome, dica: s.dica, kills: s.due ? LIDER_A_CADA : s.kills, need: LIDER_A_CADA, lider: s.lider, vivo: !!s.boss },
-      alvo: W.target?.id ?? null, cds: Object.fromEntries(Object.entries(W.cds).map(([k, t]) => [k, r(W.A.time + t)])), gcd: r(W.gcd > 0 ? W.A.time + W.gcd : 0), pot: r(W.potCd > 0 ? W.A.time + W.potCd : 0), tonCd: r(W.tonCd > 0 ? W.A.time + W.tonCd : 0), ton: W.ton && { id: W.ton.id, max: W.ton.max, ate: r(W.A.time + W.ton.t) }, luta: W.combatT > 0,
+      alvo: W.target?.id ?? null, cds: Object.fromEntries(Object.entries(W.cds).map(([k, t]) => [k, r(W.A.time + t)])), gcd: r(W.gcd > 0 ? W.A.time + W.gcd : 0), pot: r(W.potCd > 0 ? W.A.time + W.potCd : 0), tonCd: r(W.tonCd > 0 ? W.A.time + W.tonCd : 0), ton: W.ton && { id: W.ton.id, max: W.ton.max, ate: r(W.A.time + W.ton.t) }, luta: W.combatT > 0, prot: regraAqui(W.me.x, W.me.z) !== "seguro" && W.protT > 0 ? r(W.A.time + W.protT) : 0, pvp: W.pvpT > 0 ? r(W.A.time + W.pvpT) : 0,
       buffs: W.buffs.map((b) => ({ ...b, t: b.max >= 1e6 ? b.t : r(W.A.time + b.t), tick: undefined, pool: b.pool && Math.ceil(b.pool) })), apoios: W.apoios.l.map((q) => ({ ...q, t: r(W.A.time + q.t) })),
       st: Object.fromEntries(Object.entries(W.st).map(([k, t]) => [k, r(W.A.time + t!)])), stMax: W.stMax, lento: W.slowT > 0 ? r(W.A.time + W.slowT) : 0, sangra: W.bleed.map((b) => ({ ...b, t: r(W.A.time + b.t), tick: 1 })), pocas: W.pools.map((p) => ({ ...p, t: r(W.A.time + p.t), tick: 1 })),
       chan: W.chan && { id: W.chan.id, max: W.chan.max, de: r(W.A.time - W.chan.t), ponto: W.chan.ponto?.id }, montado: W.montado?.id ?? null, montando: W.montando && { id: W.montando.m.id, de: r(W.A.time - W.montando.t) },

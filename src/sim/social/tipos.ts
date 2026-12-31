@@ -1,5 +1,7 @@
 import type { ModoMasmorra } from "../data/grupo";
 import type { Aparencia } from "../data/aparencia";
+import type { Lado as Faccao } from "../faccoes";
+import type { GuerraVista } from "./guerra";
 import type { ClassId, EquipSlot, InvEntry, ItemInstance } from "../types";
 
 // SOCIAL (SOCIAL.md). O que circula entre quem joga e a Central. O jogo só faz `Pedido`; quem decide é a Central, que responde com `Aviso` e com
@@ -7,7 +9,7 @@ import type { ClassId, EquipSlot, InvEntry, ItemInstance } from "../types";
 export type Papel = "tanque" | "suporte" | "atacante";
 export type Saque = "livre" | "rodizio" | "dado";
 // geral: todo mundo que está jogando, é o que sai quando se digita. local: só quem está na tela
-export type Canal = "geral" | "local" | "grupo" | "guilda" | "sussurro" | "comercio" | "sistema";
+export type Canal = "geral" | "local" | "grupo" | "guilda" | "faccao" | "sussurro" | "comercio" | "sistema";
 export type Cargo = "mestre" | "oficial" | "veterano" | "membro" | "recruta";
 export interface Brasao { forma: number; campo: number; c1: number; c2: number; simbolo: number; cs: number }
 
@@ -26,11 +28,12 @@ export interface Ficha {
   lugar: string; // o nome do lugar, pra ler na lista
   cidade: boolean; // está numa cidade: é onde se abre barraca
   x: number; z: number;
+  fac?: Faccao | null; pat?: number; rep?: number; // facção, patente e o degrau da reputação (faccoes.ts)
   hp: number; hpMax: number; mp: number; mpMax: number;
   equip: Partial<Record<EquipSlot, ItemInstance>>;
 }
 // o que é do jogador e a Central mexe por ele: numa troca, os dois lados mudam juntos ou não muda nada
-export interface Bolsa { d: { gold: number; inv: InvEntry[]; rec?: Record<string, number>; equip?: Partial<Record<EquipSlot, ItemInstance>>; cofre?: { inv: InvEntry[] } }; uid(): string }
+export interface Bolsa { d: { gold: number; inv: InvEntry[]; rec?: Record<string, number>; equip?: Partial<Record<EquipSlot, ItemInstance>>; cofre?: { inv: InvEntry[] }; level?: number; fac?: Faccao; facEm?: number; honra?: number; rep?: number; gm?: true }; uid(): string }
 
 export interface Convite { id: number; tipo: "grupo" | "guilda" | "amigo" | "troca" | "pedido" | "duelo"; de: string; nome: string; texto: string; ate: number; total: number; guilda?: string }
 export interface Membro { id: string; cargo: Cargo; doou: number; entrou: number; pct: number }
@@ -56,6 +59,7 @@ export type Pedido =
   | { t: "amigo.pede"; nome: string } | { t: "amigo.tira"; id: string } | { t: "amigo.nota"; id: string; nota: string } | { t: "ignora"; nome: string; sim: boolean }
   | { t: "guilda.cria"; nome: string; sigla: string; brasao: Brasao } | { t: "guilda.convida"; nome: string } | { t: "guilda.sai" } | { t: "guilda.dissolve" }
   | { t: "guilda.expulsa"; id: string } | { t: "guilda.cargo"; id: string; cargo: Cargo } | { t: "guilda.recado"; texto: string } | { t: "guilda.brasao"; brasao: Brasao } | { t: "guilda.doa"; pct: number }
+  | { t: "faccao.ve" } | { t: "faccao.jura"; lado: Faccao } | { t: "faccao.soldo" }
   | { t: "duelo.pede"; id: string } | { t: "duelo.desiste" }
   | { t: "troca.pede"; id: string } | { t: "troca.poe"; uid: string; qtd?: number } | { t: "troca.tira"; uid: string } | { t: "troca.ouro"; n: number } | { t: "troca.trava" } | { t: "troca.confirma" } | { t: "troca.cancela" }
   | { t: "barraca.abre"; nome: string; itens: { uid: string; preco: number }[] } | { t: "barraca.fecha" } | { t: "barraca.compra"; dono: string; uid: string; qtd: number }
@@ -67,6 +71,7 @@ export type Aviso =
   | { t: "texto"; canal: Canal; de?: string; nome?: string; texto: string; meu?: boolean; para?: string; itens?: ItemInstance[]; grande?: boolean } // grande: anúncio do dono do servidor, no meio da tela
   | { t: "erro"; texto: string }
   | { t: "leilao"; p: Pregao }
+  | { t: "guerra"; g: GuerraVista }
   | { t: "bolsa" } // o ouro ou a mochila mudaram
   | { t: "toque"; som: "convite" | "entrou" | "saiu" | "moeda" | "fecha" | "dado" | "carta" };
 
