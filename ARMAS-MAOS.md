@@ -153,3 +153,4 @@ Dono: por ora só decidir QUAIS são as armas; atributos ficam pra depois, e nã
 - Lista: Guerreiro Montante, Alabarda, Espadas Gêmeas (par), Espada e Broquel (conjunto) · Paladino Martelo de Guerra, Mangual, Maça e Escudo (conjunto), Maça e Lanterna Sagrada (conjunto) · Caçador Arco Longo,
   Besta Pesada, Bestas Leves (par) · Bárbaro Clava de Guerra, Machado, Machados Gêmeos (par) · Mago Cajado, Foice Arcana, Varinha e Orbe (conjunto), Varinha e Tomo (conjunto) · Clérigo Báculo, Estandarte, Sineta e Livro
   (conjunto), Sineta e Relicário (conjunto) · Bardo Alaúde, Flauta, Trompa, Maracas (par) · Ladino Garras (par), Adagas (par), Espada e Adaga (par).
+- **Trompa sai** (dono, 31/12/2026). Bardo: Alaúde e Flauta de longe, Maracas (par) de perto. Três opções, como Caçador, Bárbaro e Ladino. Falta combinar como as habilidades dele ficam de perto com as Maracas.
