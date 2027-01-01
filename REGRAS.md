@@ -157,8 +157,8 @@ Números do nível 20, peça de ferro, sem raridade nem reforço (tirados do jog
 ### Refazer pontos
 
 Por enquanto de graça e quantas vezes quiser; as habilidades, só fora de luta. **Redistribuir pontos** (janela C) e **Refazer pontos** (janela K) mostram um **−** em cada um,
-que devolve um ponto pelo mesmo preço que custou, e um botão que devolve tudo. Habilidade não desce do nível 1; a do outro caminho, que se abriu com
-ponto, fecha. A peça que ficar sem o requisito para de contar, sem sair do corpo.
+que devolve um ponto pelo mesmo preço que custou, e um botão que devolve tudo. Habilidade não desce do nível 1, que
+veio de graça. A peça que ficar sem o requisito para de contar, sem sair do corpo.
 
 ## 4. Treino
 
@@ -223,7 +223,7 @@ Toda classe ganha um, dura 3 minutos, vale pra ela e pro grupo a até 10 quadrad
 | Gerais (4 iguais pra todos, 4 da classe) | 8 | Pontos, menos as 4 iguais pra todos |
 | Passivas da classe | 4 | Uso |
 | **Total** | **28** | |
-| Metade do outro caminho (opcional) | até 5 | Pontos |
+| Habilidades do outro caminho | 7 | Nada: chegam sozinhas, nos mesmos níveis |
 
 Mais os 2 treinos de arma.
 
@@ -234,7 +234,7 @@ As datas são as mesmas pra toda classe; os nomes abaixo são os do Guerreiro.
 | Nível | Novas | Quais (Guerreiro) |
 |---|---|---|
 | **1** | 4 | Golpe Brutal, Giro de Aço, Investida, Grito de Guerra |
-| **5** | 3 | **Escolhe o caminho** (1ª dele), Primeiros Socorros, Descansar |
+| **5** | 3 | **A 1ª de cada caminho**, Primeiros Socorros, Descansar |
 | **10** | 2 | Rasteira, Aparar |
 | **15** | 2 | 2ª do caminho, Armadura Pesada |
 | **20** | 3 | 3ª do caminho, Quebra-Guarda, Retorno à Cidade |
@@ -272,7 +272,7 @@ As datas são as mesmas pra toda classe; os nomes abaixo são os do Guerreiro.
 
 ### Os dois caminhos
 
-- No **nível 5** você escolhe o **principal**. Do **outro caminho** dá pra pegar metade das habilidades, mais tarde.
+- **Os dois caminhos são de todo mundo** (pedido do dono, 01/01/2027): as habilidades dos dois chegam sozinhas, nos mesmos níveis, e o ponto vai em qualquer uma. Não se escolhe caminho, e não há atraso nem preço pra abrir o outro. Quem tinha pago ponto por isso recebeu de volta (`juntaCaminhos`, `character.ts`).
 - A janela (tecla K) mostra um de cada vez, em abas: a classe, os dois caminhos e o treino. Habilidades de um lado, passivas do outro, cada lista com os pontos dela em cima, e a
   escolhida grande ao lado (desenho aprovado pelo dono em 01/01/2027; a árvore de antes estava "muito confusa"). **Refazer pontos** tira um de cada vez ou devolve tudo.
 - As armas de cada caminho aparecem embaixo das passivas e acendem quando estão na mão.
@@ -1764,6 +1764,11 @@ Média simulada: 300 javalis por hora, 200 esqueletos por hora, e por chefe abat
 com o jogo online. A mochila tem 42 espaços e um botão que organiza.
 
 ---
+
+### Nível pra entrar em cada mapa
+Pedido do dono, 01/01/2027. `NV_MAPA` e `entraEm` (`src/sim/data/passagens.ts`): Estrada 9, Morro 13, Baixada 17, Breu 22, Brejo 25, Altamonte 27, Floresta 29, Ferrovale e Salinas 33, Passo 37, Garganta 39 (três antes da faixa de cada um; Ferrovale abre cedo porque é o único caminho das Salinas).
+- Vale a pé, de grifo e de carroça. Na passagem a pessoa para e lê "Estrada Velha abre no nível 9."; o nome em cima dela e o mapa (M) já avisam antes, em vermelho.
+- **Quem já esteve no mapa entra sempre**, com qualquer nível. Voltar pra um mapa mais baixo nunca é barrado.
 
 ### Fantasias
 Dados em `src/sim/data/fantasias.ts`; ações `presente` e `fantasia` (`src/sim/acoes.ts`); roupas em `src/game/trajes-natal.ts` e armas em `src/game/armas-natal.ts` (desenho 60 de cada tipo).

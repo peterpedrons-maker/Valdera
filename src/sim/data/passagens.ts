@@ -15,6 +15,9 @@ import { NORTH_EXIT, roadX } from "./vale";
 // Os mapas ao ar livre e os quadrados que levam de um ao outro. Todos moram na mesma malha, enfileirados em z.
 export type Mapa = "vale" | "estrada" | "morro" | "baixada" | "breu" | "brejo" | "altamonte" | "ferrovale" | "floresta" | "salinas" | "passo" | "garganta";
 export const NOME_MAPA: Record<Mapa, string> = { vale: "Vale do Trigal", estrada: "Estrada Velha", morro: "Morro dos Ogros", baixada: "Baixada dos Corvos", breu: "Mata do Breu", brejo: "Brejo Fundo", altamonte: "Campos de Altamonte", ferrovale: "Minas de Ferrovale", floresta: "Floresta Funda", salinas: "Salinas Mortas", passo: "Subida do Passo", garganta: "Garganta dos Saqueadores" };
+// nível pra entrar em cada mapa (pedido do dono, 01/01/2027): três antes da faixa dele. Ferrovale abre antes porque é o único caminho pras Salinas. Quem já esteve lá entra sempre
+export const NV_MAPA: Record<Mapa, number> = { vale: 1, estrada: 9, morro: 13, baixada: 17, breu: 22, brejo: 25, altamonte: 27, floresta: 29, ferrovale: 33, salinas: 33, passo: 37, garganta: 39 };
+export const entraEm = (d: { level: number; viu?: string[] }, m: Mapa) => d.level >= NV_MAPA[m] || !!d.viu?.includes(m);
 export const mapaDe = (z: number): Mapa => ORDEM[faixaDe(z)];
 // onde se pisa ao sair de cada passagem (zona de paz: ninguém espera ninguém na porta)
 export const CHEGADAS: [number, number][] = [CHEGADA, SAIDA_VALE, CHEGADA_M, CHEGADA_NORTE, CHEGADA_B, CHEGADA_LESTE, CHEGADA_D, CHEGADA_B_LESTE, CHEGADA_F, CHEGADA_D_SUL, CHEGADA_A, CHEGADA_B_NORTE, CHEGADA_G, CHEGADA_A_OESTE, CHEGADA_H, CHEGADA_D_NORTE, CHEGADA_S, CHEGADA_G_OESTE, CHEGADA_N, CHEGADA_H_NORTE, CHEGADA_K, CHEGADA_S_SUL];

@@ -3,6 +3,8 @@ import { Chao } from "../servidor/chao";
 import { Character } from "../src/sim/character";
 import { FLOORS, floorAt } from "../src/sim/data/caves";
 import * as T from "../src/sim/data/passagens";
+import { NV_MAPA } from "../src/sim/data/passagens";
+import { SAIDAS, regiaoDe } from "../src/sim/data/mundo";
 import { SPAWN_ZONES } from "../src/sim/data/vale";
 import { BAIXADA_ZONES } from "../src/sim/data/baixada";
 import { ESTRADA_ZONES } from "../src/sim/data/estrada";
@@ -41,6 +43,12 @@ const anda = (a: [number, number], b: [number, number], r = 1) => { W.moveTo(...
 assert.ok(anda([1, 466], [29, 52], 3), "do portão ao Pouso"); assert.ok(chao.gente.length > 150);
 let presos = 0; for (const [id, x, z, a] of chao.gente) if (!a) { let ok = false; for (let r = 1; r <= 3 && !ok; r++) for (let i = -r; i <= r && !ok; i++) for (let j = -r; j <= r; j++) if (W.cabe(x + i, z + j)) { ok = true; break; } if (!ok) presos++, console.log("sem chão em volta:", id, x, z); }
 assert.equal(presos, 0);
+// ---- trava de nível dos mapas: quem não tem o nível para na passagem e lê por quê; quem tem passa; quem já esteve lá, sempre. E a trava nunca fecha o caminho de um mapa pro seguinte
+for (const m of Object.keys(NV_MAPA) as T.Mapa[]) { const ini = parseInt(regiaoDe(m).niveis), viz = (Object.keys(SAIDAS) as T.Mapa[]).filter((q) => SAIDAS[q].some(([, , t]) => t === m)); assert.ok(NV_MAPA[m] <= Math.max(1, ini - 3), `${m} abre tarde`), assert.ok(m === "vale" || viz.some((q) => NV_MAPA[q] <= NV_MAPA[m]), `${m}: ninguém chega a pé no nível ${NV_MAPA[m]}`); }
+{
+  const passa = (nv: number, viu?: string[]) => { const c = new Character(fighter("mago", nv, false)); c.d.viu = viu; const Q = new TileWorld(c, m, new Rng(3), [], [2, -455], V(), V, m.morador, new Arena(true)); Q.moveTo(2, -455); Q.me.dir = [0, -1]; let diz = ""; for (let i = 0; i < 200; i++) { Q.update(0.05); for (const e of Q.events.splice(0)) if (e.k === "warn") diz = e.text; if (T.mapaDe(Q.me.z) !== "vale") return "passou"; if (!Q.me.dir[1] && diz) return diz; } return `parou em ${Q.me.x}, ${Q.me.z}`; };
+  assert.equal(passa(8), "Estrada Velha abre no nível 9."); assert.equal(passa(9), "passou"); assert.equal(passa(3, ["estrada"]), "passou");
+}
 // ---- coleta: toda área promete pontos e tem lugar de sobra pra eles. Em dezembro de 2026 a gravação apagou todo lugar de peixe, e ninguém pescava em mapa nenhum
 const magras = REGIOES.flatMap((r, i) => { const n = (chao.coleta[i] ?? []).length; return n < r.n ? [`${r.mapa ?? r.andar} ${r.of} ${r.tier} (${r.x}, ${r.z}): ${n} de ${r.n}`] : []; });
 assert.deepEqual(magras, [], "área de coleta sem lugar");

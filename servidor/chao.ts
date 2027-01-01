@@ -39,7 +39,7 @@ export class Chao {
         const c = andar() ? casaEm(x, z) : null;
         return c ? !degrau(c, x, z) && !chaoDeCima(c, x, z) : !this.livre(x, z);
       },
-      portal: (x, z) => { const p = !inCave(x) && passagem(x, z); return p ? { to: p.to, dir: "up", floor: ANDAR[p.map] } : this.escadas.get(chave(x, z)) ?? null; },
+      portal: (x, z) => { const p = !inCave(x) && passagem(x, z); return p ? { to: p.to, dir: "up", floor: ANDAR[p.map], mapa: p.map } : this.escadas.get(chave(x, z)) ?? null; },
       movel: (x, z) => inCave(x) ? caveMovel(x, z) : null,
       casa: (x, z) => !!casaEm(x, z),
       passa: (a, b, c, d) => passa(andar(), a, b, c, d),

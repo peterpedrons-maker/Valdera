@@ -30,7 +30,7 @@ import { Luta } from "./luta";
 export interface Linha { manda(m: DoServidor): void; derruba(texto: string): void }
 interface Dentro { id: string; conta: string; linha: Linha; ch: Character; rev: number; sujo: boolean; f: Ficha; lado: number; anda: boolean; golpe: number; montaria: string | null; ult: number; saldo: number; ve: Map<string, string>; visao: number; foi: string }
 const CELA = VISTA;
-const SOLTAS = new Set(["atributo", "sobe", "caminho", "barra", "trocaBarra", "viu", "usaMontaria", "presente", "fantasia"]); // não mexem na mochila: valem até no meio de uma troca
+const SOLTAS = new Set(["atributo", "sobe", "barra", "trocaBarra", "viu", "usaMontaria", "presente", "fantasia"]); // não mexem na mochila: valem até no meio de uma troca
 export class Mundo {
   dentro = new Map<string, Dentro>();
   C: Central;

@@ -43,7 +43,6 @@ const tecla = (hud: P["hud"], id: string) => { const i = hud.bar.findIndex((q) =
 // o retrato do treino é a arma de aço dele
 const armaDoTreino = (id: string) => EQUIP_TPLS.find((t) => t.arm?.train === id && t.id.endsWith("-aco"))?.id ?? id;
 const teto = (c: P["game"]["ch"]) => Math.min(SKILL_MAX, c.skillCap);
-const nivelDe = (c: P["game"]["ch"], s: Skill) => (c.other(s) ? s.altLv ?? 99 : s.lv);
 
 // ------------------------------------------------------------------ uma linha: o desenho, o nome e, embaixo, em que pé está. Só isso (dono, 01/01/2027: "tá muito confuso")
 function Linha({ of, id, nome, diz, redondo, tem, abre, sel, pick, tecla: k, down }: { of?: ReactNode; id: string; nome: string; diz: string; redondo?: boolean; tem: boolean; abre: boolean; sel: boolean; pick: () => void; tecla?: string | null; down?: (e: PE) => void }) {
@@ -57,8 +56,8 @@ function Linha({ of, id, nome, diz, redondo, tem, abre, sel, pick, tecla: k, dow
   );
 }
 function LinhaS({ game, hud, s, sel, pick, start }: P & { s: Skill; sel: boolean; pick: () => void; start: StartRef }) {
-  const c = game.ch, n = c.skillLv(s.id), lv = nivelDe(c, s), pode = !c.canRaise(s.id);
-  const diz = n ? (s.fixed ? "Aprendida" : `Nível ${n}`) : lv === 99 ? "Só no caminho principal" : lv > c.d.level ? `Abre no nível ${lv}` : pode ? "Pode aprender" : "Falta ponto";
+  const c = game.ch, n = c.skillLv(s.id), lv = s.lv, pode = !c.canRaise(s.id);
+  const diz = n ? (s.fixed ? "Aprendida" : `Nível ${n}`) : lv > c.d.level ? `Abre no nível ${lv}` : pode ? "Pode aprender" : "Falta ponto";
   return <Linha id={s.id} nome={s.name} diz={diz} tem={n > 0} abre={pode} sel={sel} pick={pick} tecla={n ? tecla(hud, s.id) : null} down={n ? start("s:" + s.id, "livro") : undefined} />;
 }
 const comDom = (r: Record<string, number>, d: Dom, k: number) => { const n = { ...r, [d.id]: (r[d.id] ?? 0) + k }; if (n[d.id] < 1) delete n[d.id]; return n; };
@@ -93,14 +92,14 @@ function DetailD({ game, d, tira }: { game: P["game"]; d: Dom; tira: boolean }) 
 
 // ------------------------------------------------------------------ ficha da escolhida
 function Detail({ game, hud, s, place, tira }: P & { s: Skill; place: (ref: string) => void; tira: boolean }) {
-  const c = game.ch, passive = s.kind === "passive", n = passive ? c.trainLv(s.id) : c.skillLv(s.id), has = passive ? c.passive(s.id) : n > 0, why = c.canRaise(s.id), lv = nivelDe(c, s);
+  const c = game.ch, passive = s.kind === "passive", n = passive ? c.trainLv(s.id) : c.skillLv(s.id), has = passive ? c.passive(s.id) : n > 0, why = c.canRaise(s.id), lv = s.lv;
   const next = has && !passive && n < SKILL_MAX && !s.fixed ? nextLevel(s, n) : [], key = has && !passive ? tecla(hud, s.id) : null;
   return (
     <aside className="hb-ficha" style={{ "--c": s.color } as CSSProperties}>
       <div className="corpo">
         <span className="pic"><Icon of="golpes" id={s.id} /></span>
         <h4>{s.name}</h4>
-        <p className="nv">{passive ? (has ? `Treino ${n} de 100 · sobe sozinho, com o uso` : `Chega no nível ${s.lv}`) : has ? (s.fixed ? "Aprendida" : `Nível ${n} de ${teto(c)}`) : lv === 99 ? "Só no caminho principal" : lv > c.d.level ? `Abre no nível ${lv}` : "Pode aprender"}</p>
+        <p className="nv">{passive ? (has ? `Treino ${n} de 100 · sobe sozinho, com o uso` : `Chega no nível ${s.lv}`) : has ? (s.fixed ? "Aprendida" : `Nível ${n} de ${teto(c)}`) : lv > c.d.level ? `Abre no nível ${lv}` : "Pode aprender"}</p>
         <div className="texto"><SkillInfo game={game} s={s} /></div>
         {next.length > 0 && (
           <table className="next"><thead><tr><th /><td>agora</td><td><em>nível {n + 1}</em></td></tr></thead><tbody>{next.map(([k, a, b]) => <tr key={k}><th>{k}</th><td>{a}</td><td><em>{b}</em></td></tr>)}</tbody></table>
@@ -120,11 +119,11 @@ function Detail({ game, hud, s, place, tira }: P & { s: Skill; place: (ref: stri
 // ------------------------------------------------------------------ janela de habilidades: uma coisa por vez. Aba em cima, listas à esquerda, a escolhida grande à direita
 export type AbaH = "classe" | "treino" | PathId;
 export function Skills({ game, hud, start, place, abre }: P & { start: StartRef; place: (ref: string) => void; abre?: AbaH }) {
-  const c = game.ch, d = c.d, all = classSkills(d.cls).filter((s) => !s.soon), paths = PATHS[d.cls] ?? [], ordem = (l: Skill[]) => l.sort((a, b) => nivelDe(c, a) - nivelDe(c, b));
+  const c = game.ch, d = c.d, all = classSkills(d.cls).filter((s) => !s.soon), paths = PATHS[d.cls] ?? [], ordem = (l: Skill[]) => l.sort((a, b) => a.lv - b.lv);
   const de = (k: AbaH) => ordem(all.filter((s) => (k === "treino" ? s.kind === "passive" : s.kind !== "passive" && (k === "classe" ? s.group === "basica" : s.group === k)))), gerais = ordem(all.filter((s) => s.kind !== "passive" && s.group === "geral"));
   const melhor = (k: AbaH) => { const l = de(k); return (l.find((s) => !c.canRaise(s.id)) ?? l[0] ?? all[0]).id; };
-  const [aba, setAba] = useState<AbaH>(abre ?? d.path ?? (hud.choose ? paths[0].id : "classe")), [sel, setSel] = useState(() => melhor(aba)), [sure, setSure] = useState(false), [refaz, setRefaz] = useState(false), [tudo, setTudo] = useState(false);
-  const vai = (k: AbaH) => (sfx.click(), setAba(k), setSel(melhor(k)), setSure(false));
+  const [aba, setAba] = useState<AbaH>(abre ?? "classe"), [sel, setSel] = useState(() => melhor(aba)), [refaz, setRefaz] = useState(false), [tudo, setTudo] = useState(false);
+  const vai = (k: AbaH) => (sfx.click(), setAba(k), setSel(melhor(k)));
   const via = paths.find((p) => p.id === aba), dons = via ? donsDe(d.cls).filter((q) => q.via === via.id) : [], armas = dons.find((q) => q.armas)?.armas ?? [];
   const dom = sel.startsWith("d:") ? DOM[sel.slice(2)] : undefined, chosen = dom ? undefined : SKILL[sel];
   const linha = (s: Skill) => <LinhaS key={s.id} game={game} hud={hud} s={s} sel={sel === s.id} pick={() => setSel(s.id)} start={start} />;
@@ -133,7 +132,7 @@ export function Skills({ game, hud, start, place, abre }: P & { start: StartRef;
     <div className="hbs">
       <nav className="hb-abas">
         {([["classe", nomeClasse(d.cls, d.ap)], ...paths.map((p) => [p.id, p.short]), ["treino", "Treino"]] as [AbaH, string][]).map(([k, t]) => (
-          <button key={k} className={aba === k ? "on" : ""} aria-pressed={aba === k} onClick={() => vai(k)}>{t}{hud.choose && paths.some((p) => p.id === k) && <b>!</b>}</button>
+          <button key={k} className={aba === k ? "on" : ""} aria-pressed={aba === k} onClick={() => vai(k)}>{t}</button>
         ))}
       </nav>
 
@@ -147,7 +146,7 @@ export function Skills({ game, hud, start, place, abre }: P & { start: StartRef;
         )}
         {via && (
           <>
-            {!d.path && <div className="hb-escolha"><p>{via.text} {hud.choose ? "O caminho que você seguir abre primeiro. O outro também abre, mais tarde." : "Você escolhe no nível 5."}</p>{hud.choose && <Btn small main onClick={() => (sure ? game.choosePath(via.id) : (sfx.click(), setSure(true)))}>{sure ? "Confirmar" : `Seguir ${via.art} ${via.short}`}</Btn>}</div>}
+            <p className="hb-escolha">{via.text}</p>
             <section><header><h5>Habilidades</h5><Pontos n={hud.sp} /></header><ul>{de(via.id).map(linha)}</ul></section>
             <section>
               <header><h5>Passivas</h5>{d.level >= DOM_NV && <Pontos n={c.donsLivres} />}</header>
@@ -187,7 +186,7 @@ export function Skills({ game, hud, start, place, abre }: P & { start: StartRef;
       {dom ? <DetailD game={game} d={dom} tira={refaz} /> : <Detail game={game} hud={hud} s={chosen!} place={place} tira={refaz} />}
       {hud.level > 1 && aba !== "treino" && (
         <div className="hb-refaz">
-          {refaz ? <><span>Escolha uma e use “Tirar 1 ponto”. É de graça.</span><button onClick={() => (sfx.click(), tudo ? (game.refazHabilidades(), setRefaz(false), setTudo(false), setAba(paths[0]?.id ?? "classe")) : setTudo(true))}>{tudo ? "Confirmar: devolver tudo" : "Devolver tudo"}</button><button onClick={() => (sfx.click(), setRefaz(false), setTudo(false))}>Pronto</button></>
+          {refaz ? <><span>Escolha uma e use “Tirar 1 ponto”. É de graça.</span><button onClick={() => (sfx.click(), tudo ? (game.refazHabilidades(), setRefaz(false), setTudo(false)) : setTudo(true))}>{tudo ? "Confirmar: devolver tudo" : "Devolver tudo"}</button><button onClick={() => (sfx.click(), setRefaz(false), setTudo(false))}>Pronto</button></>
             : <button onClick={() => (sfx.click(), setRefaz(true))}>Refazer pontos</button>}
         </div>
       )}

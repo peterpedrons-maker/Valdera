@@ -18,10 +18,10 @@ import { MEC_CHEFE } from "../sim/data/mec-chefes";
 import { MONSTERS, type MonsterTpl } from "../sim/data/monsters";
 import { nvMin, type Service, type Viagem, PEOPLE, QUESTS, contaNa, donoDe, estadoDe, missaoDe } from "../sim/data/people";
 import { NOTAS } from "../sim/data/notas";
-import { PATHS, SKILL, classSkills, TRAIN_NAME, skillCd, skillMp, type PathId } from "../sim/data/skills";
+import { SKILL, classSkills, TRAIN_NAME, skillCd, skillMp } from "../sim/data/skills";
 import { MAP_HALF, SHALLOW, WALL_Z, areaAt, deepWater, onBridge, onPier, waterAt } from "../sim/data/vale";
 import { esperaPocao, goleDe } from "../sim/data/grupo";
-import { NOME_MAPA, mapaDe, passagem, type Mapa } from "../sim/data/passagens";
+import { NOME_MAPA, NV_MAPA, entraEm, mapaDe, passagem, type Mapa } from "../sim/data/passagens";
 import { LIDER_A_CADA, RENDA } from "../sim/data/spots";
 import { ZONAS } from "../sim/data/lugares";
 import { ANDAR, TEMPLE, TERRAS, VILAS, VOLTA, type Montada } from "./terras";
@@ -157,7 +157,6 @@ export interface Hud {
   manso: boolean; // o alvo está só marcado: sem golpe automático
   dead: { by: string; loss: number; reviver: number; gente?: boolean; itens?: number } | null; // reviver: segundos até poder; −1 se não sabe
   sp: number; // pontos de habilidade livres
-  choose: boolean; // já pode escolher o caminho?
   bar: ({ ref: string; kind: "s" | "i"; id: string; name: string; mp: number; cd: number; max: number; n: number } | null)[];
   cast: { id: string; name: string; k: number } | null; // parado usando algo
   buffs: { id: string; name: string; left: number; max: number; de?: string; n?: number }[]; // de: o amigo que deu; n: conta no lugar do tempo
@@ -232,7 +231,7 @@ const shortName = (n: string) => (n.length <= 14 ? n : n.split(" ").slice(0, 2).
 
 // habilidades em que a arma corta o ar: só nelas (e no golpe comum) a lâmina deixa rastro
 // o que no online já aparece feito antes de o servidor responder
-const NA_HORA = new Set("equipa tira move arruma atributo sobe caminho barra trocaBarra joga guarda retira ouro usaMontaria viu fantasia presente".split(" "));
+const NA_HORA = new Set("equipa tira move arruma atributo sobe barra trocaBarra joga guarda retira ouro usaMontaria viu fantasia presente".split(" "));
 type Volta = (r: CraftResult) => void;
 const CORTAM = new Set("sangria revide totem-guerra brutal giro rasteira quebra triplo linha sagrado aurora graca machadada ceifada salto dilacerar frenesi machado-voa talho arremate rasgo colheita punhalada".split(" "));
 
@@ -424,7 +423,7 @@ export class Game {
     const stairs = new Map(PORTALS.map((p) => [`${p.x},${p.z}`, p]));
     const portal = (x: number, z: number) => {
       const p = !inCave(x) && passagem(x, z);
-      return p ? { to: p.to, dir: "up" as const, floor: ANDAR[p.map] } : stairs.get(`${x},${z}`) ?? null;
+      return p ? { to: p.to, dir: "up" as const, floor: ANDAR[p.map], mapa: p.map } : stairs.get(`${x},${z}`) ?? null;
     };
     const chao: TileMap = { blocked, portal, movel: (x, z) => inCave(x) ? caveMovel(x, z) : null, casa: (x, z) => !!casaEm(x, z), passa: (a, b, c, d) => passa(this.casas.andar, a, b, c, d) }, sorte = new Rng(Date.now() >>> 0), V3 = () => new THREE.Vector3(), morador = (x: number, z: number) => temPedra(x, z) || this.npcs.occupies(x, z, this.casas.andar);
     if (this.linha && !this.linha.l.ensaio) {
@@ -641,16 +640,7 @@ export class Game {
   desce(id: string) { this.age("desce", [id], (r) => !r.ok && r.reason && this.warn(r.reason)); }
   poeDons(r: Record<string, number>) { this.age("dons", [Object.entries(r).map(([id, n]) => `${id}:${n}`).join(",")], (q) => (q.ok ? (sfx.treino(), this.version++, this.save()) : q.reason && this.warn(q.reason))); }
   refazHabilidades() {
-    this.age("refazer", [], (r) => (r.ok ? (sfx.treino(), this.show("Habilidades refeitas", "Todos os pontos voltaram. Escolha o caminho de novo")) : r.reason && this.warn(r.reason)));
-  }
-  choosePath(p: PathId) {
-    this.age("caminho", [p], (r) => {
-      if (!r.ok) return;
-      this.show(PATHS[this.ch.d.cls]?.find((q) => q.id === p)?.name ?? "Caminho escolhido", "Sua escolha está feita");
-      this.vfx.pillar(this.pos.clone(), p === "lamina" ? "#8fd0ff" : "#ffc070", 1.2, 0.9);
-      vinheta("nivel");
-      this.save();
-    });
+    this.age("refazer", [], (r) => (r.ok ? (sfx.treino(), this.show("Habilidades refeitas", "Todos os pontos voltaram")) : r.reason && this.warn(r.reason)));
   }
 
   // o que está embaixo do cursor: bicho, morador ou corpo (pelo corpo na tela) — senão, o quadrado
@@ -2137,7 +2127,7 @@ export class Game {
       if (ev.type === "levelUp") {
         setTimeout(() => this.hero.gesto("nivel", 0.1), 250);
         if (ev.level === MONTARIAS[0].nv) this.marco(`Nível ${ev.level}: montarias`, "Você já pode ter um cavalo. O Rui, na praça de Tresvias, vende.");
-        else this.show(`Nível ${ev.level}!`, ev.level === 5 && this.ch.canChoose ? "Escolha o seu caminho na janela de habilidades (K)" : ev.mais ? `+${ev.mais.vida} de vida, +${ev.mais.atk} de ataque, +${ev.mais.def} de defesa` : "+3 pontos de atributo e +1 de habilidade");
+        else this.show(`Nível ${ev.level}!`, ev.level === 5 ? "Os dois caminhos da sua classe abriram: veja em Habilidades (K)" : ev.mais ? `+${ev.mais.vida} de vida, +${ev.mais.atk} de ataque, +${ev.mais.def} de defesa` : "+3 pontos de atributo e +1 de habilidade");
         this.say(`Você avançou para o nível ${ev.level}.${ev.mais ? ` Ganhou ${ev.mais.vida} de vida, ${ev.mais.atk} de ataque e ${ev.mais.def} de defesa` : " Ganhou"}, 3 pontos de atributo e 1 de habilidade.`.replace(" Ganhou,", " Ganhou"), "#ffd84a");
         this.vfx.pillar(this.pos.clone(), "#ffe28a", 1.2, 0.9);
         this.vfx.ring(this.pos, 2.4, 0.6, "#ffd84a");
@@ -2247,12 +2237,12 @@ export class Game {
     }
     // passagem entre mapas: o nome do outro lado, escrito em cima. As contas do mapa ficam 10 quadrados antes dela
     if (!this.cave && !this.casas.dentro && !this.voo.ativo) {
-      const m = this.onde, cz = MEIO[m], poe = (id: string, x: number, lz: number, r: number, t: string, alto: number) => {
+      const m = this.onde, cz = MEIO[m], poe = (id: string, x: number, lz: number, r: number, t: string, alto: number, cor = "#ffe6a8") => {
         if (Math.hypot(x - p.x, lz + cz - p.z) > r) return;
         const [y, z] = headAt(lz + cz, alto);
-        vivos.add(id), this.overlay.tag(id, new THREE.Vector3(x, y, z), t, "#ffe6a8", true, "nota-tag");
+        vivos.add(id), this.overlay.tag(id, new THREE.Vector3(x, y, z), t, cor, true, "nota-tag");
       };
-      for (const [x, z, to] of SAIDAS[m]) { const o = Math.abs(x) >= 372; poe("saida-" + to, o ? x + Math.sign(x) * 14 : x, o ? z : z + Math.sign(z) * 14, 26, `${NOME_MAPA[to]}, níveis ${regiaoDe(to).niveis.replace("–", " a ")}`, 2.6); }
+      for (const [x, z, to] of SAIDAS[m]) { const o = Math.abs(x) >= 372; poe("saida-" + to, o ? x + Math.sign(x) * 14 : x, o ? z : z + Math.sign(z) * 14, 26, `${NOME_MAPA[to]}, ${entraEm(this.ch.d, to) ? `níveis ${regiaoDe(to).niveis.replace("–", " a ")}` : `abre no nível ${NV_MAPA[to]}`}`, 2.6, entraEm(this.ch.d, to) ? undefined : "#ff9a80"); }
       for (const q of PLACAS) if (q.m === m) poe("placa-" + q.x, q.x, q.z, 16, q.t, 2.7);
     }
     const pg = this.salas.perto;
@@ -2614,7 +2604,7 @@ export class Game {
     return {
       name: d.name, cls: nomeClasse(d.cls, d.ap), classe: d.cls, level: d.level, xp: d.xp, xpNeed: c.xpNeed, hp: Math.ceil(d.hp), hpMax: c.stats.hpMax, mp: Math.floor(d.mp), mpMax: c.stats.mpMax, gold: d.gold, points: d.points,
       x: this.pos.x, z: this.pos.z, facing: this.hero.facing, area: this.area, ping: this.linha ? Math.round(this.linha.l.ping) : null, fps: graficos.fps ? Math.round(this.medidor.fps) : 0, clock: `${String(Math.floor(hr)).padStart(2, "0")}:${String(Math.floor((hr % 1) * 6) * 10).padStart(2, "0")}`, night: this.night, combat: W.combatT > 0, follow: W.follow, manso: W.manso, dead: this.dead && { ...this.dead, reviver: this.prova ? -1 : W.reviverEm() },
-      sp: d.sp, choose: c.canChoose,
+      sp: d.sp,
       bar: d.bar.map((ref) => {
         if (!ref) return null;
         const id = ref.slice(2);

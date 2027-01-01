@@ -1,3 +1,4 @@
+import { NOME_MAPA, NV_MAPA, entraEm, type Mapa } from "./data/passagens";
 import { GOLE, type Tonico, type TonicoId } from "./data/cozinha";
 import { GUERRA, PVP, emDuelo, forcaPvp, hostil, limpa, naMira, passaVulto, rivalDe, vultoDe, type Disputa, type Duelo } from "./pvp";
 import { regraDoMapa } from "./regra-mapa";
@@ -43,7 +44,7 @@ import type { ItemInstance, Stats } from "./types";
 
 export interface TileMap {
   blocked(x: number, z: number): boolean;
-  portal?(x: number, z: number): { to: [number, number]; dir: "up" | "down"; floor: number } | null; // escada
+  portal?(x: number, z: number): { to: [number, number]; dir: "up" | "down"; floor: number; mapa?: Mapa } | null; // escada, ou passagem pra outro `mapa`
   movel?(x: number, z: number): boolean | null; // fechado por um objeto, não por parede (null: a céu aberto o chão não diz)
   casa?(x: number, z: number): boolean; // chão de casa: bicho não entra
   passa?(ax: number, az: number, bx: number, bz: number): boolean; // escada de casa: só por cima e por baixo
@@ -2978,8 +2979,16 @@ export class TileWorld {
     const x0 = m.x, z0 = m.z, manda = !!(m.dir[0] || m.dir[1] || m.path.length);
     this.passa(dt); if (manda) this.porVontade(x0, z0);
   }
+  // a passagem pra um mapa acima do nível dele: não pisa, e diz por quê
+  private barrT = 0;
+  barrado(x: number, z: number): boolean {
+    const p = this.map.portal?.(x, z); if (!p?.mapa || entraEm(this.ch.d, p.mapa)) return false;
+    if (this.time > this.barrT) (this.barrT = this.time + 2.5), this.events.push({ k: "warn", text: `${NOME_MAPA[p.mapa]} abre no nível ${NV_MAPA[p.mapa]}.` });
+    return true;
+  }
   private passa(dt: number) {
     const m = this.me;
+    if (m.t >= 1 && !this.st.root && this.map.portal) { const q: [number, number] | null = m.dir[0] || m.dir[1] ? [m.x + m.dir[0], m.z + m.dir[1]] : m.path[0] ?? null; if (q && this.barrado(...q)) { this.stop(), (m.dir = [0, 0]), (m.t = 1); return; } }
     if (m.t >= 1 && this.st.root) {
       if (m.path.length || m.goal) this.stop();
       if (m.dir[0] || m.dir[1]) m.facing = Math.atan2(m.dir[0], m.dir[1]);

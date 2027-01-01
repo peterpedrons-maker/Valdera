@@ -22,7 +22,6 @@ export interface Skill {
   cls?: ClassId; // sem classe = todo mundo tem
   group: SkillGroup;
   lv: number; // nível do personagem em que chega
-  altLv?: number; // nível em que chega pra quem é do outro caminho
   kind: SkillKind;
   mp: number;
   imp?: number; // Guerreiro não usa mana: quanto de Ímpeto custa (mecanicas.ts, IMPETO.custo)
@@ -152,8 +151,8 @@ export const PATHS: Partial<Record<ClassId, { id: PathId; name: string; short: s
 };
 
 const G = "guerreiro" as const, P = "paladino" as const;
-const later = (id: string, name: string, group: SkillGroup, lv: number, desc: string, altLv?: number, cls: ClassId = G): Skill => ({ id, name, cls, group, lv, altLv, kind: group === "passiva" ? "passive" : "melee", mp: 0, cd: 0, color: "#c8b48a", desc, soon: true });
-const laterP = (id: string, name: string, group: SkillGroup, lv: number, desc: string, altLv?: number) => later(id, name, group, lv, desc, altLv, P);
+const later = (id: string, name: string, group: SkillGroup, lv: number, desc: string, cls: ClassId = G): Skill => ({ id, name, cls, group, lv, kind: group === "passiva" ? "passive" : "melee", mp: 0, cd: 0, color: "#c8b48a", desc, soon: true });
+const laterP = (id: string, name: string, group: SkillGroup, lv: number, desc: string) => later(id, name, group, lv, desc, P);
 
 // ---- o reforço de grupo de cada classe: chega no 8, dura 3 minutos e vale pra quem está em volta. Cada uma dá uma coisa diferente, pra valer a pena juntar (apoio.ts, DE_GRUPO)
 export const DE_GRUPO: Skill[] = [
@@ -200,21 +199,21 @@ const TODAS: Skill[] = [...DE_GRUPO, ...DE_AREA, ...LEVA_2, ...LEVA_3,
   { cls: G, group: "geral", lv: 15, id: "chamado", name: "Chamado à Luta", kind: "shout", mp: 22, cd: 20, range: 6, dur: 5, val: [8, 16], valName: "Dano tirado deles", color: "#ffb43a", desc: "Chama o bando inteiro: todos a até 6 quadrados largam o que estavam fazendo e vêm só em você por 5 segundos, batendo com {v} menos força. Quem atira de longe também vem." },
   { id: "folego", name: "Segundo Fôlego", cls: G, group: "geral", lv: 40, kind: "buff", hot: "hp", mp: 25, cd: 90, dur: 4, val: [20, 35], valName: "Vida recuperada", color: "#9cffb0", desc: "Toma fôlego no meio da luta: recupera {v} da vida máxima em 4 segundos." },
   // ---------------------------------------------------------------- Lâmina
-  { id: "triplo", name: "Golpe Triplo", cls: G, group: "lamina", lv: 5, altLv: 15, kind: "melee", mp: 14, cd: 6, power: 0.87, hits: 3, range: 1, color: "#ffd0a0", desc: "Três cortes rápidos no alvo, cada um com {p} de dano. Cada corte enche um pouco de Ímpeto." },
-  { id: "fio", name: "Fio da Lâmina", cls: G, group: "lamina", lv: 15, altLv: 25, kind: "buff", mp: 30, cd: 10, val: [8, 16], valName: "Dano a mais", dur: 180, color: "#8fd0ff", desc: "Você causa {v} a mais de dano por 3 minutos." },
-  { id: "linha", name: "Corte em Linha", cls: G, group: "lamina", lv: 20, altLv: 30, kind: "line", mp: 18, cd: 8, power: 1.7, range: 5, color: "#b8f0ff", desc: "Uma onda de corte: {p} de dano em 5 quadrados em linha reta, numa faixa de 3 de largura." },
-  { id: "sangria", so: true, name: "Sangria", cls: G, group: "lamina", lv: 30, altLv: 40, kind: "melee", mp: 16, cd: 12, power: 1, range: 1, dot: 1.5, dur: 5, color: "#e0403a", desc: "Um corte fundo: {p} de dano, e o alvo sangra mais {d} em 5 segundos." },
-  { cls: G, group: "lamina", lv: 50, altLv: 60, id: "redemoinho", name: "Redemoinho de Aço", kind: "buff", mp: 30, cd: 24, dur: 4, power: 0.65, color: "#b8e0f0", desc: "O ciclone inteiro: gira por 4 segundos, andando, numa área de 5 × 5. {p} de dano duas vezes por segundo em todos. Outro ataque interrompe." },
+  { id: "triplo", name: "Golpe Triplo", cls: G, group: "lamina", lv: 5, kind: "melee", mp: 14, cd: 6, power: 0.87, hits: 3, range: 1, color: "#ffd0a0", desc: "Três cortes rápidos no alvo, cada um com {p} de dano. Cada corte enche um pouco de Ímpeto." },
+  { id: "fio", name: "Fio da Lâmina", cls: G, group: "lamina", lv: 15, kind: "buff", mp: 30, cd: 10, val: [8, 16], valName: "Dano a mais", dur: 180, color: "#8fd0ff", desc: "Você causa {v} a mais de dano por 3 minutos." },
+  { id: "linha", name: "Corte em Linha", cls: G, group: "lamina", lv: 20, kind: "line", mp: 18, cd: 8, power: 1.7, range: 5, color: "#b8f0ff", desc: "Uma onda de corte: {p} de dano em 5 quadrados em linha reta, numa faixa de 3 de largura." },
+  { id: "sangria", so: true, name: "Sangria", cls: G, group: "lamina", lv: 30, kind: "melee", mp: 16, cd: 12, power: 1, range: 1, dot: 1.5, dur: 5, color: "#e0403a", desc: "Um corte fundo: {p} de dano, e o alvo sangra mais {d} em 5 segundos." },
+  { cls: G, group: "lamina", lv: 50, id: "redemoinho", name: "Redemoinho de Aço", kind: "buff", mp: 30, cd: 24, dur: 4, power: 0.65, color: "#b8e0f0", desc: "O ciclone inteiro: gira por 4 segundos, andando, numa área de 5 × 5. {p} de dano duas vezes por segundo em todos. Outro ataque interrompe." },
   { cls: G, group: "lamina", lv: 50, id: "sede", name: "Sede de Sangue", kind: "buff", mp: 24, cd: 45, dur: 15, val: [15, 30], valName: "Velocidade a mais", color: "#e0405a", desc: "Por 15 segundos, você bate {v} mais rápido e 6% do dano que causa vira vida." },
   later("salto-cortante", "Salto Cortante", "lamina", 70, "Salta sobre o alvo e acerta uma área de 3 × 3."),
   later("ritmo", "Ritmo de Batalha", "lamina", 80, "Cada acerto seguido aumenta o seu dano."),
   later("duelo", "Duelo", "lamina", 90, "Marca um inimigo e causa mais dano nele."),
   later("tempestade", "Tempestade de Lâminas", "lamina", 100, "Oito cortes em toda a volta. A habilidade máxima do caminho."),
   // ---------------------------------------------------------------- Fortaleza
-  { id: "ombro", name: "Golpe de Ombro", cls: G, group: "fortaleza", lv: 5, altLv: 15, kind: "melee", mp: 10, cd: 8, power: 1.3, range: 1, stun: 1, push: 2, color: "#e8c890", desc: "Causa {p} de dano, empurra o alvo 2 quadrados e atordoa por 1 segundo." },
-  { id: "pele", name: "Pele de Ferro", cls: G, group: "fortaleza", lv: 15, altLv: 25, kind: "buff", mp: 30, cd: 10, val: [10, 20], valName: "Dano evitado", dur: 180, color: "#c8d0dc", desc: "Você recebe {v} menos dano por 3 minutos." },
-  { id: "abalo", name: "Abalo", cls: G, group: "fortaleza", lv: 20, altLv: 30, kind: "ring", mp: 20, cd: 10, power: 1.5, slow: 3, color: "#ffa060", desc: "Crava a arma no chão: {p} de dano em volta, e todos ficam 40% mais lentos por 3 segundos. Com o Ímpeto cheio, também atordoa por 1 segundo." },
-  { id: "contra", name: "Contra-ataque", cls: G, group: "fortaleza", lv: 30, altLv: 40, kind: "buff", mp: 18, cd: 25, dur: 4, val: [50, 90], valName: "Dano do troco", color: "#ffd890", desc: "Por 4 segundos, todo golpe corpo a corpo que pegar em você leva troco na hora: {v} do seu ataque." },
+  { id: "ombro", name: "Golpe de Ombro", cls: G, group: "fortaleza", lv: 5, kind: "melee", mp: 10, cd: 8, power: 1.3, range: 1, stun: 1, push: 2, color: "#e8c890", desc: "Causa {p} de dano, empurra o alvo 2 quadrados e atordoa por 1 segundo." },
+  { id: "pele", name: "Pele de Ferro", cls: G, group: "fortaleza", lv: 15, kind: "buff", mp: 30, cd: 10, val: [10, 20], valName: "Dano evitado", dur: 180, color: "#c8d0dc", desc: "Você recebe {v} menos dano por 3 minutos." },
+  { id: "abalo", name: "Abalo", cls: G, group: "fortaleza", lv: 20, kind: "ring", mp: 20, cd: 10, power: 1.5, slow: 3, color: "#ffa060", desc: "Crava a arma no chão: {p} de dano em volta, e todos ficam 40% mais lentos por 3 segundos. Com o Ímpeto cheio, também atordoa por 1 segundo." },
+  { id: "contra", name: "Contra-ataque", cls: G, group: "fortaleza", lv: 30, kind: "buff", mp: 18, cd: 25, dur: 4, val: [50, 90], valName: "Dano do troco", color: "#ffd890", desc: "Por 4 segundos, todo golpe corpo a corpo que pegar em você leva troco na hora: {v} do seu ataque." },
   { cls: G, group: "fortaleza", lv: 50, id: "muralha", name: "Muralha", kind: "buff", mp: 26, cd: 60, dur: 8, val: [35, 55], valName: "Dano segurado", color: "#b8c4d0", desc: "Finca o pé: por 8 segundos, você recebe {v} menos dano." },
   later("escudo-grupo", "Escudo do Grupo", "fortaleza", 70, "Protege você e um aliado com um escudo."),
   later("corrente", "Corrente de Ferro", "fortaleza", 80, "Puxa um inimigo de longe e segura."),
@@ -238,22 +237,22 @@ const TODAS: Skill[] = [...DE_GRUPO, ...DE_AREA, ...LEVA_2, ...LEVA_3,
   { id: "avanco", name: "Avanço de Escudo", cls: P, group: "geral", lv: 10, kind: "rush", mp: 14, cd: 14, power: 1.3, range: 5, stun: 1, color: "#cfe0ff", desc: "Corre 5 quadrados de ombro baixo, pra onde você apontar. Num inimigo: {p} de dano, e ele fica atordoado por 1 segundo. No chão vazio, só corre: serve pra chegar e serve pra sair." },
   { id: "voto", name: "Voto de Coragem", cls: P, group: "geral", lv: 40, kind: "buff", mp: 24, cd: 30, dur: 12, val: [12, 24], valName: "Dano a mais", color: "#ffd86a", desc: "Um juramento de espada erguida: você causa {v} a mais de dano por 12 segundos." },
   // ---------------------------------------------------------------- Cruzado
-  { id: "julgamento", name: "Julgamento", cls: P, group: "cruzado", lv: 5, altLv: 15, kind: "bolt", mp: 14, cd: 7, power: 1.9, range: 5, conj: 0.4, color: "#fff0a0", desc: "Uma coluna de luz desce no alvo, a até 5 quadrados: {p} de dano. Se faltarem até dois golpes pro Juramento, ele completa." },
-  { id: "fulgor", name: "Lâmina Acesa", cls: P, group: "cruzado", lv: 15, altLv: 25, kind: "buff", mp: 30, cd: 10, val: [25, 50], valName: "Dano do golpe automático", dur: 180, color: "#ffc24a", desc: "Sua arma queima com luz: o golpe automático causa {v} a mais de dano por 3 minutos." },
-  { id: "aurora", name: "Aurora", cls: P, group: "cruzado", lv: 20, altLv: 30, kind: "cone", mp: 18, cd: 8, power: 1.6, range: 3, color: "#ffd98a", desc: "Uma onda de luz se abre em leque: {p} de dano em até 3 quadrados à frente." },
-  { id: "lanca-luz", name: "Lança de Luz", cls: P, group: "cruzado", lv: 30, altLv: 40, kind: "line", mp: 20, cd: 11, power: 2, range: 6, pace: 0.035, conj: 0.7, color: "#fff0a0", desc: "Uma lança de luz atravessa 6 quadrados em linha reta, numa faixa de 3 de largura: {p} de dano em todos no caminho." },
-  { cls: P, group: "cruzado", lv: 50, altLv: 60, id: "fervor", name: "Fervor", kind: "buff", mp: 26, cd: 45, dur: 15, val: [14, 28], valName: "Velocidade e crítico", color: "#ffb870", desc: "Por 15 segundos, você bate {v} mais rápido e ganha metade disso em chance de crítico." },
+  { id: "julgamento", name: "Julgamento", cls: P, group: "cruzado", lv: 5, kind: "bolt", mp: 14, cd: 7, power: 1.9, range: 5, conj: 0.4, color: "#fff0a0", desc: "Uma coluna de luz desce no alvo, a até 5 quadrados: {p} de dano. Se faltarem até dois golpes pro Juramento, ele completa." },
+  { id: "fulgor", name: "Lâmina Acesa", cls: P, group: "cruzado", lv: 15, kind: "buff", mp: 30, cd: 10, val: [25, 50], valName: "Dano do golpe automático", dur: 180, color: "#ffc24a", desc: "Sua arma queima com luz: o golpe automático causa {v} a mais de dano por 3 minutos." },
+  { id: "aurora", name: "Aurora", cls: P, group: "cruzado", lv: 20, kind: "cone", mp: 18, cd: 8, power: 1.6, range: 3, color: "#ffd98a", desc: "Uma onda de luz se abre em leque: {p} de dano em até 3 quadrados à frente." },
+  { id: "lanca-luz", name: "Lança de Luz", cls: P, group: "cruzado", lv: 30, kind: "line", mp: 20, cd: 11, power: 2, range: 6, pace: 0.035, conj: 0.7, color: "#fff0a0", desc: "Uma lança de luz atravessa 6 quadrados em linha reta, numa faixa de 3 de largura: {p} de dano em todos no caminho." },
+  { cls: P, group: "cruzado", lv: 50, id: "fervor", name: "Fervor", kind: "buff", mp: 26, cd: 45, dur: 15, val: [14, 28], valName: "Velocidade e crítico", color: "#ffb870", desc: "Por 15 segundos, você bate {v} mais rápido e ganha metade disso em chance de crítico." },
   { cls: P, group: "cruzado", lv: 50, id: "brasa", name: "Solo em Brasa", kind: "buff", mp: 34, cd: 22, dur: 8, power: 0.45, color: "#ff9d4a", desc: "O chão se acende onde você pisa: por 8 segundos, {p} de dano por segundo em tudo a até 2 quadrados. Anda com você." },
   laterP("martelo-luz", "Martelo de Luz", "cruzado", 70, "Um martelo de luz cai numa área de 3 × 3 e atordoa."),
   laterP("chama-votiva", "Chama Votiva", "cruzado", 80, "Cada habilidade acende uma chama; com cinco, elas explodem no alvo."),
   laterP("sentenca", "Sentença", "cruzado", 90, "Marca um inimigo; parte do dano causado nele cai de novo no fim."),
   laterP("meio-dia", "Sol do Meio-Dia", "cruzado", 100, "Colunas de luz caem por toda a volta. A habilidade máxima do caminho."),
   // ---------------------------------------------------------------- Guardião
-  { id: "graca", name: "Golpe da Graça", cls: P, group: "guardiao", lv: 5, altLv: 15, kind: "melee", mp: 12, cd: 8, power: 1.3, range: 1, val: [4, 8], valName: "Vida recuperada", color: "#b8ffb0", desc: "Causa {p} de dano no alvo, e você recupera {v} da vida máxima." },
-  { id: "bencao", name: "Bênção da Guarda", cls: P, group: "guardiao", lv: 15, altLv: 25, kind: "buff", mp: 30, cd: 10, val: [10, 20], valName: "Chance de bloquear", dur: 180, color: "#9fc8ff", desc: "Mais {v} de chance de bloquear por 3 minutos, com qualquer arma." },
-  { id: "clarao", name: "Clarão", cls: P, group: "guardiao", lv: 20, altLv: 30, kind: "ring", mp: 20, cd: 10, power: 1.3, val: [12, 24], valName: "Dano tirado do inimigo", dur: 6, color: "#fff6d0", desc: "Uma explosão de luz: {p} de dano em volta, e todos causam {v} menos dano por 6 segundos." },
-  { id: "manto", name: "Manto de Luz", cls: P, group: "guardiao", lv: 30, altLv: 40, kind: "buff", mp: 22, cd: 20, dur: 10, val: [8, 15], valName: "Dano absorvido", color: "#fff2c0", desc: "Um manto de luz segura o próximo dano, até {v} da sua vida máxima, por 10 segundos." },
-  { cls: P, group: "guardiao", lv: 50, altLv: 60, id: "muralha-fe", name: "Muralha de Fé", kind: "ground", mp: 32, cd: 40, dur: 8, val: [30, 50], valName: "Dano segurado", color: "#d8ecff", desc: "Ergue um cercado de luz de 3 × 3 em volta de você por 8 segundos: quem estiver dentro recebe {v} menos dano." },
+  { id: "graca", name: "Golpe da Graça", cls: P, group: "guardiao", lv: 5, kind: "melee", mp: 12, cd: 8, power: 1.3, range: 1, val: [4, 8], valName: "Vida recuperada", color: "#b8ffb0", desc: "Causa {p} de dano no alvo, e você recupera {v} da vida máxima." },
+  { id: "bencao", name: "Bênção da Guarda", cls: P, group: "guardiao", lv: 15, kind: "buff", mp: 30, cd: 10, val: [10, 20], valName: "Chance de bloquear", dur: 180, color: "#9fc8ff", desc: "Mais {v} de chance de bloquear por 3 minutos, com qualquer arma." },
+  { id: "clarao", name: "Clarão", cls: P, group: "guardiao", lv: 20, kind: "ring", mp: 20, cd: 10, power: 1.3, val: [12, 24], valName: "Dano tirado do inimigo", dur: 6, color: "#fff6d0", desc: "Uma explosão de luz: {p} de dano em volta, e todos causam {v} menos dano por 6 segundos." },
+  { id: "manto", name: "Manto de Luz", cls: P, group: "guardiao", lv: 30, kind: "buff", mp: 22, cd: 20, dur: 10, val: [8, 15], valName: "Dano absorvido", color: "#fff2c0", desc: "Um manto de luz segura o próximo dano, até {v} da sua vida máxima, por 10 segundos." },
+  { cls: P, group: "guardiao", lv: 50, id: "muralha-fe", name: "Muralha de Fé", kind: "ground", mp: 32, cd: 40, dur: 8, val: [30, 50], valName: "Dano segurado", color: "#d8ecff", desc: "Ergue um cercado de luz de 3 × 3 em volta de você por 8 segundos: quem estiver dentro recebe {v} menos dano." },
   { cls: P, group: "guardiao", lv: 50, id: "bencao-coragem", name: "Bênção da Coragem", kind: "buff", mp: 34, cd: 10, dur: 300, val: [6, 12], valName: "Ataque e crítico", color: "#ffcf5a", desc: "Mais {v} de dano e metade disso em chance de crítico por 5 minutos." },
   laterP("socorro", "Socorro", "guardiao", 70, "Corre até um aliado e recebe os golpes no lugar dele."),
   laterP("bencao-celeridade", "Bênção da Celeridade", "guardiao", 80, "Mais velocidade em outro jogador, por 5 minutos."),

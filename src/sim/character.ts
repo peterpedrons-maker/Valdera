@@ -7,7 +7,7 @@ import { aparenciaVale, nomeClasse, type Aparencia } from "./data/aparencia";
 import { CLASSES, POINTS_PER_LEVEL, attrCost } from "./data/classes";
 import { DESPERTAR_MAX } from "./data/fabrico";
 import { ITEM_TPL, slotsOf, tpl } from "./data/items";
-import { PATHS, SKILL, SKILL_MAX, classSkills, isPath, skillVal, trainNeed, type PathId, type Skill } from "./data/skills";
+import { SKILL, SKILL_MAX, classSkills, isPath, skillVal, trainNeed, type PathId, type Skill } from "./data/skills";
 import { DOM, donsDe, donsValem, pontosDom } from "./data/talentos";
 import { trocaArmas } from "./troca-armas";
 import { INV_H, INV_W, addItem, canPlace, consume, countItem, findSpot, removeEntry, sortInv } from "./inventory";
@@ -33,7 +33,7 @@ export interface CharacterData {
   espera?: ItemInstance[]; // peça que é sua e não coube na mochila: entra quando houver lugar
   sp: number; // pontos de habilidade livres
   skills: Record<string, number>; // nível de cada habilidade aprendida
-  path: PathId | null; // caminho principal
+  path: PathId | null; // só em ficha antiga: o caminho que se escolhia (juntaCaminhos)
   dons?: Record<string, number>; // passivas de caminho: o grau de cada uma (data/talentos.ts)
   train: Record<string, [number, number]>; // treino: [nível, golpes desde o último nível]
   bar: (string | null)[]; // 2 fileiras de 10 atalhos: "s:habilidade" ou "i:item"
@@ -133,6 +133,12 @@ export const ROUPA: Record<ClassId, string> = { guerreiro: "armadura", paladino:
 // quanto a habilidade de longe do Bardo ganha ao sair de perto, com as maracas
 const MARACAS = 1.3;
 const DISPUTA_REFORCO = 6;
+// até 01/01/2027 se escolhia um caminho, e cada habilidade do outro custava um ponto pra abrir, dez níveis depois. Agora os dois chegam de graça: quem pagou recebe o ponto de volta
+function juntaCaminhos(d: CharacterData) {
+  if (!d.path) return;
+  for (const s of classSkills(d.cls)) if (isPath(s.group) && s.group !== d.path && d.skills[s.id] > 0) d.sp++;
+  d.path = null;
+}
 export class Character {
   d: CharacterData;
   stats: Stats = emptyStats();
@@ -145,7 +151,7 @@ export class Character {
 
   constructor(d: CharacterData) {
     this.d = d;
-    juntaMissoes(d);
+    juntaMissoes(d), juntaCaminhos(d);
     while (d.bar.length < BAR * FILEIRAS) d.bar.push(null); // ficha de quando eram duas fileiras
     d.quests ??= {}; // todo personagem tem o caderno de missões, no jogo de um só e no servidor
     this.recompute();
@@ -249,15 +255,10 @@ export class Character {
     const s = SKILL[id];
     return !s.soon && s.cls === this.d.cls && this.d.level >= s.lv;
   }
-  // é do caminho que a pessoa NÃO escolheu?
-  other(s: Skill) {
-    return !!this.d.path && isPath(s.group) && s.group !== this.d.path;
-  }
   // aprende sozinho tudo que o nível já libera e põe no primeiro atalho vago
   learn() {
     for (const s of classSkills(this.d.cls)) {
       if (s.soon || s.kind === "passive" || s.lv > this.d.level || this.d.skills[s.id]) continue;
-      if (isPath(s.group) && s.group !== this.d.path) continue;
       this.gain(s);
     }
   }
@@ -267,16 +268,7 @@ export class Character {
     if (i >= 0 && i < 2 * BAR && !this.d.bar.includes("s:" + s.id)) this.d.bar[i] = "s:" + s.id;
     this.events.push({ type: "skill", id: s.id });
   }
-  get canChoose() {
-    return !this.d.path && this.d.level >= 5 && !!PATHS[this.d.cls];
-  }
-  choosePath(p: PathId): boolean {
-    if (!this.canChoose || !PATHS[this.d.cls]?.some((q) => q.id === p)) return false;
-    this.d.path = p;
-    this.learn();
-    return true;
-  }
-  // gasta 1 ponto: sobe a habilidade, ou abre uma do outro caminho. Devolve por que não deu.
+  // gasta 1 ponto e sobe a habilidade. Devolve por que não deu. As dos dois caminhos chegam sozinhas, nos mesmos níveis (dono, 01/01/2027)
   canRaise(id: string): string | null {
     const s = Object.prototype.hasOwnProperty.call(SKILL, id) ? SKILL[id] : null, n = this.skillLv(id);
     if (!s) return "Isso não existe.";
@@ -285,34 +277,31 @@ export class Character {
     if (s.soon) return "Ainda não dá pra usar.";
     if (n >= SKILL_MAX) return "No máximo.";
     if (!n) {
-      if (!this.other(s)) return `Chega no nível ${s.lv}.`;
-      if (!s.altLv || this.d.level < s.altLv) return s.altLv ? `Abre no nível ${s.altLv}.` : "Só pra quem escolheu este caminho.";
+      return `Chega no nível ${s.lv}.`;
     } else if (n >= this.skillCap) return `Pode subir de novo no seu nível ${n * 2}.`;
     return this.d.sp > 0 ? null : "Sem pontos de habilidade.";
   }
   raise(id: string): boolean {
     if (this.canRaise(id)) return false;
     this.d.sp--;
-    if (this.skillLv(id)) this.d.skills[id]++;
-    else this.gain(SKILL[id]);
+    this.d.skills[id]++;
     return true;
   }
-  // tira 1 nível da habilidade e devolve o ponto. A do outro caminho, que se abriu com ponto, no nível 1 fecha de novo
+  // tira 1 nível da habilidade e devolve o ponto. No nível 1 não desce: ela veio de graça
   podeDescer(id: string) {
     const s = Object.prototype.hasOwnProperty.call(SKILL, id) ? SKILL[id] : null, n = this.skillLv(id);
-    return !!s && s.kind !== "passive" && (n > 1 || (n === 1 && this.other(s)));
+    return !!s && s.kind !== "passive" && n > 1;
   }
   desce(id: string): boolean {
     if (!this.podeDescer(id)) return false;
     this.d.sp++;
-    if (this.d.skills[id] > 1) this.d.skills[id]--;
-    else delete this.d.skills[id], (this.d.bar = this.d.bar.map((r) => (r === "s:" + id ? null : r)));
+    this.d.skills[id]--;
     return true;
   }
-  // devolve todos os pontos e esquece o caminho, pra escolher de novo. Treino, atributos e o que está nos atalhos ficam (o que se perdeu sai deles)
+  // devolve todos os pontos. Treino, atributos e o que está nos atalhos ficam (o que se perdeu sai deles)
   refazHabilidades() {
     const d = this.d;
-    (d.sp = d.level - 1), (d.skills = {}), (d.path = null), delete d.dons;
+    (d.sp = d.level - 1), (d.skills = {}), delete d.dons;
     this.learn(), this.events.splice(0, this.events.length, ...this.events.filter((e) => e.type !== "skill")); // já conhecia: não anuncia tudo outra vez
     d.bar = d.bar.map((r) => (r?.startsWith("s:") && !d.skills[r.slice(2)] ? null : r));
     this.recompute();

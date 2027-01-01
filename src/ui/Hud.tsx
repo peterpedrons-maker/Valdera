@@ -416,9 +416,9 @@ export function Menu({ hud, open, toggle }: { hud: Hud; open: WinId[]; toggle: (
   return (
     <nav className="micro" aria-label="Janelas">
       {MENU.map(([id, icon, name, key]) => (
-        <button key={id} className={`m-${id}${open.includes(id) ? " on" : ""}`} aria-label={name} aria-pressed={open.includes(id)} onClick={() => (hideTip(), toggle(id))} {...tipFor(() => <><h5>{name}</h5>{key && teclaLivre("Key" + key) && <p>Tecla {key}</p>}{!!left[id] && <p className="good">{left[id] === 1 ? "1 ponto" : `${left[id]} pontos`} pra gastar</p>}{id === "habilidades" && hud.choose && <p className="good">Você já pode escolher o seu caminho</p>}</>)}>
+        <button key={id} className={`m-${id}${open.includes(id) ? " on" : ""}`} aria-label={name} aria-pressed={open.includes(id)} onClick={() => (hideTip(), toggle(id))} {...tipFor(() => <><h5>{name}</h5>{key && teclaLivre("Key" + key) && <p>Tecla {key}</p>}{!!left[id] && <p className="good">{left[id] === 1 ? "1 ponto" : `${left[id]} pontos`} pra gastar</p>}</>)}>
           <Icon of="menu" id={icon} />
-          {(!!left[id] || (id === "habilidades" && hud.choose)) && <b>{id === "habilidades" && hud.choose ? "!" : left[id]}</b>}
+          {!!left[id] && <b>{left[id]}</b>}
           {id === "missoes" && ready && <b>!</b>}
           {id === "faccao" && hud.faccao.chama && <b>!</b>}
           {id === "conquistas" && hud.conquistas > 0 && <b>{hud.conquistas}</b>}
