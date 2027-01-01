@@ -156,7 +156,7 @@ export class Character {
   constructor(d: CharacterData) {
     this.d = d;
     juntaMissoes(d), juntaCaminhos(d);
-    while (d.bar.length < BAR * FILEIRAS) d.bar.push(null); // ficha de quando eram duas fileiras
+    while (d.bar.length < ATALHOS) d.bar.push(null); // ficha de quando a barra era menor
     d.quests ??= {}; // todo personagem tem o caderno de missões, no jogo de um só e no servidor
     this.recompute();
   }
@@ -272,6 +272,8 @@ export class Character {
     // Retorno e Chamar Montaria são de todo dia: com os dois caminhos abertos, as habilidades não podem tomar o lugar deles na barra
     const guarda = ["montar", "retorno"].filter((q) => q !== s.id && !this.d.skills[q]).length;
     if (i >= 0 && i < 2 * BAR && (vagas > guarda || s.id === "montar" || s.id === "retorno") && !this.d.bar.includes("s:" + s.id)) this.d.bar[i] = "s:" + s.id;
+    // as duas fileiras cheias: vai pro lado delas
+    else if (!this.d.bar.includes("s:" + s.id)) { const j = [0, 1].flatMap((f) => [10, 11, 12, 13, 14].map((c) => lugarDe(f, c))).find((q) => !this.d.bar[q]); if (j !== undefined) this.d.bar[j] = "s:" + s.id; }
     this.events.push({ type: "skill", id: s.id });
   }
   // gasta 1 ponto e sobe a habilidade. Devolve por que não deu. As dos dois caminhos chegam sozinhas, nos mesmos níveis (dono, 01/01/2027)
@@ -541,9 +543,11 @@ export class Character {
   }
 }
 
-export const BAR = 10, FILEIRAS = 4; // atalhos por fileira, e quantas fileiras cabem
+// atalhos: quatro fileiras de dez e, do lado de cada uma, até mais dez. O lugar 0 a 39 é o de sempre; do 40 em diante é o lado (40 a 49 do lado da primeira fileira, 50 a 59 da segunda…)
+export const BAR = 10, FILEIRAS = 4, ATALHOS = BAR * FILEIRAS * 2;
+export const lugarDe = (fileira: number, coluna: number) => (coluna < BAR ? fileira * BAR + coluna : (FILEIRAS + fileira) * BAR + coluna - BAR);
 const emptyBar = (cls: ClassId): (string | null)[] => {
-  const b: (string | null)[] = Array(BAR * FILEIRAS).fill(null);
+  const b: (string | null)[] = Array(ATALHOS).fill(null);
   (cls === "guerreiro" ? ["pocao-vida-p", "pocao-vida-m"] : ["pocao-vida-p", "pocao-mana-p", "pocao-vida-m", "pocao-mana-m"]).forEach((id, i) => (b[4 + i] = "i:" + id));
   return b;
 };

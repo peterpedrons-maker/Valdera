@@ -2,7 +2,7 @@ import { TITULO_T, TerrenoWin, type TelaT } from "@/ui/Terreno";
 import { VaultWin } from "@/ui/Craft";
 import { Arena, ChamadaArena, NaFilaArena, PlacarArena } from "./ui/Arena";
 import { linkaItem } from "@/ui/citar";
-import { atalhoDe } from "@/ui/atalhos";
+import { atalhoAgora } from "@/ui/atalhos";
 import { Acoes, Direcional, Escolhe, FalasToque, MenuToque } from "@/ui/Toque";
 import { MapaJogo } from "@/ui/Mapa";
 import { EscudoPvp } from "@/ui/sinais";
@@ -130,7 +130,7 @@ function Play({ data, rede, onExit }: { data: CharacterData; rede?: Rede; onExit
       } else if (e.code === "Enter") {
         const i = document.querySelector<HTMLInputElement>(".chat input");
         if (i && !(e.target as HTMLElement).closest("button")) i.focus(), e.preventDefault();
-      } else if (KEY[e.code] && !e.ctrlKey && !e.metaKey && atalhoDe(e) < 0) toggle(KEY[e.code]);
+      } else if (KEY[e.code] && !e.ctrlKey && !e.metaKey && atalhoAgora(e, g.current!.ch.d.bar) < 0) toggle(KEY[e.code]);
     };
     window.addEventListener("keydown", k);
     return () => window.removeEventListener("keydown", k);

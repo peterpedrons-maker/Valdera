@@ -1,3 +1,4 @@
+import { ATALHOS, lugarDe } from "../src/sim/character";
 import { gunzipSync } from "node:zlib";
 import { alvoDe, lugarDaMissao, objetivo, plural } from "../src/sim/data/objetivo";
 import { VIAGEM } from "../src/sim/data/pedras";
@@ -20,7 +21,7 @@ import { PATHS, SKILL, classSkills } from "../src/sim/data/skills";
 import { fighter } from "../src/sim/prova";
 import type { ClassId } from "../src/sim/types";
 import ATLAS from "../src/atlas.json";
-import { atalhoDe, deFabrica, doMouse, poeTecla, teclaDe, teclaLivre, voltaTeclas } from "../src/ui/atalhos";
+import { atalhoAgora, colunasUsadas, esperaSoltar, medidas, paginas, usaCtrl, usadas, atalhoDe, deFabrica, doMouse, poeTecla, teclaDe, teclaLivre, voltaTeclas } from "../src/ui/atalhos";
 import { cartaoDe, cartaoRec } from "../src/ui/Dicas";
 import { fazAcao } from "../src/sim/acoes";
 import { newCharacter } from "../src/sim/character";
@@ -176,12 +177,20 @@ for (const id of Object.keys(RECURSO)) if (!RECURSO[id].feito) assert.ok(cartaoR
 }
 // teclas da barra: trocar, trocar entre si, recusar as que não dá, voltar ao padrão. Nunca duas iguais
 {
-  const T = (code: string, o: object = {}) => ({ code, shiftKey: false, altKey: false, ctrlKey: false, metaKey: false, ...o }), unicas = () => new Set(Array.from({ length: 40 }, (_, i) => teclaDe(i))).size === 40;
-  assert.ok(deFabrica() && unicas()); assert.deepEqual([atalhoDe(T("Digit1")), atalhoDe(T("Digit0", { shiftKey: true })), atalhoDe(T("Digit3", { altKey: true })), atalhoDe(T("F10")), atalhoDe(T("Digit1", { ctrlKey: true })), atalhoDe(T("KeyC"))], [0, 19, 22, 39, -1, -1]);
+  const T = (code: string, o: object = {}) => ({ code, shiftKey: false, altKey: false, ctrlKey: false, metaKey: false, ...o }), unicas = () => new Set(Array.from({ length: ATALHOS }, (_, i) => teclaDe(i))).size === ATALHOS;
+  assert.ok(deFabrica() && unicas()); assert.deepEqual([atalhoDe(T("Digit1")), atalhoDe(T("Digit0", { shiftKey: true })), atalhoDe(T("Digit3", { altKey: true })), atalhoDe(T("F10")), atalhoDe(T("Digit1", { ctrlKey: true })), atalhoDe(T("KeyC")), atalhoDe(T("Minus")), atalhoDe(T("KeyQ", { shiftKey: true })), atalhoDe(T("KeyE", { ctrlKey: true })), atalhoDe(T("KeyE", { ctrlKey: true, altKey: true }))], [0, 19, 22, 39, -1, -1, 40, 42, 62, 53]);
   assert.ok(teclaLivre("KeyR") && poeTecla(2, T("KeyR", { key: "r" }))!.ok); assert.equal(atalhoDe(T("KeyR")), 2); assert.equal(atalhoDe(T("Digit3")), -1); assert.equal(teclaDe(2), "R"); assert.ok(!teclaLivre("KeyR"));
   assert.ok(poeTecla(5, T("KeyR"))!.ok); assert.equal(atalhoDe(T("KeyR")), 5); assert.equal(atalhoDe(T("Digit6")), 2, "os dois trocam"); assert.ok(unicas());
-  for (const c of ["KeyW", "ArrowUp", "Escape", "Enter", "F12"]) assert.equal(poeTecla(0, T(c))!.ok, false, c); assert.equal(poeTecla(0, T("KeyR", { ctrlKey: true }))!.ok, false); assert.equal(poeTecla(0, T("ShiftLeft", { shiftKey: true })), null); assert.equal(atalhoDe(T("Digit1")), 0);
+  for (const c of ["KeyW", "ArrowUp", "Escape", "Enter", "F12"]) assert.equal(poeTecla(0, T(c))!.ok, false, c); for (const c of ["KeyT", "KeyR", "Digit1", "Tab"]) assert.equal(poeTecla(0, T(c, { ctrlKey: true }))!.ok, false, c); assert.equal(atalhoDe(T("Digit1")), 0);
   const M = doMouse({ button: 3, shiftKey: true, altKey: false, ctrlKey: false, metaKey: false } as MouseEvent)!; assert.ok(poeTecla(0, M)!.ok); assert.equal(atalhoDe(M), 0); assert.equal(teclaDe(0), "⇧M4"); assert.equal(doMouse({ button: 0 } as MouseEvent), null);
+  // Ctrl com letra, e Shift, Ctrl ou Alt sozinhos
+  voltaTeclas(); { const cheia = Array.from({ length: ATALHOS }, () => "x") as unknown[], so1 = cheia.map((_, i) => (i === 0 || i === 3 ? "x" : null));
+    assert.ok(poeTecla(1, T("KeyG", { ctrlKey: true, key: "g" }))!.ok); assert.equal(teclaDe(1), "Ctrl G"); assert.equal(atalhoDe(T("KeyG", { ctrlKey: true })), 1); assert.ok(unicas());
+    assert.ok(poeTecla(0, T("ShiftLeft"))!.ok); assert.equal(teclaDe(0), "Shift"); assert.equal(atalhoDe(T("ShiftRight", { shiftKey: true })), 0); assert.equal(atalhoDe(T("Digit1")), -1); assert.ok(poeTecla(3, T("ControlLeft"))!.ok && poeTecla(4, T("AltLeft"))!.ok);
+    assert.ok(esperaSoltar("ShiftLeft", cheia), "Shift + 1 em uso: espera soltar"); assert.ok(!esperaSoltar("ShiftLeft", so1), "sem par em uso: sai na hora"); assert.equal(atalhoAgora(T("Digit3", { shiftKey: true }), so1), 2, "segurando o Shift, o 3 continua sendo o 3"); assert.equal(atalhoAgora(T("Digit3", { shiftKey: true }), cheia), 12); assert.ok(usaCtrl(so1) && !usaCtrl([])); }
+  // largura: 10 a 20 colunas, sempre dentro da tela, e coluna com coisa dentro nunca some
+  for (const tela of [980, 1180, 1280, 1366, 1440, 1600, 1920, 2560, 3440]) for (const quer of [0, 10, 14, 20]) for (const usa of [10, 13, 20]) { const m = medidas(tela, tela <= 1130 ? 260 : tela <= 1960 ? 316 : 720, quer, usa); assert.ok(m.c >= usa && m.c >= 10 && m.c <= 20 && m.slot >= 30 && m.slot <= 52, `${tela} ${quer} ${usa} ${JSON.stringify(m)}`); if (tela >= 1366 && usa === 10) assert.ok(m.meia <= tela / 2 - 316 && (quer || m.c >= 13), `não cabe: ${tela} ${JSON.stringify(m)}`); }
+  { const b = Array(ATALHOS).fill(null); assert.deepEqual([usadas(b), colunasUsadas(b)], [1, 10]); b[lugarDe(2, 12)] = "x"; assert.deepEqual([usadas(b), colunasUsadas(b)], [3, 13]); assert.deepEqual(paginas(b, 1, false), [0, 1, 6]); assert.equal(new Set(Array.from({ length: 4 }, (_, f) => Array.from({ length: 20 }, (_, c) => lugarDe(f, c))).flat()).size, ATALHOS); }
   voltaTeclas(); assert.ok(deFabrica() && atalhoDe(T("Digit1")) === 0 && atalhoDe(T("KeyR")) === -1);
 }
 console.log(`Missões únicas: ${(100 * QUESTS.filter((q) => !q.dia).reduce((a, q) => a + q.xp, 0) / Array.from({ length: 49 }, (_, i) => xpToNext(i + 1)).reduce((a, b) => a + b, 0)).toFixed(1)}% da XP do 1 ao 50.`);

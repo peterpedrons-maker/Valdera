@@ -71,7 +71,7 @@ import { acende, tinge } from "./reforco-fx";
 import { REGRA_MAPA, REGRA_TEXTO, regraAqui, type RegraPvp } from "../sim/pvp";
 import { LADOS, NV_FACCAO, PATENTES, REPUTACAO, patenteDe, repDe, type Lado } from "../sim/faccoes";
 import { PLACAS, SAIDAS, regiaoDe } from "../sim/data/mundo";
-import { atalhoDe, doMouse } from "../ui/atalhos";
+import { atalhoAgora, doMouse, esperaSoltar, sozinha, usaCtrl } from "../ui/atalhos";
 import { Shots } from "./shots";
 import { GRADES, GRADE_NAME, GRADE_COLOR, corItem, nomeItem } from "@/sim/stats";
 import { DESPERTAR_MAX, LENDA } from "@/sim/data/fabrico";
@@ -509,8 +509,11 @@ export class Game {
     on(window, "keydown", (e: KeyboardEvent) => {
       if ((e.target as HTMLElement)?.tagName === "INPUT") return;
       unlockAudio();
-      if (e.code.startsWith("Arrow") || e.code === "Space" || e.code === "Tab" || atalhoDe(e) >= 0) e.preventDefault(); // tecla de atalho é do jogo: o navegador não faz nada com ela
-      const n = atalhoDe(e);
+      if (e.code.startsWith("Arrow") || e.code === "Space" || e.code === "Tab" || atalhoAgora(e, this.ch.d.bar) >= 0) e.preventDefault(); // tecla de atalho é do jogo: o navegador não faz nada com ela
+      const n = atalhoAgora(e, this.ch.d.bar); this.ctrl = e.ctrlKey && !e.altKey;
+      // Shift, Ctrl ou Alt posto num botão: se ele também é par de outro, só vale ao soltar, e se nada foi apertado no meio
+      if (!e.repeat) this.solo = null;
+      if (n >= 0 && sozinha(e.code) && esperaSoltar(e.code, this.ch.d.bar)) return void (e.repeat || (this.solo = e.code));
       if (n < 0) this.keys.add(e.code);
       if (e.repeat) return;
       if (this.voo.ativo) return;
@@ -521,11 +524,17 @@ export class Game {
       if (e.code === "KeyF") this.world.follow = !this.world.follow;
       if (e.code === "KeyG" || e.code === "KeyZ") this.world.takeNear();
     });
-    on(window, "keyup", (e: KeyboardEvent) => (this.keys.delete(e.code), this.mirando?.tecla === e.code && this.solta()));
+    on(window, "keyup", (e: KeyboardEvent) => {
+      this.keys.delete(e.code), (this.ctrl = e.ctrlKey && !e.altKey);
+      if (this.solo === e.code) { const n = atalhoAgora({ code: e.code, shiftKey: false, ctrlKey: false, altKey: false, metaKey: false }, this.ch.d.bar); e.preventDefault(), (this.solo = null); if (n >= 0 && !this.voo.ativo) this.hotkey(n, e.code); }
+      if (this.mirando?.tecla === e.code) this.solta();
+    });
+    // andando com W e com o Ctrl na mão, o navegador entende "fechar a aba": ele pergunta antes
+    on(window, "beforeunload", (e: BeforeUnloadEvent) => { if (this.ctrl && usaCtrl(this.ch.d.bar)) e.preventDefault(); });
     // botões do lado do mouse: só mexem no jogo se estiverem na barra, e aí não fazem o navegador voltar de página
-    on(window, "mousedown", (e: MouseEvent) => { const t = doMouse(e), n = t ? atalhoDe(t) : -1; if (n >= 0) e.preventDefault(), !this.voo.ativo && this.hotkey(n, t!.code); });
-    on(window, "mouseup", (e: MouseEvent) => { const t = doMouse(e); if (t && atalhoDe(t) >= 0) e.preventDefault(); if (t && this.mirando?.tecla === t.code) this.solta(); });
-    on(window, "blur", () => (this.keys.clear(), (this.mirando = null), this.ptr && (this.ptr.down = false)));
+    on(window, "mousedown", (e: MouseEvent) => { this.solo = null; const t = doMouse(e), n = t ? atalhoAgora(t, this.ch.d.bar) : -1; if (n >= 0) e.preventDefault(), !this.voo.ativo && this.hotkey(n, t!.code); });
+    on(window, "mouseup", (e: MouseEvent) => { const t = doMouse(e); if (t && atalhoAgora(t, this.ch.d.bar) >= 0) e.preventDefault(); if (t && this.mirando?.tecla === t.code) this.solta(); });
+    on(window, "blur", () => (this.keys.clear(), (this.solo = null), (this.ctrl = false), (this.mirando = null), this.ptr && (this.ptr.down = false)));
     const at = (e: PointerEvent) => {
       const r = this.canvas.getBoundingClientRect();
       return [e.clientX - r.left, e.clientY - r.top] as const;
@@ -595,6 +604,8 @@ export class Game {
   }
   // ---- mira livre (REGRAS.md): na tecla, segurar mostra onde vai cair e soltar dispara ali (um toque rápido já sai no cursor). Clicando
   // na barra, ou no celular, o próximo toque no chão é que escolhe; tocar de novo na habilidade solta no alvo
+  private solo: string | null = null; // Shift, Ctrl ou Alt segurado, esperando soltar
+  private ctrl = false;
   private mirando: { id: string; tecla: string | null } | null = null;
   hotkey(i: number, tecla: string | null = null) {
     if (this.voo.ativo) return;

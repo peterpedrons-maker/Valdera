@@ -139,8 +139,8 @@ ok("só marcado (botão direito): o alvo fica, as habilidades vão nele, e ningu
   W.attack(m); assert.equal(W.target, m, "o clique de atacar não solta o que estava só marcado"); assert.ok(!W.manso); passa(3); assert.ok(m.sim.hp < h2, "agora bate");
   W.attack(m); assert.equal(W.target, null, "e atacar de novo o mesmo larga, como sempre");
 });
-ok("barras de atalhos: quarenta lugares, a ficha antiga cresce sem perder nada, e o que se põe lá em cima fica", () => {
-  const d = fighter("mago", 20, false); d.bar = d.bar.slice(0, 20); const velha = [...d.bar], c = new Character(d); assert.equal(c.d.bar.length, 40); assert.deepEqual(c.d.bar.slice(0, 20), velha); c.setBar(39, "s:dardo"); assert.equal(c.d.bar[39], "s:dardo"); assert.equal(c.d.bar.filter((q) => q === "s:dardo").length, 1); c.swapBar(39, 25); assert.equal(c.d.bar[25], "s:dardo"); assert.ok(c.d.bar.every((q) => q === null || typeof q === "string"));
+ok("barras de atalhos: oitenta lugares, a ficha antiga cresce sem perder nada, e o que se põe lá em cima fica", () => {
+  const d = fighter("mago", 20, false); d.bar = d.bar.slice(0, 20); const velha = [...d.bar], c = new Character(d); assert.equal(c.d.bar.length, 80); assert.deepEqual(c.d.bar.slice(0, 20), velha); c.setBar(79, "s:dardo"); assert.equal(c.d.bar[79], "s:dardo"); assert.equal(c.d.bar.filter((q) => q === "s:dardo").length, 1); c.swapBar(39, 25); assert.equal(c.d.bar[25], "s:dardo"); assert.ok(c.d.bar.every((q) => q === null || typeof q === "string"));
 });
 for (const cls of ["guerreiro", "barbaro", "paladino", "ladino"] as ClassId[]) ok(`${cls}: de costas, sem alvo ou com o alvo longe, a habilidade acerta quem está colado`, () => {
   for (const via of [0, 1]) for (const s of classSkills(cls).filter((q) => q.power && ATACA.has(q.kind))) for (const modo of ["marcado", "sem alvo", "alvo longe"]) for (let lado = 0; lado < 8; lado++) for (const vira of [0, 3, 4, 6]) {

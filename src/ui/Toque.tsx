@@ -2,8 +2,8 @@ import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as P
 import { createPortal } from "react-dom";
 import type { Game, Hud } from "@/game/Game";
 import { sfx } from "@/game/audio";
-import { BAR, FILEIRAS } from "@/sim/character";
-import { useBarras } from "./atalhos";
+import { BAR } from "@/sim/character";
+import { paginas, useBarras } from "./atalhos";
 import { iconOf } from "@/sim/data/items";
 import { SKILL } from "@/sim/data/skills";
 import { Giro, Icon, hideTip } from "./kit";
@@ -40,7 +40,7 @@ export function Direcional({ game }: { game: Game }) {
 // onde fica cada um, contado do botão de atacar: 4 perto e 6 no arco de fora
 const LUGAR = [...[180, 150, 120, 90].map((a) => [a, 87]), ...[183, 164, 145, 125, 106, 87].map((a) => [a, 143])].map(([a, r]) => [Math.cos((a * Math.PI) / 180) * r, Math.sin((a * Math.PI) / 180) * r]);
 export function Acoes({ game, hud, placing, place }: P & { placing: string | null; place: (i: number) => void }) {
-  const [fila, setFila] = useState(0), n = useBarras(hud.bar), mira = useRef<{ id: number; x: number; y: number } | null>(null);
+  const [fila, setFila] = useState(0), n = useBarras(hud.bar), mira = useRef<{ id: number; x: number; y: number } | null>(null), pags = paginas(hud.bar, n, !!placing), proxima = (f: number) => pags[(pags.indexOf(f) + 1) % pags.length];
   // TROCAR DE LUGAR: dedo parado em cima do botão, fora de luta, pega a habilidade; arrasta até outro botão e solta. Parar um instante em cima do botão da fileira passa pra outra
   // fileira. Mexeu o dedo antes disso, é mira; soltou antes, é toque. Em luta nada muda: o botão responde na hora, e ninguém troca nada sem querer
   const [pega, setPega] = useState<{ de: number; x: number; y: number; para: number | null } | null>(null), casa = useRef<HTMLDivElement>(null), largaTudo = useRef<(() => void) | null>(null);
@@ -54,7 +54,7 @@ export function Acoes({ game, hud, placing, place }: P & { placing: string | nul
     };
     const relogio = setTimeout(() => { on = true; if (mira.current) (mira.current = null), game.soltaHab(false); navigator.vibrate?.(18), sfx.click(), setPega({ de: i, x, y, para }); }, 420);
     const sobreFila = () => { const r = casa.current?.querySelector(".tq.fila")?.getBoundingClientRect(); return !!r && Math.hypot(x - r.left - r.width / 2, y - r.top - r.height / 2) < 30; };
-    const viraFila = () => { naFila = window.setTimeout(() => { naFila = 0; if (!sobreFila()) return; navigator.vibrate?.(10), sfx.click(), setFila((f) => (f + 1) % Math.max(2, n)), viraFila(); }, 480); };
+    const viraFila = () => { naFila = window.setTimeout(() => { naFila = 0; if (!sobreFila()) return; navigator.vibrate?.(10), sfx.click(), setFila(proxima), viraFila(); }, 480); };
     const move = (q: PointerEvent) => {
       if (q.pointerId !== id) return; (x = q.clientX), (y = q.clientY);
       if (!on) { if (!mexeu && Math.hypot(x - x0, y - y0) > 12) (mexeu = true), clearTimeout(relogio); return; }
@@ -97,7 +97,7 @@ export function Acoes({ game, hud, placing, place }: P & { placing: string | nul
         <em>{hud.target ? "Trocar" : "Atacar"}</em>
       </button>
       {Array.from({ length: BAR }, (_, k) => botao(k))}
-      <button className="tq fila" aria-label={`Trocar os atalhos, mostrando a fileira ${fila + 1}`} onClick={() => (sfx.click(), setFila((fila + 1) % (placing ? FILEIRAS : Math.max(2, n))))}><b>{fila + 1}</b><i /></button>
+      <button className="tq fila" aria-label={`Trocar os atalhos, mostrando a fileira ${fila + 1}`} onClick={() => (sfx.click(), setFila(proxima(fila)))}><b>{fila + 1}</b><i /></button>
       {p && !placing && !pega && (
         <button className="tq agir" onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); game.agir(r.left, r.top); }}>
           <Icon of={p.of} id={p.icone} /><span>{p.nome}</span>{p.n > 1 && <b>{p.n}</b>}

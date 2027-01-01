@@ -406,8 +406,8 @@ button.q:hover { filter: brightness(1.25); }
 .castbar > span:last-child { grid-row: 1 / 3; }
 .castbar i { display: block; height: 8px; background: #000a; box-shadow: 0 0 0 1px #000; }
 .castbar u { display: block; height: 100%; background: linear-gradient(#ffe9a8, #c98a2a); transform-origin: left; }
-.sp { --slot: 52px; touch-action: none; }
-.sp > .icon { width: 41px; height: 41px; }
+.sp { touch-action: none; } .hotbar { --slot: 52px; }
+.sp > .icon { width: 79%; height: 79%; }
 .sp em { position: absolute; left: 5px; top: 3px; min-width: 15px; padding: 1px 3px; font: 800 12px/1 var(--sans); color: #ffeec4; background: #0c0807d0; }
 .sp u { position: absolute; inset: 6px; }
 .sp strong { position: absolute; font: 800 22px/1 var(--sans); text-shadow: 0 0 4px #000, 0 0 4px #000, 0 1px 2px #000; }
@@ -431,7 +431,7 @@ button.q:hover { filter: brightness(1.25); }
 .micro b { position: absolute; right: -2px; top: -5px; min-width: 21px; height: 21px; display: grid; place-items: center; font: 800 14px/1 var(--sans); color: #fff; background: #b0281e; border-radius: 11px; box-shadow: 0 0 0 1.5px #1a0c05, 0 0 0 3px #e3bd66; animation: call 1.2s ease-in-out infinite alternate; }
 @keyframes call { to { transform: scale(1.14); } }
 
-.chat { position: absolute; left: 10px; bottom: 8px; width: min(390px, calc(50vw - 270px)); height: 176px; display: flex; flex-direction: column; background: linear-gradient(#0e090700, #0e090788 30%); transition: background-color 0.2s; }
+.chat { position: absolute; left: 10px; bottom: 8px; width: min(390px, calc(50vw - var(--meia, 260px) - 18px)); height: 176px; display: flex; flex-direction: column; background: linear-gradient(#0e090700, #0e090788 30%); transition: background-color 0.2s; }
 .chat:hover, .chat:focus-within { background-color: #0e0907a0; }
 .chat nav { display: flex; gap: 2px; opacity: 0; transition: opacity 0.2s; }
 .chat:hover nav, .chat:focus-within nav, .chat.big nav { opacity: 1; }
@@ -2101,3 +2101,8 @@ input[type="range"] { accent-color: #d9a94a; }
 }
 .port .target, .land .target { border-width: 8px; border-image-width: 8px; } .port .target::before, .land .target::before { inset: -5px; background: #17100cd0; } .port .target .x, .land .target .x { right: -16px; top: -16px; scale: 0.8; }
 .port .tracker .q .onde-q, .land .tracker .q .onde-q { display: none; } .tracker .q .onde-q { margin-bottom: 4px; }
+
+/* largura e fileiras da barra */
+.mais-barra span { align-self: center; padding: 0 2px 0 6px; font: 700 13px/1 var(--sans); color: #ffe9b8; text-shadow: 0 0 3px #000, 0 0 3px #000; } .sp em:empty { display: none; }
+.troca-teclas small.alert { display: block; color: #ffb08a; }
+.desk .warn { margin-bottom: 24px; } /* não cobre os botões de largura e fileiras */

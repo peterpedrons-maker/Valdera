@@ -57,7 +57,7 @@ export function Controls({ touch }: { touch: boolean }) {
       <dt>Atacar</dt>
       <dd>{touch ? "toque no monstro; ele bate sozinho" : "clique no monstro ou aperte Espaço; ele bate sozinho"}</dd>
       <dt>Golpes</dt>
-      <dd>{touch ? "botões embaixo da tela" : "teclas 1 a 0, e Shift + número pra segunda fileira. Dá pra trocar cada uma no botão Teclas, em cima da barra"}</dd>
+      <dd>{touch ? "botões embaixo da tela" : "teclas 1 a 0, e Shift + número pra segunda fileira. Em cima da barra dá pra trocar as teclas e pôr mais botões"}</dd>
       <dt>Atalhos</dt>
       <dd>{touch ? "em Habilidades, escolha uma e toque em Pôr no atalho" : "arraste habilidades e poções pra barra"}</dd>
       <dt>Saque</dt>
