@@ -22,12 +22,17 @@ export const porteEspecial = (n: number, chefe: boolean, chamado = false) => { c
 // MASMORRA DE GRUPO POR PORTAL: a pancada comum é peso puro. Quem tem a armadura de um tanque do nível do inimigo leva o normal; quem tem menos leva mais, e quem tem de
 // sobra (nível bem acima) leva menos. Não olha classe nem papel, só a defesa: por isso no nível certo só o tanque segura, e com vinte níveis a mais qualquer um segura.
 // As duas armaduras de tanque (Guerreiro e Paladino) seguram igual; o escudo do Paladino já rende no bloqueio.
-export const defesaDeTanque = (nv: number) => 9.4 * nv ** 1.126;
+// do 15 em diante a armadura de tanque cresce mais que isso (medido com peça média: Guerreiro 839 no 40, 1080 no 50)
+export const defesaDeTanque = (nv: number) => 9.4 * nv ** 1.126 * (1 + 0.3 * Math.max(0, Math.min(1, (nv - 15) / 35)));
+// chefe de grupo encontrado fora da cópia: não se sabe quantos vêm, então é feito pra quatro
+export const GRUPO_FORA = 4;
 export const esmaga = (nv: number, def: number) => { const q = defesaDeTanque(nv) / Math.max(1, def); return q > 1 ? Math.min(6, q ** 6) : q > 0.75 ? 1 : Math.max(0.35, (q / 0.75) ** 1.35); };
 // golpe avisado de chefe na masmorra de grupo: parte da vida de quem ficou no vermelho, vezes a força do golpe. Não olha armadura: senão o tanque ignorava a luta
 export const VERMELHO = 0.25;
 // recarga das poções, em segundos; vida e mana, cada uma com a sua. No mundo todo é quase na hora (pedido do dono), masmorra comum inclusive. Só na masmorra de
 // grupo, a que é uma cópia do grupo, ela pesa: com um segundo, um tanque bebia cem numa luta e ninguém precisava de quem curasse
 export const POCAO_S = 1.5, MANA_S = 2, POCAO_GRUPO_S = 30, MANA_GRUPO_S = 12;
+// lutando com chefe no mundo aberto ou em masmorra comum: com um segundo e meio, quem tivesse a mochila cheia não caía nunca, e chefe nenhum era desafio (01/01/2027, em teste)
+export const POCAO_CHEFE_S = 12, MANA_CHEFE_S = 6;
 export const esperaPocao = (qual: "pocao-vida" | "pocao-mana", grupo: boolean) => (!grupo ? (qual === "pocao-vida" ? POCAO_S : MANA_S) : qual === "pocao-vida" ? POCAO_GRUPO_S : MANA_GRUPO_S);
 export const goleDe = (heal?: { hp?: number; mp?: number }) => (heal?.hp ? "pocao-vida" as const : heal?.mp ? "pocao-mana" as const : null);

@@ -529,6 +529,12 @@ ok("reforço comum: 30 minutos, passa pela morte e por sair do jogo; o forte aca
     W.guardaReforcos(); W.buffs = []; W.apoios.zera(); W.voltaReforcos(); assert.ok(tem(comum) && !a.ch.d.reforcos, cls + ": não voltou ao entrar");
   }
 });
+ok("chefe de grupo fora da cópia: pancada que só tanque segura, golpe no grupo todo e poção pesada; chefe comum pede 12 segundos entre poções", () => {
+  const sozinho = (cls: ClassId, bicho: string, seg = 30) => { const ch = new Character(fighter(cls, 50, false, { via: 1, livre: true, medio: true })), A = new Arena(true), W = new TileWorld(ch, { blocked: (x: number, z: number) => Math.abs(x) > 20 || Math.abs(z) > 20, passa: () => true } as never, new Rng(5), [], [0, 0], V(), V, () => false, A); W.moveTo(0, 0); W.place(bicho, 50, 0, 2, 1); const m = A.mobs[0]; m.sim.hp = m.sim.stats.hpMax = 1e9; W.attack(m); W.anger(m); let dor = 0, abalos = 0; for (let i = 0; i < seg / DT; i++) { const h = ch.d.hp; A.passa(DT); dor += Math.max(0, h - ch.d.hp); abalos += W.events.filter((e) => e.k === "abalo").length; W.events.length = 0; ch.d.hp = ch.stats.hpMax; W.me.dead = false; } return { dor: dor / ch.stats.hpMax, abalos, W, ch }; };
+  const t = sozinho("guerreiro", "capitao-afogado"), l = sozinho("ladino", "capitao-afogado"); assert.ok(l.dor > 1.6 * t.dor, `tanque ${t.dor.toFixed(1)}, ladino ${l.dor.toFixed(1)}`); assert.ok(t.abalos >= 2, "sem o golpe no grupo todo");
+  const espera = (bicho: string) => { const q = sozinho("guerreiro", bicho, 3), id = "pocao-vida-g"; q.ch.pickUp({ uid: "pp", tpl: id, qty: 5 }); q.ch.d.hp = 10; q.W.potCd = 0; q.W.cds = {}; q.W.potion(id); return q.W.cds["pocao-vida"]; };
+  assert.equal(espera("capitao-afogado"), 30); assert.equal(espera("khaled"), 12); assert.ok(espera("lobo") < 2);
+});
 ok("lobo do Caçador: morde, vai embora antes de poder voltar, e inimigo nenhum troca a pessoa por ele", () => {
   assert.ok(SKILL.lobo.cd > SKILL.lobo.dur! && SKILL.matilha.cd > SKILL.matilha.dur!); const d = fighter("cacador", 50, false); (d as { sub?: string }).sub = "sombra"; const { A, l: [a] } = monta("mina-1", 50, ["cacador"], false), W = a.W; (a.ch.d as { sub?: string }).sub = "sombra"; a.ch.d.skills.lobo = 20;
   const m = A.mobs.find((q) => !q.sim.tpl.boss)!; for (const q of [...A.mobs]) if (q !== m) W.remove(q); m.sim.hp = m.sim.stats.hpMax = 1e9; perto(W, m, 3); W.cds = {}; W.gcd = 0; a.ch.d.mp = 9999; W.cast("lobo"); assert.ok(W.buff("lobo"), "não veio"); W.attack(m); let n = 0;

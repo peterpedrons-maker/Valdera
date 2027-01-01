@@ -4,8 +4,8 @@ import { GUERRA, PVP, emDuelo, forcaPvp, hostil, limpa, naMira, passaVulto, riva
 import { regraDoMapa } from "./regra-mapa";
 import { quedaDe, repDe } from "./faccoes";
 import { CAVERNA_X } from "./data/faixas";
-import { passaSalas, type SalaViva } from "./salas";
-import { AVISADO, esmaga, porte, porteEspecial, esperaPocao, goleDe, VERMELHO } from "./data/grupo";
+import { passaPulso, passaSalas, type SalaViva } from "./salas";
+import { AVISADO, GRUPO_FORA, esmaga, porte, porteEspecial, esperaPocao, goleDe, VERMELHO, MANA_S, POCAO_CHEFE_S, MANA_CHEFE_S } from "./data/grupo";
 import { Apoios, monta, type Recebido } from "./apoio";
 import { APOIO, APOIO_LONGE, CURA_ALIADO, CURA_LONGE, type TipoApoio } from "./data/apoio";
 import type { MecDef } from "./data/mec-chefes";
@@ -141,6 +141,7 @@ export interface Mob extends Walker {
   dono?: TileWorld | null; // com vários jogadores: quem ele persegue, e quem faz as contas dele
   deu?: Map<string, number>; // quanto cada jogador já tirou dele: decide de quem é o saque
   odio?: Map<string, number>; // quanto cada um o irritou ("" = você)
+  lutaT?: number; // chefe de grupo: há quanto tempo está nesta luta
   pulso?: number; // chefe de masmorra de grupo: segundos até o próximo golpe no grupo todo
   preso?: number; // segundos provocado por alguém: não larga essa pessoa
   tauntT: number; // provocado: vem pra perto e não foge nem guarda distância
@@ -387,6 +388,8 @@ export class Arena {
   time = 0;
   // masmorra de grupo (salas.ts)
   salas: SalaViva[] = [];
+  chefes: Mob[] = []; // os que estão soltos no mundo (fora da cópia), vistos de meio em meio segundo
+  private tick = 0;
   fechado = new Set<number>();
   saida: [number, number] | null = null;
   tSala = 0;
@@ -483,6 +486,7 @@ export class Arena {
     for (const W of l) W.meuChao(dt);
     rege.corposEVagas(dt, l);
     if (this.isolada) passaSalas(this, dt);
+    else { if (this.tick++ % 10 === 0) this.chefes = this.mobs.filter((m) => m.sim.tpl.boss); for (const m of this.chefes) if (m.sim.tpl.deGrupo) passaPulso(this, m, dt); }
   }
 }
 type Marca = { mob: Mob; tiles: [number, number][]; formas?: Forma[]; t: number; kind: Special | "area" | "golpe" | "onda" | "boom"; power: number; move?: Move };
@@ -1922,7 +1926,13 @@ export class TileWorld {
   }
 
   // na masmorra de grupo e na briga com gente, poção tem recarga de verdade: senão ninguém cai nunca
-  get pocaoPesa() { return this.A.isolada || this.emGente; }
+  // as regras da masmorra de grupo valem pra este inimigo?
+  private pesado(m: Mob) { return !m.gente && (this.A.isolada || !!m.sim.tpl.deGrupo); }
+  // lutando com chefe de grupo fora da cópia
+  private comChefe(grupo: boolean) { return this.combatT > 0 && this.A.chefes.some((m) => (!grupo || !!m.sim.tpl.deGrupo) && m.angry && m.sim.state !== "dead" && cheb(m.x, m.z, this.me.x, this.me.z) <= 16); }
+  get comChefeDeGrupo() { return this.comChefe(true); }
+  private esperaDaPocao(k: "pocao-vida" | "pocao-mana") { return !this.pocaoPesa && this.comChefe(false) ? (k === "pocao-vida" ? POCAO_CHEFE_S : MANA_CHEFE_S) : esperaPocao(k, this.pocaoPesa); }
+  get pocaoPesa() { return this.A.isolada || this.emGente || this.comChefeDeGrupo; }
   potion(tplId: string) {
     if (this.me.dead || this.potCd > 0) return;
     const it = ITEM_TPL[tplId], warn = (text: string) => void this.events.push({ k: "warn", text });
@@ -1939,8 +1949,8 @@ export class TileWorld {
     const hp = this.ch.d.hp;
     if (this.st.noheal && tplId.includes("vida")) return void this.events.push({ k: "warn", text: "O sal na ferida não deixa curar." });
     if (this.ch.impeto && ITEM_TPL[tplId]?.heal?.mp && !ITEM_TPL[tplId].heal!.hp) return void this.events.push({ k: "warn", text: "Guerreiro não usa mana. Dá pra vender essa poção." });
-    const gole = goleDe(ITEM_TPL[tplId]?.heal), cheia = gole ? esperaPocao(gole, this.pocaoPesa) : 0, falta = gole ? Math.ceil(this.cds[gole] ?? 0) : 0;
-    if (falta > 0 && !this.pocaoPesa) return; // fora da masmorra de grupo é um piscar: nem avisa
+    const gole = goleDe(ITEM_TPL[tplId]?.heal), cheia = gole ? this.esperaDaPocao(gole) : 0, falta = gole ? Math.ceil(this.cds[gole] ?? 0) : 0;
+    if (falta > 0 && cheia <= MANA_S) return; // fora da masmorra de grupo é um piscar: nem avisa
     if (falta > 0) return void this.events.push({ k: "warn", text: `Outra poção de ${gole === "pocao-vida" ? "vida" : "mana"}, só daqui a ${falta} s.` });
     if (!this.ch.count(tplId)) return void this.events.push({ k: "warn", text: "Acabou essa poção." });
     if (this.ch.usePotion(tplId)) {
@@ -1955,7 +1965,7 @@ export class TileWorld {
   private frascoDeMana() { return ["f", "g", "r", "m", "p"].map((t) => `pocao-mana-${t}`).find((id) => this.ch.count(id) > 0); }
   private bebeMana(falta: number): boolean {
     const id = this.frascoDeMana(); if (!id || this.ch.impeto || this.cds["pocao-mana"] > 0 || !this.ch.usePotion(id)) return false;
-    this.cds["pocao-mana"] = esperaPocao("pocao-mana", this.pocaoPesa);
+    this.cds["pocao-mana"] = this.esperaDaPocao("pocao-mana");
     return this.ch.d.mp >= falta;
   }
   private semMana() { return !this.frascoDeMana() ? "Sem mana. Acabaram as poções de mana." : this.cds["pocao-mana"] > 1 ? `Sem mana. Outra poção daqui a ${Math.ceil(this.cds["pocao-mana"])} s.` : "Sem mana."; }
@@ -2196,14 +2206,14 @@ export class TileWorld {
     for (const m of this.mobs) if (!m.angry && m.sim.state !== "dead") this.cresce(m);
   }
   private cresce(m: Mob) {
-    const era = m.porte ?? { hp: 1, atk: 1, xp: 1 }, p = this.A.isolada && this.nGrupo ? porteEspecial(this.nGrupo, !!m.sim.tpl.boss, m.called && m.zone === -1) : m.home[0] >= CAVERNA_X || m.zone === -2 ? porte(this.nGrupo, !!m.sim.tpl.boss) : porte(0, false), s = m.sim.stats, k = m.sim.hp / s.hpMax;
+    const era = m.porte ?? { hp: 1, atk: 1, xp: 1 }, p = m.sim.tpl.deGrupo && !this.A.isolada ? porteEspecial(Math.max(GRUPO_FORA, this.nGrupo), true) : this.A.isolada && this.nGrupo ? porteEspecial(this.nGrupo, !!m.sim.tpl.boss, m.called && m.zone === -1) : m.home[0] >= CAVERNA_X || m.zone === -2 ? porte(this.nGrupo, !!m.sim.tpl.boss) : porte(0, false), s = m.sim.stats, k = m.sim.hp / s.hpMax;
     if (p.hp === era.hp && p.atk === era.atk) return;
     m.sim.stats = { ...s, hpMax: Math.round((s.hpMax / era.hp) * p.hp), atk: (s.atk / era.atk) * p.atk, xp: (s.xp / era.xp) * p.xp };
     m.sim.hp = m.sim.stats.hpMax * k, (m.porte = p);
   }
   private enlist(m: Mob) {
     B.dress(this, m);
-    if (this.nGrupo) this.cresce(m);
+    if (this.nGrupo || m.sim.tpl.deGrupo) this.cresce(m);
     this.mobs.push(m);
     this.occ.add(key(m.x, m.z));
     return m;
@@ -2593,9 +2603,9 @@ export class TileWorld {
     this.ultimo = m;
     const k0 = k;
     if (mark && (m.porte?.atk ?? 1) > 1) k *= AVISADO;
-    if (this.A.isolada && !mark && !m.gente) k *= esmaga(m.sim.level, s.def / (s.corte ?? 1));
-    k *= B.dealt(this, m) * (this.st.expose ? 1.25 : 1) * (this.A.isolada || m.gente ? 1 : acima(this.ch.d.level, m.sim.level).leva);
-    const vermelho = mark && this.A.isolada && m.sim.tpl.boss ? s.hpMax * VERMELHO * k0 * Math.min(1, (m.sim.level + 1) / this.ch.d.level) ** 2 : 0;
+    if (this.pesado(m) && !mark) k *= esmaga(m.sim.level, s.def / (s.corte ?? 1));
+    k *= B.dealt(this, m) * (this.st.expose ? 1.25 : 1) * (this.pesado(m) || m.gente ? 1 : acima(this.ch.d.level, m.sim.level).leva);
+    const vermelho = mark && this.pesado(m) && m.sim.tpl.boss ? s.hpMax * VERMELHO * k0 * Math.min(1, (m.sim.level + 1) / this.ch.d.level) ** 2 : 0;
     const r = rollHit({ atk: m.sim.stats.atk, acc: mark && m.sim.tpl.moves ? m.sim.stats.acc * 1.5 : m.sim.stats.acc, critRate: 5, critDmg: 50, pen: 0, corte: m.sim.stats.corte }, { def: s.def, eva: s.eva, block: this.bloqueio }, m.sim.tpl.power * k, this.rng);
     if (vermelho && (r.miss || r.dmg < vermelho)) (r.miss = false), (r.dmg = Math.round(vermelho)); // chefe de masmorra de grupo: ficou no aviso, sente, com qualquer armadura
     return this.golpeado(m, r, magic);
@@ -2632,7 +2642,7 @@ export class TileWorld {
     if (this.ch.d.dons && !r.miss) r.dmg = Math.round(r.dmg * this.donsSegura()), this.ch.dom("cicatrizes") && this.conta("cicatrizes", this.ch.dom("cicatrizes"), 10);
     // aparar: chance de cortar o golpe pela metade
     const parry = !r.miss && !r.blocked && this.ch.passive("aparar") && this.rng.chance(skillVal(SKILL.aparar, this.ch.trainLv("aparar")) / 100);
-    r.dmg = Math.round(r.dmg * this.mec.leva * (this.A.isolada && !m.gente ? DOI_EM_GRUPO : 1) * this.couraca * this.firmeza(m) * (parry ? 0.5 : 1) * (1 - this.val("pele")) * (1 - Math.min(0.75, this.val("muralha"))) * (1 - Math.min(0.5, this.val("hino-muralha"))) * (1 - Math.min(0.5, this.ap("defesa"))) * (1 - this.cercado()) * (1 - Math.min(0.75, this.val("escudo"))) * (m.dullT > 0 ? 1 - m.dullV / 100 : 1) * (magic ? 1 - s.mres / 100 : 1));
+    r.dmg = Math.round(r.dmg * this.mec.leva * (this.pesado(m) ? DOI_EM_GRUPO : 1) * this.couraca * this.firmeza(m) * (parry ? 0.5 : 1) * (1 - this.val("pele")) * (1 - Math.min(0.75, this.val("muralha"))) * (1 - Math.min(0.5, this.val("hino-muralha"))) * (1 - Math.min(0.5, this.ap("defesa"))) * (1 - this.cercado()) * (1 - Math.min(0.75, this.val("escudo"))) * (m.dullT > 0 ? 1 - m.dullV / 100 : 1) * (magic ? 1 - s.mres / 100 : 1));
     // escudo de mana: parte do dano sai da mana
     if (this.buff("escudo-magico") && r.dmg > 0) {
       const take = Math.min(r.dmg * Math.min(0.8, this.val("escudo-magico")), this.ch.d.mp * 2);
@@ -2782,7 +2792,7 @@ export class TileWorld {
     if (this.protT > 0) this.protT = Math.max(0, this.protT - dt);
     if (this.pvpT > 0) this.pvpT = Math.max(0, this.pvpT - dt);
     { const o = this.target?.gente; if (o && !this.duelo && (o.escondido || !hostil(this, o))) this.target = null; } // correu pra cidade, sumiu ou caiu
-    if (!this.pocaoPesa) for (const g of ["pocao-vida", "pocao-mana"] as const) if (this.cds[g] > esperaPocao(g, false)) this.cds[g] = esperaPocao(g, false); // acabou a briga: volta a ser um piscar
+    if (!this.pocaoPesa) for (const g of ["pocao-vida", "pocao-mana"] as const) if (this.cds[g] > MANA_S) this.cds[g] = Math.min(this.cds[g], this.esperaDaPocao(g)); // acabou a briga: volta a ser um piscar
     pulsa(this, dt);
     this.mec.update(dt);
     this.updateMe(dt);
@@ -3106,7 +3116,7 @@ export class TileWorld {
     this.slowT = Math.max(0, this.slowT - dt), (this.tiroT = Math.max(0, this.tiroT - dt));
     this.gcd = Math.max(0, this.gcd - dt), (this.finca = Math.max(0, this.finca - dt));
     const anda = dt * (1 + this.val("hino-tempestade") + this.ap("velocidade")); // o Hino da Tempestade apressa as recargas
-    for (const k of ["pocao-vida", "pocao-mana"] as const) if (this.cds[k]) this.cds[k] = Math.min(this.cds[k], esperaPocao(k, this.A.isolada)); // saiu da masmorra de grupo: a recarga encolhe na hora
+    for (const k of ["pocao-vida", "pocao-mana"] as const) if (this.cds[k]) this.cds[k] = Math.min(this.cds[k], this.esperaDaPocao(k)); // saiu da masmorra de grupo: a recarga encolhe na hora
     for (const k of Object.keys(this.cds)) if ((this.cds[k] -= k.startsWith("pocao-") ? dt : anda * (this.ton?.id === "foco" ? 1 + this.ton.v / 100 : 1)) <= 0) delete this.cds[k];
     for (const b of this.buffs) if (b.max < SEMPRE) b.t -= dt;
     // canção em luta gasta fôlego: 1% da mana por segundo

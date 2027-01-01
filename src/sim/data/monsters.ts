@@ -139,6 +139,7 @@ export interface MonsterTpl {
   relics?: { from: string; v: number; p: number }[]; // acessórios que derruba: de que caverna, versão +N e chance
   tesouro?: [string, string]; // masmorra: as armas (chave do tema) e o conjunto que se vem buscar aqui
   garimpo?: boolean; // masmorra de garimpo: cai muito mais equipamento e pedra, também do metal de baixo
+  deGrupo?: true; // chefe de masmorra de grupo que se pode encontrar fora da cópia (Campo de Prova): vale com ele tudo que vale na masmorra de portal
   desafio?: boolean; // masmorra de desafio: luta mais dura, Cinzel e pergaminho raro; cada chefe só aparece uma vez por dia
   retreat?: boolean; // morde e se afasta
   summon?: [string, number]; // chefe: chama ajuda na metade da vida

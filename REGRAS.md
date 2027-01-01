@@ -702,7 +702,7 @@ Mais as iguais pra todos: Primeiros Socorros, Descansar, Retorno à Cidade, Corr
 
 | Nv | Passiva | Efeito (1 → 100) | Como treina |
 |---|---|---|---|
-| 10 | **Fé no Escudo** | Cada golpe bloqueado devolve 1% → 4% da vida | Bloqueando |
+| 10 | **Fé no Escudo** | Cada golpe bloqueado devolve **0,3% → 1%** da vida | Bloqueando |
 | 15 | **Luz Purificadora** | +8% → +25% de dano em mortos-vivos | Batendo neles |
 | 30 | **Placas Consagradas** | +3% → +15% na defesa das placas | Apanhando com placas |
 | 60 | **Vigília** | Bloquear devolve 1% → 3% da mana | Bloqueando |
@@ -1364,6 +1364,11 @@ Pedido do dono, 31/12/2026: "todos os comerciantes precisam ter opções de vend
 - **Reforçar** já abre com a arma na bigorna. **Runas:** o item no meio, os encaixes como soquetes, as runas que servem nele (e as que faltam, com onde conseguir) e a chance de cada nível.
 
 **Morreu no chefe (ou no bicho comum)?** Ele guarda a vida em que está, junto com o dano que cada um já deu, que vale pro saque: **25 minutos** no chefe de masmorra do mapa (`LEMBRA_CHEFE`, em `src/sim/tiles.ts`: dá pra voltar da cidade e descer os três andares), 5 minutos nos outros (`LEMBRA`). Um recado na conversa diz por quanto tempo. Nesse prazo, voltar e recuar vivo não faz ele esquecer: ele só se cura até a vida que tinha quando derrubou o último. Passou disso, se cura aos poucos. Recomeça na hora se quem lutava fugiu vivo sem ninguém ter caído, se um bicho de campo foi levado a mais de 12 quadrados de casa, e na cópia de um grupo só (masmorra de portal).
+
+**Chefe de masmorra de grupo** (`deGrupo`, em teste desde 01/01/2027 com o Capitão Afogado): não cai pra uma pessoa só. Vale com ele, em qualquer lugar, o que vale na masmorra de portal: a pancada comum é de tanque (`esmaga`: quem não tem armadura de tanque leva até 6 vezes),
+a cada 10 segundos um golpe pega todo mundo (10% da vida), ficar no vermelho tira um quarto da vida, a poção leva 30 segundos, e depois de 8 minutos ele perde a paciência. Robôs no nível 50, peça média: tanque, cura e dois de dano vencem em 4 e meio a 6 minutos sem ninguém cair;
+sem cura ou sem tanque caem todos em menos de 2; tanque sozinho cai em cerca de 1. **Tanque aguenta, mas não é imortal:** quem segura ele de pé é quem cura.
+**Poção contra chefe comum:** 12 segundos entre uma e outra de vida, 6 entre as de mana (`POCAO_CHEFE_S`, em teste).
 
 **Chefe é o desafio do jogo** (pedido do dono, 01/01/2027: o Capitão Afogado, nível 58, caía em minuto e meio sem poção). Medido com um robô de equipamento médio que sai do vermelho, mas não recua do golpe comum:
 o do nível 19 leva uns 2 minutos e 6 poções; o do 38, de 3 a 4 e meio; o Capitão, de 4 a 5, com umas 15 poções, e quem só fica parado batendo cai. Os `DUROS` (Honório, Brites, Olegário, Leocádia, Tomás, Esteio, Dona Cinza, A Sede, Khaled

@@ -35,22 +35,26 @@ function premia(A: Arena, v: SalaViva) {
   }
 }
 const LONGE = 16;
+// chefe de grupo solto no mundo: passados estes segundos de luta ele perde a paciência, e o golpe que pega todos vem dobrado, de 3 em 3 segundos. Dois não levam a noite inteira
+const PACIENCIA = 480;
+export function passaPulso(A: Arena, m: Mob, dt: number) {
+  const p = m.sim.tpl.t?.pulso;
+  if (!p) return;
+  if (!m.angry || m.sim.state === "dead") return void ((m.pulso = p.cada * 0.7), (m.lutaT = 0)); // recomeçou a luta, recomeça a conta
+  const furia = !!m.sim.tpl.deGrupo && (m.lutaT = (m.lutaT ?? 0) + dt) > PACIENCIA;
+  if ((m.pulso = (m.pulso ?? p.cada * 0.7) - dt) > 0) return;
+  m.pulso = furia ? 3 : p.cada;
+  for (const W of A.jogadores) {
+    if (W.me.dead || cheb(W.me.x, W.me.z, m.x, m.z) > LONGE || (!A.isolada && W.combatT <= 0)) continue; // no mundo aberto, só quem está na luta
+    // parte da vida de cada um, e não do ataque dele: quem veio muito acima do nível quase não sente
+    const k = p.k * (furia ? 2 : 1) * Math.min(1, (m.sim.level + 1) / W.ch.d.level) ** 2;
+    W.events.push({ k: "abalo", id: m.id, nome: p.nome, c: p.c });
+    W.castigo(Math.max(1, Math.round(W.ch.stats.hpMax * k)), m, false);
+  }
+}
 export function passaSalas(A: Arena, dt: number) {
   A.respawns.length = 0; // na cópia, o que caiu fica caído
-  for (const m of A.mobs) {
-    const p = m.sim.tpl.t?.pulso;
-    if (!p) continue;
-    if (!m.angry || m.sim.state === "dead") { m.pulso = p.cada * 0.7; continue; } // recomeçou a luta, recomeça a conta
-    if ((m.pulso = (m.pulso ?? p.cada * 0.7) - dt) > 0) continue;
-    m.pulso = p.cada;
-    for (const W of A.jogadores) {
-      if (W.me.dead || cheb(W.me.x, W.me.z, m.x, m.z) > LONGE) continue;
-      // parte da vida de cada um, e não do ataque dele: quem veio muito acima do nível quase não sente
-      const k = p.k * Math.min(1, (m.sim.level + 1) / W.ch.d.level) ** 2;
-      W.events.push({ k: "abalo", id: m.id, nome: p.nome, c: p.c });
-      W.castigo(Math.max(1, Math.round(W.ch.stats.hpMax * k)), m, false);
-    }
-  }
+  for (const m of A.mobs) passaPulso(A, m, dt);
   if ((A.tSala -= dt) > 0) return;
   A.tSala = 0.25;
   for (const v of A.salas) {

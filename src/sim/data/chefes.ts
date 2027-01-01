@@ -141,7 +141,7 @@ const L: Row[] = [
     g("redemoinho", "Redemoinho", "anel", 1.15, 1.2, "vortice onda", "#6ac8d8", { r: 5, wave: [4, 0.3] }),
     g("tentaculos", "Tentáculos", "estrela", 1.1, 1.15, "sobe:tentaculo onda", "#6ab8c8", { r: 6, wave: [2, 0.8], fx: { root: 1.4 } }),
     g("nevoa", "Bafo do fundo", "meia", 1.1, 0.9, "nevoa", "#7ac8b0", { r: 5, fx: { weak: 6, blind: 3 }, f: FASE2 }),
-  ], ph: [{ at: 0.6, say: "Subam, tripulação!", call: ["marujo-afogado", 2] }, { at: 0.3, say: "O mar cobra!", rage: 30 }], o: { undead: true } },
+  ], ph: [{ at: 0.6, say: "Subam, tripulação!", call: ["marujo-afogado", 2] }, { at: 0.3, say: "O mar cobra!", rage: 30 }], t: { pulso: { cada: 10, k: 0.1, nome: "A maré gelada passa por cima de todos", c: "#8ad8e8" } }, o: { undead: true, deGrupo: true, hp: 32 } },
   // ================================================================= Terra Branca
   { id: "presa-longa", name: "Presa Longa", title: "Quebra navio por esporte", map: "Costa Gelada", lv: 54, a: "bruto", mv: [
     g("presas", "Presas", "meia", 0.95, 1.5, "corte terra", "#d8f0ff", { r: 3, every: D1, fx: { push: 2 } }),

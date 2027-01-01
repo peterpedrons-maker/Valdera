@@ -266,7 +266,7 @@ const TODAS: Skill[] = [...DE_GRUPO, ...DE_AREA, ...LEVA_2, ...LEVA_3,
   laterP("reerguer", "Pé Firme", "guardiao", 90, "Enquanto bloqueia, nada empurra, atordoa nem derruba você."),
   laterP("santuario", "Santuário", "guardiao", 100, "Chão sagrado de 5 × 5 em que ninguém do grupo morre. A habilidade máxima do caminho."),
   // ---------------------------------------------------------------- Paladino: passivas
-  { id: "fe", name: "Fé no Escudo", cls: P, group: "passiva", lv: 10, kind: "passive", mp: 0, cd: 0, val: [1, 4], color: "#9fc8ff", desc: "Cada golpe bloqueado devolve {v} da vida máxima. Treina bloqueando." },
+  { id: "fe", name: "Fé no Escudo", cls: P, group: "passiva", lv: 10, kind: "passive", mp: 0, cd: 0, val: [0.3, 1], color: "#9fc8ff", desc: "Cada golpe bloqueado devolve {v} da vida máxima. Treina bloqueando." },
   { id: "purificar", name: "Braço de Luz", cls: P, group: "passiva", lv: 15, kind: "passive", mp: 0, cd: 0, val: [3, 15], color: "#fff0a0", desc: "+{v} de dano nas habilidades do Juramento e no golpe automático. Treina batendo." },
   { id: "placas-sagradas", name: "Placas Consagradas", cls: P, group: "passiva", lv: 30, kind: "passive", mp: 0, cd: 0, val: [3, 15], color: "#e8dcc0", desc: "+{v} na defesa das peças de armadura. Treina apanhando com placas no corpo." },
   laterP("vigilia", "Vigília", "passiva", 60, "Bloquear também devolve mana."),

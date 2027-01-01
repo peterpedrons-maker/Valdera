@@ -26,7 +26,7 @@ import { alvoDe, dizPasso, lugarDaMissao, objetivo, pedraDoPasso } from "../sim/
 import { NOTAS } from "../sim/data/notas";
 import { firma, SKILL, classSkills, TRAIN_NAME, skillCd, skillMp } from "../sim/data/skills";
 import { MAP_HALF, SHALLOW, WALL_Z, areaAt, deepWater, onBridge, onPier, waterAt } from "../sim/data/vale";
-import { esperaPocao, goleDe } from "../sim/data/grupo";
+import { MANA_CHEFE_S, POCAO_CHEFE_S, esperaPocao, goleDe } from "../sim/data/grupo";
 import { NOME_MAPA, NV_MAPA, entraEm, mapaDe, passagem, type Mapa } from "../sim/data/passagens";
 import { LIDER_A_CADA, RENDA } from "../sim/data/spots";
 import { ZONAS } from "../sim/data/lugares";
@@ -871,9 +871,9 @@ export class Game {
   // a janela da fila das masmorras de grupo. Do portal da cidade, chega-se perto antes
   // quanto falta pra beber de novo, e o total, pro relógio do ícone
   private recarga(id: string): { cd: number; max: number } {
-    const W = this.world, t = tpl(id), g = goleDe(t.heal), cheia = g ? esperaPocao(g, !!this.espelho?.masm || !!this.espelho?.arena || W.pvpT > 0 || !!this.duelo) : 0, falta = g ? Math.min(cheia, W.cds[g] ?? 0) : 0;
+    const W = this.world, t = tpl(id), g = goleDe(t.heal), cheia = g ? esperaPocao(g, !!this.espelho?.masm || !!this.espelho?.arena || W.pvpT > 0 || !!this.duelo) : 0, resta = (g && W.cds[g]) || 0, falta = this.espelho ? resta : Math.min(cheia, resta);
     if (t.tonico) return { cd: Math.max(W.potCd, W.tonCd), max: W.tonCd > 0 ? t.tonico.espera : 1 };
-    return falta > W.potCd ? { cd: falta, max: cheia } : { cd: W.potCd, max: 1 };
+    return falta > W.potCd ? { cd: falta, max: falta > cheia ? (falta > POCAO_CHEFE_S ? esperaPocao(g!, true) : g === "pocao-vida" ? POCAO_CHEFE_S : Math.max(MANA_CHEFE_S, falta)) : cheia } : { cd: W.potCd, max: 1 };
   }
   abreMasmorras() { const p = this.salas.perto, abre = () => window.dispatchEvent(new CustomEvent("aurem-masmorras")); p ? this.vaiPara(p.x, p.z, 0, 3, abre) : abre(); }
   // Pedra de Viagem: chega perto e o mapa abre, com todas acesas. Escolheu uma, já está lá (`teleporta`, em acoes.ts)
