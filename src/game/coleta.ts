@@ -305,5 +305,5 @@ export class Coleta {
   }
 }
 // quanto o cabo gira na mão: a picareta desce de ponta, a machadinha e a foice cortam de lado
-export const GIRO: Record<OficioId, number> = { mineracao: -Math.PI / 2, lenhador: 0, ervas: 0, couro: 0, pesca: 0 };
-export const ALTURA: Record<OficioId, number> = { mineracao: 1.4, lenhador: 3, ervas: 0.95, couro: 0.5, pesca: 0.5 };
+export const GIRO: Partial<Record<OficioId, number>> = { mineracao: -Math.PI / 2, lenhador: 0, ervas: 0, couro: 0, pesca: 0 };
+export const ALTURA: Partial<Record<OficioId, number>> = { mineracao: 1.4, lenhador: 3, ervas: 0.95, couro: 0.5, pesca: 0.5 };

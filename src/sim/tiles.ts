@@ -63,7 +63,7 @@ export const DIRS: [number, number][] = [[0, -1], [1, 0], [0, 1], [-1, 0], [1, -
 
 // uma ação do jogador (golpe automático ou habilidade) treina a arma uma vez só, mesmo acertando vários
 export type Act = { done: boolean; crit?: number; id?: string }; // crit: a mira da Caçadora gasta neste golpe; id: a habilidade de onde veio
-type HitOpts = { area?: boolean; largo?: number; isca?: boolean; tint?: string; dot?: [number, number]; root?: number; sure?: boolean; skill?: boolean; stun?: number; slow?: number; weak?: [number, number]; push?: number; dull?: [number, number]; heal?: number; auto?: boolean; act?: Act; crit?: number; eco?: boolean; elem?: Elemento; abre?: number; suga?: number; gasta?: boolean; final?: boolean; punhal?: boolean; odio?: number; exec?: string; n?: number; prisma?: boolean; sinal?: { id: SinalId; dur: number; v: number }; contagio?: boolean; dreno?: number; sono?: boolean; corta?: boolean };
+type HitOpts = { area?: boolean; largo?: number; vaza?: boolean; isca?: boolean; tint?: string; dot?: [number, number]; root?: number; sure?: boolean; skill?: boolean; stun?: number; slow?: number; weak?: [number, number]; push?: number; dull?: [number, number]; heal?: number; auto?: boolean; act?: Act; crit?: number; eco?: boolean; elem?: Elemento; abre?: number; suga?: number; gasta?: boolean; final?: boolean; punhal?: boolean; odio?: number; exec?: string; n?: number; prisma?: boolean; sinal?: { id: SinalId; dur: number; v: number }; contagio?: boolean; dreno?: number; sono?: boolean; corta?: boolean };
 
 // andarilho: o quadrado de destino é ocupado na hora; `pos` desliza até ele
 export type Presa = Walker & { dead?: boolean };
@@ -1342,7 +1342,7 @@ export class TileWorld {
       // isca do Ladino: chama um só, e ele espera no lugar
       const isca = id === "adaga" && !t.angry && this.combatT <= 0 && d > 2;
       if (isca) this.isca = { m: t, t: 5 }, this.stop();
-      const o: HitOpts = { skill: true, tint: s.color, dot: s.dot ? [skillDot(s, n), s.dur!] : nota?.sangra ? [pw * nota.sangra, 5] : undefined, stun: s.stun, slow: s.slow, weak: id === "quebra" ? [s.dur!, v] : undefined, push: s.push, heal: id === "graca" ? v : undefined, dull: id === "peso-culpa" ? [s.dur!, v] : nota?.dull ? [4, nota.dull] : undefined, act, abre: s.abre, final: s.final, punhal: id === "punhalada", isca, exec: s.exec ? id : undefined, largo: jeito ? +(jeito === "ofensiva") : largo(s), sinal: id in SINAL ? { id: id as SinalId, dur: s.dur!, v } : undefined, contagio: id === "contagio", dreno: id === "dreno-arcano" ? v : undefined };
+      const o: HitOpts = { skill: true, tint: s.color, dot: s.dot ? [skillDot(s, n), s.dur!] : nota?.sangra ? [pw * nota.sangra, 5] : undefined, stun: s.stun, slow: s.slow, weak: id === "quebra" ? [s.dur!, v] : undefined, push: s.push, heal: id === "graca" ? v : undefined, dull: id === "peso-culpa" ? [s.dur!, v] : nota?.dull ? [4, nota.dull] : undefined, act, abre: s.abre, final: s.final, punhal: id === "punhalada", isca, exec: s.exec ? id : undefined, largo: jeito ? +(jeito === "ofensiva") : largo(s), vaza: !!s.vaza, sinal: id in SINAL ? { id: id as SinalId, dur: s.dur!, v } : undefined, contagio: id === "contagio", dreno: id === "dreno-arcano" ? v : undefined };
       if (jeito === "oportunista") o.slow = LEVA2.ferro.lento;
       if (gasto && o.dot) o.dot[0] *= gasto.brecha!;
       for (let i = 0; i < (s.hits ?? 1); i++) this.pendingHit.push({ mob: t, t: (s.kind === "rush" ? me.dur : fly) + i * (id === "chacoalhada" ? 0.12 : 0.2), power: pw, ...o });
@@ -2745,7 +2745,7 @@ export class TileWorld {
       this.pendingHit.splice(this.pendingHit.indexOf(h), 1);
       this.hitMob(h.mob, h.power, h);
       // golpe largo: quem está colado no alvo (e já está na briga, ou é do bando dele) leva uma parte
-      if (h.largo) for (const m of this.alvos.filter((q) => q !== h.mob && !q.gente && q.sim.state !== "dead" && !q.sim.hide && cheb(q.x, q.z, h.mob.x, h.mob.z) <= 1 && cheb(q.x, q.z, this.me.x, this.me.z) <= 2 && (q.angry || q.group === h.mob.group)).slice(0, LARGO_MAX)) this.hitMob(m, h.power * h.largo, { area: true, skill: true, tint: h.tint });
+      if (h.largo) for (const m of this.alvos.filter((q) => q !== h.mob && !q.gente && q.sim.state !== "dead" && !q.sim.hide && cheb(q.x, q.z, h.mob.x, h.mob.z) <= 1 && (h.vaza || cheb(q.x, q.z, this.me.x, this.me.z) <= 2) && (q.angry || q.group === h.mob.group)).slice(0, LARGO_MAX)) this.hitMob(m, h.power * h.largo, { area: true, skill: true, tint: h.tint });
     }
     for (const b of [...this.esferas]) {
       if ((b.t -= dt) > 0) continue;

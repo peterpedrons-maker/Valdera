@@ -71,6 +71,7 @@ export interface CharacterData {
   of?: Record<string, [number, number]>; // ofícios: [nível, experiência] (sim/coleta.ts)
   ferr?: Record<string, number>; // ferramenta de cada ofício, de 1 a 6
   ferrV?: number; // 2: já está na conta de seis
+  cozV?: number; // 1: a Cozinha já saiu da Pesca
   rec?: Record<string, number>; // Saco de Recursos
   comida?: { id: string; t: number }; // prato que ainda faz efeito, e quantos segundos faltam
   petisco?: { id: string; t: number }; // e o petisco, que soma com ele
@@ -113,6 +114,7 @@ export function newCharacter(name: string, cls: ClassId, ap?: Aparencia): Charac
     train: {},
     bar: emptyBar(cls),
     uidSeq: 1,
+    cozV: 1,
   };
   const ch = new Character(d);
   for (const id of c.start.equip) {
@@ -264,8 +266,10 @@ export class Character {
   }
   private gain(s: Skill) {
     this.d.skills[s.id] = 1;
-    const i = this.d.bar.indexOf(null); // só nas duas primeiras: a terceira e a quarta são de quem quis abrir
-    if (i >= 0 && i < 2 * BAR && !this.d.bar.includes("s:" + s.id)) this.d.bar[i] = "s:" + s.id;
+    const i = this.d.bar.indexOf(null), vagas = this.d.bar.slice(0, 2 * BAR).filter((q) => q === null).length; // só nas duas primeiras: a terceira e a quarta são de quem quis abrir
+    // Retorno e Chamar Montaria são de todo dia: com os dois caminhos abertos, as habilidades não podem tomar o lugar deles na barra
+    const guarda = ["montar", "retorno"].filter((q) => q !== s.id && !this.d.skills[q]).length;
+    if (i >= 0 && i < 2 * BAR && (vagas > guarda || s.id === "montar" || s.id === "retorno") && !this.d.bar.includes("s:" + s.id)) this.d.bar[i] = "s:" + s.id;
     this.events.push({ type: "skill", id: s.id });
   }
   // gasta 1 ponto e sobe a habilidade. Devolve por que não deu. As dos dois caminhos chegam sozinhas, nos mesmos níveis (dono, 01/01/2027)

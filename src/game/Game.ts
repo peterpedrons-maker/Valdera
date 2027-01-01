@@ -670,7 +670,7 @@ export class Game {
     }
     if (this.pedra.perto) test(this.pedra.perto.x, this.pedra.perto.z, 3, 0.7, "pedra", this.pedra.perto.id, 0.1);
     if (this.salas.perto) test(this.salas.perto.x, this.salas.perto.z, 2.8, 1.1, "portal", "portal", 0.1);
-    if (!this.casas.dentro) for (const q of this.world.jaz.pontos) if (Math.abs(q.x - me.x) < 16 && Math.abs(q.z - me.z) < 14) test(q.x, q.z, ALTURA[q.of], q.of === "lenhador" ? 0.6 : 0.68, "ponto", q.id, 0.12);
+    if (!this.casas.dentro) for (const q of this.world.jaz.pontos) if (Math.abs(q.x - me.x) < 16 && Math.abs(q.z - me.z) < 14) test(q.x, q.z, ALTURA[q.of] ?? 1, q.of === "lenhador" ? 0.6 : 0.68, "ponto", q.id, 0.12);
     const dir = this.v.set((px / this.cssW) * 2 - 1, 1 - (py / this.cssH) * 2, 0.5).unproject(this.camera).sub(this.camera.position).normalize();
     const chao = (alt: number): [number, number] => {
       const k = (terrainH(this.pos.x, this.pos.z) + alt - this.camera.position.y) / dir.y;
@@ -2219,7 +2219,7 @@ export class Game {
       const d = Math.hypot(q.x - p.x, q.z - p.z), id = "ponto-" + q.id;
       if (d > 14 || (d > 3.2 && this.sobre !== q.id)) continue;
       vivos.add(id);
-      const [y, z] = headAt(q.z, ALTURA[q.of] + 0.1);
+      const [y, z] = headAt(q.z, (ALTURA[q.of] ?? 1) + 0.1);
       this.overlay.tag(id, new THREE.Vector3(q.x, y, z), OFICIOS[q.of].ponto[q.tier], w.jaz.impede(this.ch, q) ? "#d8a090" : "#d8f0b0", true, "nota-tag");
     }
     // corpo de fera já sem saque: ainda tem couro

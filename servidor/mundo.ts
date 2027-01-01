@@ -1,6 +1,6 @@
 import { REP_VOLTA, patenteDe, repDe } from "../src/sim/faccoes";
 import { semeia, tituloDe } from "../src/sim/conquistas";
-import { migraFerr } from "../src/sim/coleta";
+import { migraCozinha, migraFerr } from "../src/sim/coleta";
 import { completa } from "../src/sim/loot";
 import type { Aparencia } from "../src/sim/data/aparencia";
 import { Character, newCharacter, type CharacterData } from "../src/sim/character";
@@ -146,7 +146,7 @@ export class Mundo {
     this.b.junto(() => (this.b.salva(id, e.rev, e.ch.d), this.b.salvaSocial(this.C.guarda()))), (this.socialSalvo = this.C.versao);
   }
   // item de modelo que não existe mais sai da mochila, como no jogo
-  private arruma(d: CharacterData) { acertaCurva(d); trocaArmas(d, () => "i" + d.uidSeq++) /* antes do filtro: arma que mudou de nome não pode sumir */; const vale = (t: string) => { try { tpl(t); return true; } catch { return false; } }; d.inv = d.inv.filter((q) => vale(q.item.tpl)); for (const [k, it] of Object.entries(d.equip)) if (!vale(it.tpl)) delete d.equip[k as "head"]; if (d.vendidos) d.vendidos = d.vendidos.filter((q) => vale(q.it.tpl)); for (const it of [...d.inv.map((q) => q.item), ...Object.values(d.equip), ...(d.cofre?.inv ?? []).map((q) => q.item), ...(d.vendidos ?? []).map((q) => q.it)]) if (it && vale(it.tpl)) completa(it); migraFerr(d); return d; }
+  private arruma(d: CharacterData) { acertaCurva(d); trocaArmas(d, () => "i" + d.uidSeq++) /* antes do filtro: arma que mudou de nome não pode sumir */; const vale = (t: string) => { try { tpl(t); return true; } catch { return false; } }; d.inv = d.inv.filter((q) => vale(q.item.tpl)); for (const [k, it] of Object.entries(d.equip)) if (!vale(it.tpl)) delete d.equip[k as "head"]; if (d.vendidos) d.vendidos = d.vendidos.filter((q) => vale(q.it.tpl)); for (const it of [...d.inv.map((q) => q.item), ...Object.values(d.equip), ...(d.cofre?.inv ?? []).map((q) => q.item), ...(d.vendidos ?? []).map((q) => q.it)]) if (it && vale(it.tpl)) completa(it); migraFerr(d); migraCozinha(d); return d; }
 
   // ------------------------------------------------------------------ andar
   ando(id: string, m: { mapa: string; x: number; z: number; lado: number; anda: boolean; golpe: number; montaria: string | null; lugar: string; cidade: boolean; hp: number; mp: number }, agora = Date.now()) {

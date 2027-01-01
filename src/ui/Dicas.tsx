@@ -36,6 +36,8 @@ const DE_OFICIO: Record<OficioId, { titulo: string; txt: string; serv: Serv }> =
   ervas: { titulo: "Sua primeira erva", txt: "Vira poção, tônico e tinta de runa. Fica na aba Recursos da mochila, sem ocupar espaço.", serv: "ervas" },
   couro: { titulo: "Seu primeiro couro", txt: "Curtido, vira roupa. Também entra nos pergaminhos de refino. Fica na aba Recursos da mochila.", serv: "costura" },
   pesca: { titulo: "Seu primeiro peixe", txt: "Na taverna vira prato, que dá força por um tempo. Fica na aba Recursos da mochila.", serv: "cozinha" },
+  cozinha: { titulo: "Ingrediente de cozinha", txt: "Entra nos pratos do fogão. Fica na aba Recursos da mochila, sem ocupar espaço.", serv: "cozinha" },
+  plantio: { titulo: "Sua primeira colheita", txt: "Vai pro fogão: sopa, pão, torta. Trigo passa antes pelo moinho, e vira farinha. Fica na aba Recursos da mochila.", serv: "cozinha" },
 };
 export interface Cartao { id: string; icone: string; titulo: string; txt: string; serv?: Serv }
 // o que cada coisa ensina; null = nada

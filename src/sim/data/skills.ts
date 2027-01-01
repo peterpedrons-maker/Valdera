@@ -54,6 +54,7 @@ export interface Skill {
   pulsa?: { n: number; cada: number; power: number; segue?: boolean; slow?: number; cresce?: boolean }; // depois do primeiro golpe, a área continua ferindo: `n` vezes, de `cada` em `cada` segundos, com `power` × ataque. `cresce`: cada uma pega um quadrado a mais; `segue`: vai com a pessoa; sem ele, fica no chão
   gasta?: boolean; // Ladino: golpe em área que gasta as brechas de cada um, com 25% a mais de dano por brecha
   final?: boolean; // Ladino: golpe final, gasta todas as brechas do alvo; `power` e `dot` são por brecha
+  vaza?: number; // flecha que atravessa: quem está colado no alvo leva esta parte (golpe largo de quem atira)
   so?: boolean; // de um alvo só, por escolha: não pega quem está colado
   exec?: number; // só em alvo com menos que esta parte da vida
   fixed?: boolean; // não tem níveis
@@ -85,7 +86,7 @@ export const valTxt = (s: Skill, n: number, short = false) => {
 // um alvo só. Execução e golpe de precisão (`so`) não respingam nunca.
 export const LARGO: Partial<Record<ClassId, number>> = { guerreiro: 0.6, barbaro: 0.8, paladino: 0.5, ladino: 0.45 };
 export const LARGO_MAX = 3;
-export const largo = (s: Skill) => (!s.so && !s.exec && !s.soon && !!s.power && (s.kind === "melee" || s.kind === "rush") ? LARGO[s.cls!] ?? 0 : 0);
+export const largo = (s: Skill) => (s.vaza ? s.vaza : !s.so && !s.exec && !s.soon && !!s.power && (s.kind === "melee" || s.kind === "rush") ? LARGO[s.cls!] ?? 0 : 0);
 // Área do Mago: até `cheio` inimigos cada um leva o golpe inteiro; daí em diante a força se reparte, e quanto mais gente, menos em cada um. Chefe e jogador levam
 // sempre inteiro, e não contam. Sem isso, com vinte em cima, o Mago matava o triplo de qualquer outra classe (tools/bandos.ts mede)
 export const REPARTE: Partial<Record<ClassId, { cheio: number; p: number }>> = { mago: { cheio: 3, p: 0.58 } };
@@ -173,7 +174,7 @@ export const DE_AREA: Skill[] = [
   { id: "queda-luz", name: "Queda de Luz", cls: "paladino", group: "basica", lv: 4, kind: "ring", mp: 15, cd: 7, power: 0.9, range: 2, delay: 0.36, pulsa: { n: 6, cada: 0.5, power: 0.16 }, color: "#ffe28a", desc: "Bate a arma no chão, e a luz se abre em volta: {p} de dano numa área de 5 × 5. A luz fica no chão por 3 segundos e queima quem estiver nela: mais {x} duas vezes por segundo." },
   { id: "pisao", name: "Pisão", cls: "barbaro", group: "basica", lv: 4, kind: "ring", mp: 14, cd: 7, power: 0.9, range: 2, delay: 0.36, pulsa: { n: 6, cada: 0.5, power: 0.16, slow: 0.7 }, color: "#e8a05a", desc: "Um pé, com tudo, no chão: {p} de dano em volta, numa área de 5 × 5, e cada inimigo atingido enche o dobro de Fúria. O chão racha e treme por 3 segundos: mais {x} duas vezes por segundo, e quem está em cima anda devagar." },
   { id: "danca-laminas", name: "Dança das Lâminas", cls: "ladino", group: "basica", lv: 4, kind: "ring", mp: 14, cd: 6, power: 1.15, range: 2, delay: 0.3, gasta: true, pulsa: { n: 4, cada: 0.3, power: 0.2, segue: true }, color: "#b8c8ff", desc: "As duas lâminas soltas: {p} de dano em volta, numa área de 5 × 5. Gasta as brechas de cada inimigo e bate 25% mais forte por brecha gasta, mais que o dobro com 5. Depois abre uma nova em cada um. E a dança continua com você: mais 4 cortes rápidos de {x}." },
-  { id: "tiro-leque", name: "Tiro em Leque", cls: "cacador", group: "basica", lv: 4, kind: "cone", mp: 14, cd: 6, power: 1.55, range: 3, color: "#d8e88a", desc: "Cinco flechas numa corda só: {p} de dano em todos num leque à frente, a até 3 quadrados." },
+  { id: "tiro-leque", name: "Tiro em Leque", cls: "cacador", group: "basica", lv: 4, kind: "cone", mp: 14, cd: 6, power: 1.9, range: 3, color: "#d8e88a", desc: "Cinco flechas numa corda só: {p} de dano em todos num leque à frente, a até 3 quadrados." },
   { id: "badalada", name: "Badalada", cls: "clerigo", group: "basica", lv: 4, kind: "ring", mp: 16, cd: 7, power: 0.75, range: 2, delay: 0.36, pulsa: { n: 2, cada: 0.8, power: 0.45, segue: true }, color: "#fff0b0", desc: "Um sino que ninguém vê toca três vezes, e anda com você: {p} de dano em volta, numa área de 5 × 5, e mais {x} em cada um dos outros dois toques." },
   { id: "todos-juntos", name: "Todo Mundo Junto", cls: "bardo", group: "basica", lv: 4, kind: "ring", mp: 15, cd: 7, power: 0.8, range: 2, delay: 0.36, pulsa: { n: 4, cada: 0.45, power: 0.36, segue: true }, color: "#ffa8c8", desc: "A parte que todo mundo conhece, bem alto: {p} de dano em volta, numa área de 5 × 5. A batida segue no ritmo, com você: mais 4 vezes de {x}." },
   { id: "abrir-guarda", name: "Abrir a Guarda", cls: "guerreiro", group: "basica", lv: 12, kind: "shout", mp: 14, cd: 15, range: 3, dur: 8, val: [8, 16], valName: "Dano a mais neles", color: "#9ac0f0", desc: "Bate no ferro e tira todo mundo da posição: por 8 segundos, quem estiver a até 3 quadrados recebe {v} a mais de dano, de qualquer um. Todos se viram contra você por 4 segundos, e você recebe 25% menos dano enquanto dura (9% se for de jogador)." },

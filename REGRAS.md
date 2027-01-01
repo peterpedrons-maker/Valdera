@@ -195,7 +195,7 @@ Golpes pra sair do treino `n`: `40 × 1,077^(n − 1)`. Contando 1.500 golpes po
 
 ### Golpe largo
 
-Habilidade de encostar pega também quem está **colado no alvo** (até 3, já na briga ou do mesmo bando), com uma parte da força (`LARGO` em `skills.ts`): **Bárbaro 80%, Guerreiro 60%, Paladino 50%, Ladino 45%**. Execução e golpe de precisão (Sangria, Punhalada, Colheita Amarga) são de um alvo só. Contra um inimigo sozinho nada muda. O Ladino segue sendo o de alvo único, mas a área dele (Frasco Verde, Leque de Facas) chega no 15.
+Habilidade de encostar pega também quem está **colado no alvo** (até 3, já na briga ou do mesmo bando), com uma parte da força (`LARGO` em `skills.ts`): **Bárbaro 80%, Guerreiro 60%, Paladino 50%, Ladino 45%**. Execução e golpe de precisão (Sangria, Punhalada, Colheita Amarga) são de um alvo só. Contra um inimigo sozinho nada muda. A Caçadora tem isso em duas flechas só (`vaza`): **Tiro Certeiro (metade)** e **Tiro Triplo (40%)**, a qualquer distância, em quem já está na briga (pedido do dono, 01/01/2027). O Ladino segue sendo o de alvo único, mas a área dele (Frasco Verde, Leque de Facas) chega no 15.
 
 ### O reforço de grupo do nível 8
 
@@ -323,8 +323,8 @@ com ponto. O dano é o do nível 1 da habilidade. Regra de balanço: um caminho 
 
 | Nv | Habilidade | De quem | O que faz | Recarga |
 |---|---|---|---|---|
-| 18 | **Flecha Ricochete** | da classe | Acerta um inimigo a até 6 quadrados e salta pra mais três que já estejam na luta: **135%** de dano em cada um. | 10 s |
-| 25 | **Barragem** | Caminho do Tiro | Por 3 segundos, atira sem parar num leque à frente, na direção do alvo: **48%** de dano a cada instante em todos a até 5 quadrados. Dá pra andar. Outro ataque interrompe. | 18 s |
+| 18 | **Flecha Ricochete** | da classe | Acerta um inimigo a até 6 quadrados e salta pra mais três que já estejam na luta: **160%** de dano em cada um. | 10 s |
+| 25 | **Barragem** | Caminho do Tiro | Por 3 segundos, atira sem parar num leque à frente, na direção do alvo: **60%** de dano a cada instante em todos a até 5 quadrados. Dá pra andar. Outro ataque interrompe. | 18 s |
 | 25 | **Falcão** | Caminho da Sombra | Chama um falcão por 12 segundos: ele mergulha no seu alvo a cada 1,6 segundo, com **55%** de dano. | 30 s |
 
 | Nv | Passiva | Caminho | Efeito nos três graus |
@@ -750,10 +750,10 @@ mesmo tempo não dá. Aguenta pouco, então o jogo dela é não deixar ninguém 
 
 | Nv | Habilidade | Efeito | Mana | Recarga |
 |---|---|---|---|---|
-| 1 | **Tiro Certeiro** | Uma flecha puxada até o fim: **210% → 382%** de dano num alvo a até 6 quadrados. | 10 | 4 s |
-| 1 | **Chuva de Flechas** | Flechas caem numa área de 5 × 5 no alvo: **50% → 137%** de dano por segundo, por 5 segundos. | 20 | 9 s |
+| 1 | **Tiro Certeiro** | Uma flecha puxada até o fim: **210% → 382%** de dano num alvo a até 6 quadrados. Atravessa: quem está colado nele leva metade. | 10 | 4 s |
+| 1 | **Chuva de Flechas** | Flechas caem numa área de 5 × 5 no alvo: **65% → 137%** de dano por segundo, por 5 segundos. | 20 | 9 s |
 | 10 | **Tiro na Perna** | Causa **120% → 218%** de dano, e o alvo fica 40% mais lento por 5 segundos. | 9 | 9 s |
-| 20 | **Flecha Perfurante** | Atravessa todos em linha reta, até 6 quadrados: **170% → 309%** de dano em cada um. | 18 | 8 s |
+| 20 | **Flecha Perfurante** | Atravessa todos em linha reta, até 6 quadrados: **210% → 382%** de dano em cada um. | 18 | 8 s |
 | 50 | **Tiro de Abate** | Uma flecha só, no lugar certo, a até 7 quadrados: **440% → 800%** de dano. Só pega em alvo com menos de 25% da vida, e, se ele cair, metade da recarga volta. | 22 | 14 s |
 | 60 | **Leque de Flechas** 🕓 | Acerta tudo num leque de 5 quadrados à frente. |  |  |
 
@@ -781,9 +781,9 @@ O maior dano de longe: rajadas, explosões e mais alcance.
 
 | Nv | Habilidade | Efeito | Mana | Recarga |
 |---|---|---|---|---|
-| 5 | **Tiro Triplo** | Três flechas seguidas no alvo, cada uma com **80% → 145%** de dano. | 14 | 6 s |
+| 5 | **Tiro Triplo** | Três flechas seguidas no alvo, cada uma com **80% → 145%** de dano. Quem está colado nele leva 40%. | 14 | 6 s |
 | 15 | **Olho de Águia** | Você causa **8% → 16%** a mais de dano e o golpe automático alcança 1 quadrado a mais, por 3 minutos. | 30 | 10 s |
-| 20 | **Flecha Explosiva** | Explode no alvo: **160% → 291%** de dano numa área de 3 × 3. | 18 | 8 s |
+| 20 | **Flecha Explosiva** | Explode no alvo: **200% → 364%** de dano numa área de 3 × 3. | 18 | 8 s |
 | 30 | **Prender o Fôlego** | O próximo tiro (ou a próxima habilidade inteira) não erra, sai crítico e com **+20% → +40%** de dano crítico. Dura 8 s. | 14 | 16 s |
 | 50 | **Rajada** | Atira sem parar por 4 segundos, mesmo andando: uma flecha a cada instante no seu alvo, cada uma com **70% → 127%** de dano. | 32 | 26 s |
 | 50 | **Passo do Vento** | Por 8 segundos, você anda 30% mais rápido e tem **20% → 40%** de chance de desviar de qualquer golpe. | 18 | 35 s |
@@ -1323,7 +1323,7 @@ pra caçar vários de uma vez, e contra um alvo só os golpes principais batem m
 | Paladino | **Queda de Luz**: 130% em 5 × 5 | **Peso da Lei**: causam 10% → 20% menos, 8 s |
 | Bárbaro | **Pisão**: 125% em 5 × 5 | Grito Feroz (nível 10) |
 | Ladino | **Dança das Lâminas**: 145% em 5 × 5, +25% por brecha que o alvo já tinha (gasta todas; 2,25 vezes com 5), e abre 1 nova em cada | **Pó de Vidro**: 3 brechas e lentidão de 2 → 4 s |
-| Caçador | **Tiro em Leque**: 155% em leque de 3 | **Rede de Cipó**: presos por 1,5 → 3 s |
+| Caçador | **Tiro em Leque**: 190% em leque de 3 | **Rede de Cipó**: presos por 1,5 → 3 s |
 | Mago | Nova Gélida (nível 1) | **Peso do Ar**: por 3,5 → 7 s, quem estiver ou chegar a até 3 quadrados do Mago anda e bate 40% mais devagar |
 | Clérigo | **Badalada**: 135% em 5 × 5 | **Quietude**: sem golpe especial por 3 → 6 s |
 | Bardo | **Todo Mundo Junto**: 140% em 5 × 5 | **Olho Pesado**: dormem por 1,5 → 2,8 s |
@@ -1443,7 +1443,7 @@ Vale pra todo inimigo, chefe também (`xpPorNivel`, em `progression.ts`). Em gru
 #### Área que continua, e a conjuração do Mago
 
 - **Dano contínuo** (`pulsa`, em `skills.ts`): até o nível 5 toda classe tem uma área que fere várias vezes. Guerreiro, Giro de Aço (o ciclone: 3 segundos girando, dá pra andar, outro ataque interrompe). Paladino, Queda de Luz (a luz queima no chão) e Consagração. Bárbaro, Pisão (o chão treme e atrasa). Ladino, Dança das Lâminas (golpe que gasta as brechas e mais 4 cortes). Caçador, Chuva de Flechas (atrasa quem está dentro). Clérigo, Badalada (três toques). Bardo, Todo Mundo Junto (a batida segue no ritmo). O Redemoinho do Guerreiro, no 50, é o ciclone de 5 × 5.
-- **Força por nível da habilidade** (`cresce`, em `skills.ts`): quanto a habilidade ganha do nível 1 ao 19 dela; sem o campo, 82%. A Chuva de Flechas usa 173%: começa mais fraca (no nível 1 matava uma ratazana sozinha) e chega ao fim com a mesma força de antes.
+- **Força por nível da habilidade** (`cresce`, em `skills.ts`): quanto a habilidade ganha do nível 1 ao 19 dela; sem o campo, 82%. A Chuva de Flechas usa 110%: começa um pouco mais fraca e chega ao fim com a mesma força (em 31/12/2026 ela caiu um terço no começo; o dono achou demais, e em 01/01/2027 voltou quase toda, junto com mais força no Leque, na Perfurante, na Explosiva, no Ricochete e na Barragem: contra bando a Caçadora era a mais lenta das oito).
 - **Mão esquerda na janela do personagem:** com arma de duas mãos, a casa mostra a própria arma, apagada e sem inverter. Com arma de uma mão, ela fica livre pra peça da esquerda da classe.
 - **Runa diz quanto dá** (`RunaDa`, em `Windows.tsx`): o bônus em verde na loja e na ficha, a tabela por nível da runa e da peça, e em que peças entra. Os números saem de `engraveValue`, nunca escritos à mão.
 - **Toda área no chão que fere** bate duas vezes por segundo, cada uma com metade.

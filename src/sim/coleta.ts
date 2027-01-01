@@ -4,7 +4,7 @@ import { soma } from "./conquistas";
 import { CHANCE_LENDA, COMUNS_P, LENDAS_P, ehPeixe, medida } from "./data/peixes";
 import type { Character } from "./character";
 import { ITEM_TPL } from "./data/items";
-import { BAU, CHANCE_BAU, FERRAMENTA, NIVEL_T, NOME_F, OFICIOS, OFICIO_MAX, GRAUS, RECURSO, REGIOES, SACO_MAX, XP_T, chanceAchado, recursosDe, tempoColeta, esforco, xpOficio, type OficioId, type Receita, type Regiao } from "./data/oficios";
+import { coletavel, BAU, CHANCE_BAU, FERRAMENTA, NIVEL_T, NOME_F, OFICIOS, OFICIO_MAX, GRAUS, RECURSO, REGIOES, SACO_MAX, XP_T, chanceAchado, recursosDe, tempoColeta, esforco, xpOficio, type OficioId, type Receita, type Regiao } from "./data/oficios";
 import { LINHA } from "./data/fabrico";
 import { CAPRICHO, chanceObra, fabrica } from "./loot";
 import type { Rng } from "./rng";
@@ -72,6 +72,13 @@ export const folgaDe = (ch: Character, r: Receita) => Math.max(0, oficioLv(ch, r
 export const oddsDe = (ch: Character, r: Receita) => chanceObra(folgaDe(ch, r));
 export const ehEquip = (r: Receita) => !!ITEM_TPL[r.sai[0]]?.slot && !!LINHA[r.sai[0].split("-")[1]];
 // as ferramentas eram três (ferro, prata, aço negro) e viraram seis: cada uma passa pro grau que já sabia cortar
+// a Cozinha virou ofício próprio em 2027: quem já cozinhava com o nível de Pesca ou de Ervas começa com o maior dos dois, uma vez só
+export function migraCozinha(d: Character["d"]) {
+  if (d.cozV) return;
+  d.cozV = 1;
+  const a = d.of?.pesca, b = d.of?.ervas, m = !a || (b && (b[0] - a[0] || b[1] - a[1]) > 0) ? b : a;
+  if (m && !d.of!.cozinha) d.of!.cozinha = [...m];
+}
 export function migraFerr(d: Character["d"]) {
   if (d.ferrV === 2) return;
   d.ferrV = 2;
@@ -130,7 +137,7 @@ export function faz(ch: Character, r: Receita, vezes: number, rng: Rng, capricho
 }
 // próxima ferramenta de um ofício e o que falta pra ela
 export function proxFerr(ch: Character, of: OficioId) {
-  const n = ferrLv(ch, of), p = FERRAMENTA[of][n];
+  const n = ferrLv(ch, of), p = coletavel(of) ? FERRAMENTA[of][n] : null;
   if (!p) return null;
   const falta = oficioLv(ch, of) < p.nivel ? `Precisa de ${OFICIOS[of].nome} ${p.nivel}.` : p.custa.some(([id, q]) => quanto(ch, id) < q) ? "Falta material." : ch.d.gold < p.ouro ? "Ouro insuficiente." : null;
   return { n: n + 1, nome: NOME_F(of, n + 1), ...p, falta };

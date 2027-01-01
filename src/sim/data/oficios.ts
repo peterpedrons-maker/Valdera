@@ -18,7 +18,8 @@ import { LINHAS } from "./fabrico";
 // OFÍCIOS (desenho completo em OFICIOS.md): o que se coleta, com que ferramenta, onde nasce e o que se faz com aquilo.
 // SEIS GRAUS de material, um a cada dez níveis de ofício, seguindo os mapas: cobre, ferro, prata, ferro-frio, aço negro e ferro-estrela. Cada um
 // pede a sua ferramenta. Material de grau mais alto serve no lugar do mais baixo (`escada`, em coleta.ts); o contrário, nunca.
-export type OficioId = "mineracao" | "lenhador" | "ervas" | "couro" | "pesca";
+export type ColetaId = "mineracao" | "lenhador" | "ervas" | "couro" | "pesca"; // os que se coletam no mundo, com ferramenta
+export type OficioId = ColetaId | "cozinha" | "plantio"; // Cozinha (no fogão) e Plantio (no terreno próprio) não têm ferramenta nem ponto no mundo
 export interface Oficio {
   id: OficioId;
   nome: string;
@@ -34,7 +35,10 @@ export const OFICIOS: Record<OficioId, Oficio> = {
   couro: { id: "couro", nome: "Couro", ferramenta: "Faca", verbo: "Tirando o couro", ponto: T6("Couro fino", "Couro cru", "Couro grosso", "Couro rijo", "Couro de fera", "Couro ancião"), onde: "No corpo das feras, depois de pegar o saque." },
   pesca: { id: "pesca", nome: "Pesca", ferramenta: "Vara", verbo: "Pescando", ponto: T6("Cardume de piaba", "Cardume de lambari", "Cardume de dourado", "Rebojo de surubim", "Rebojo de pirarucu", "Rebojo de jaú"), onde: "Na beira do rio e do lago, onde a água borbulha." },
   ervas: { id: "ervas", nome: "Ervas", ferramenta: "Foice", verbo: "Colhendo", ponto: T6("Erva-mansa", "Erva-do-trigal", "Folha-do-breu", "Folha-funda", "Folha-de-geada", "Folha-estrela"), onde: "Em campo aberto, brejo e debaixo da mata." },
+  cozinha: { id: "cozinha", nome: "Cozinha", ferramenta: "", verbo: "Cozinhando", ponto: T6("Comida simples", "Comida de casa", "Comida de festa", "Comida de festa", "Comida de rei", "Comida de rei"), onde: "No fogão da Zilda, em Tresvias, ou no da sua casa." },
+  plantio: { id: "plantio", nome: "Plantio", ferramenta: "", verbo: "Plantando", ponto: T6("Trigo", "Milho", "Batata", "Cenoura", "Repolho", "Abóbora"), onde: "No seu terreno, no Campo Novo, ao lado de Tresvias." },
 };
+export const COLETAS: ColetaId[] = ["mineracao", "lenhador", "couro", "pesca", "ervas"];
 export const GRAUS: Grau[] = ["cru", "baixo", "medio", "frio", "alto", "topo"];
 export const NIVEL_T: Record<Grau, number> = { cru: 1, baixo: 10, medio: 20, frio: 30, alto: 40, topo: 50 }; // nível do ofício que cada grau pede
 export const OFICIO_MAX = 100;
@@ -102,11 +106,12 @@ export const recursosDe = (of: OficioId, tier: Grau) => Object.values(RECURSO).f
 // ------------------------------------------------------------------ ferramentas: 1 a 6, uma por grau. Não quebram; melhoram com o Nilo
 export interface PassoF { ouro: number; nivel: number; custa: [string, number][] }
 // a melhor pede o material do grau de baixo: quem quer prata forja a picareta com ferro
-const FERR_DE: Record<OficioId, [string, string, string]> = { mineracao: ["lingote", "haste", "cristal-raro"], lenhador: ["lingote", "haste", "cerne"], couro: ["lingote", "curtido", "tendao-raro"], pesca: ["haste", "tendao", "perola"], ervas: ["lingote", "haste", "flor-rara"] };
-export const FERRAMENTA = Object.fromEntries((Object.keys(FERR_DE) as OficioId[]).map((of) => [of, GRAUS.map((g, i): PassoF => {
+const FERR_DE: Record<ColetaId, [string, string, string]> = { mineracao: ["lingote", "haste", "cristal-raro"], lenhador: ["lingote", "haste", "cerne"], couro: ["lingote", "curtido", "tendao-raro"], pesca: ["haste", "tendao", "perola"], ervas: ["lingote", "haste", "flor-rara"] };
+export const FERRAMENTA = Object.fromEntries(COLETAS.map((of) => [of, GRAUS.map((g, i): PassoF => {
   const [a, b, raro] = FERR_DE[of], de = GRAUS[i - 1];
   return i ? { ouro: [0, 700, 2800, 6500, 13000, 26000][i], nivel: NIVEL_T[g], custa: [[`${a}-${de}`, 4 + i * 4], [`${b}-${de}`, 2 + i * 2], [`${raro}-${de}`, i]] } : { ouro: of === "couro" || of === "ervas" ? 80 : 120, nivel: 1, custa: [] };
-})])) as Record<OficioId, PassoF[]>;
+})])) as Record<ColetaId, PassoF[]>;
+export const coletavel = (of: string): of is ColetaId => (COLETAS as string[]).includes(of);
 export const NOME_F = (of: OficioId, n: number) => `${OFICIOS[of].ferramenta} ${["", "simples", "de ferro", "de prata", "de ferro-frio", "de aço negro", "de ferro-estrela"][n]}`.trim();
 
 // ------------------------------------------------------------------ números

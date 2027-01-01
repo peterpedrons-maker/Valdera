@@ -1,6 +1,6 @@
 import { DESPERTAR } from "./fabrico";
 import { ITEM_TPL } from "./items";
-import { FERRAMENTA, GRAUS, NIVEL_T, OFICIOS, RECEITAS, RECURSO, REGIOES, type OficioId, type Oficina, type Receita } from "./oficios";
+import { COLETAS, FERRAMENTA, GRAUS, NIVEL_T, OFICIOS, RECEITAS, RECURSO, REGIOES, type OficioId, type Oficina, type Receita } from "./oficios";
 import { NOME_MAPA } from "./passagens";
 import { PEOPLE, type Person } from "./people";
 
@@ -64,7 +64,7 @@ export function usosDe(id: string): Uso[] {
   }
   if (k === "reliquia") l.push({ serv: "passa", faz: "Passar o reforço de peça muito reforçada" });
   if (DESPERTAR.some((p) => p.custa.some(([q]) => q === id))) l.push({ serv: "lendaria", faz: "Despertar item lendário" });
-  const fs = (Object.keys(OFICIOS) as OficioId[]).flatMap((of) => { const p = FERRAMENTA[of].find((q) => q.custa.some(([c]) => c === id)); return p ? [{ of, p }] : []; });
+  const fs = COLETAS.flatMap((of) => { const p = FERRAMENTA[of].find((q) => q.custa.some(([c]) => c === id)); return p ? [{ of, p }] : []; });
   if (fs.length) l.push({ serv: "forja", faz: `Melhorar ${junta(fs.map((f) => OFICIOS[f.of].ferramenta), 5)}`, ...(fs.length === 1 ? { of: fs[0].of, nivel: fs[0].p.nivel } : {}) });
   // as outras espécies comuns da faixa valem como o peixe comum (escada, em coleta.ts)
   if (!l.length && /^peixe[bc]-/.test(id)) l.push(...usosDe(id.replace(/^peixe[bc]/, "peixe")));

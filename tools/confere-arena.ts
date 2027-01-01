@@ -327,6 +327,15 @@ ok("golpe largo: pega quem está colado no alvo e na briga, nunca quem está lon
     const d = l.map((m) => m.sim.stats.hpMax - m.sim.hp); assert.ok(d[0] > 0 || d[1] > 0, cls); assert.ok(d[1] > 0, cls + " não pegou o colado"); assert.equal(d[2], 0, cls + " pegou quem estava longe");
   }
 });
+ok("flecha que atravessa: só Tiro Certeiro e Tiro Triplo, de longe também, e só em quem está colado no alvo", () => {
+  assert.deepEqual(classSkills("cacador").filter((s) => largo(s)).map((s) => s.id).sort(), ["certeiro", "trio"]);
+  for (const id of ["certeiro", "trio"]) {
+    const ch = new Character(fighter("cacador", 20, false)), W = new TileWorld(ch, { blocked: (x: number, z: number) => Math.abs(x) > 20 || Math.abs(z) > 20, passa: () => true } as never, new Rng(4), [{ monster: "urso", x: 12, z: 12, radius: 3, groups: 1, groupSize: [4, 4], respawn: 9999, levels: [20, 20] }] as never, [0, 0], V(), V, () => false, new Arena(true)), l = W.mobs;
+    const pos: [number, number][] = [[5, 0], [5, 1], [8, 5]]; W.A.occ.clear(); l.slice(3).forEach((m) => ((m.x = m.fx = m.pos.x = -15), (m.z = m.fz = m.pos.z = -15))); pos.forEach(([x, z], k) => { const m = l[k]; (m.x = m.fx = m.pos.x = x), (m.z = m.fz = m.pos.z = z), (m.sim.hp = m.sim.stats.hpMax = 1e7), W.A.occ.add(key(x, z)), (m.stun = 99); });
+    W.target = l[0]; (W as unknown as { minhaVez(d: number): void }).minhaVez(0.01); ch.d.mp = 999; W.auto = false as never; W.cast(id); for (let t = 0; t < 2; t += DT) W.meusGolpes(DT);
+    const d = l.map((m) => m.sim.stats.hpMax - m.sim.hp); assert.ok(d[0] > 0 && d[1] > 0, `${id}: ${d}`); assert.ok(d[1] < d[0] * 0.95, `${id}: o colado levou ${d[1]} de ${d[0]}`); assert.equal(d[2], 0);
+  }
+});
 ok("saque: abre junto o que é seu e está perto; o dos outros e o de longe ficam", () => {
   const ch = new Character(fighter("guerreiro", 20, false)), W = new TileWorld(ch, { blocked: (x: number, z: number) => Math.abs(x) > 20 || Math.abs(z) > 20, passa: () => true } as never, new Rng(4), [], [0, 0], V(), V, () => false, new Arena(true)); W.eu = "eu"; ch.d.inv = []; ch.d.gold = 0;
   const saco = (id: number, x: number, z: number, de?: string[]) => W.corpses.push({ id, mob: null as never, name: "s", x, z, t: 99, gold: 10, items: [{ uid: "u" + id, tpl: "pocao-vida-p", qty: 2 }], de } as never);

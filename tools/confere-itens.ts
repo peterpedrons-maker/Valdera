@@ -16,8 +16,8 @@ import { DA_CLASSE, atrasadas, chanceMaestria, completa, fabrica, makeEquip, mod
 import { trocaArmas } from "../src/sim/troca-armas";
 import { Rng } from "../src/sim/rng";
 import atlas from "../src/atlas.json";
-import { achadoDe, ehEquip, faz as fazObra, gasta, migraFerr, poeSaco, quanto, rende, tem } from "../src/sim/coleta";
-import { FERRAMENTA, GRAUS, NIVEL_T, OFICIOS, OFICIO_MAX, RECEITAS, RECURSO, REGIOES, XP_T, chanceAchado, tempoColeta, xpOficio, type OficioId } from "../src/sim/data/oficios";
+import { achadoDe, ehEquip, faz as fazObra, gasta, migraCozinha, migraFerr, poeSaco, quanto, rende, tem } from "../src/sim/coleta";
+import { COLETAS, FERRAMENTA, GRAUS, NIVEL_T, OFICIOS, OFICIO_MAX, RECEITAS, RECURSO, REGIOES, XP_T, chanceAchado, tempoColeta, xpOficio, type OficioId } from "../src/sim/data/oficios";
 import { GRADES, GRADE_BONUS, corItem, itemStats, nomeItem } from "../src/sim/stats";
 import type { Grade, ItemInstance } from "../src/sim/types";
 
@@ -82,7 +82,7 @@ ok("material mais alto serve no lugar do mais baixo, e nunca o contrário", () =
   const c = novoCh(); poeSaco(c, "minerio-baixo", 3), poeSaco(c, "minerio-topo", 5), gasta(c, "minerio-baixo", 5); assert.deepEqual([tem(c, "minerio-baixo"), tem(c, "minerio-topo")], [0, 3], "gasta o barato primeiro");
 });
 ok("todo grau de todo ofício: tem lugar pra coletar, tem desenho, e a ferramenta pede o grau de baixo", () => {
-  for (const of of Object.keys(OFICIOS) as OficioId[]) {
+  for (const of of COLETAS) {
     assert.equal(FERRAMENTA[of].length, 6, of);
     GRAUS.forEach((g, i) => {
       assert.ok(of === "couro" || REGIOES.some((r) => r.of === of && r.tier === g), `${of}: nenhum lugar dá ${g}`); assert.ok(atlas.itens.map[`ferr-${of}-${i + 1}` as keyof typeof atlas.itens.map] !== undefined, `ferr-${of}-${i + 1} sem desenho`);
@@ -94,6 +94,12 @@ ok("todo grau de todo ofício: tem lugar pra coletar, tem desenho, e a ferrament
 ok("cada mapa dá o material da faixa dele (peixe, não: água funda só há em dois mapas)", () => { const g = new Map<string, Set<number>>(); for (const r of REGIOES) if (r.of !== "pesca" && r.mapa !== undefined) (g.get(r.mapa) ?? g.set(r.mapa, new Set()).get(r.mapa)!).add(GRAUS.indexOf(r.tier)); for (const [m, s] of g) assert.ok(Math.max(...s) - Math.min(...s) <= 1, `${m} mistura ${[...s]}`); });
 ok("o refino em cadeia não come o próprio produto, e do ferro em diante leva o de baixo", () => {
   const r = RECEITAS.find((q) => q.sai[0] === "lingote-baixo")!; assert.ok(r.entra.some(([id]) => id === "lingote-cru")); const c = novoCh(); poeSaco(c, "minerio-baixo", 30), poeSaco(c, "carvao-baixo", 9), poeSaco(c, "lingote-baixo", 9); assert.equal(rende(c, r), 0); poeSaco(c, "lingote-cru", 2); assert.equal(rende(c, r), 2);
+});
+ok("a Cozinha saiu da Pesca: quem já cozinhava começa com o maior nível entre Pesca e Ervas, uma vez só, e ninguém perde nada", () => {
+  const de = (of: object) => { const d = novoCh().d; delete d.cozV; d.of = of as never; migraCozinha(d); return d; };
+  const a = de({ pesca: [33, 50], ervas: [12, 9] }); assert.deepEqual(a.of!.cozinha, [33, 50]); assert.deepEqual(a.of!.pesca, [33, 50]); a.of!.pesca = [60, 0], migraCozinha(a); assert.deepEqual(a.of!.cozinha, [33, 50], "copiou de novo");
+  assert.deepEqual(de({ pesca: [5, 0], ervas: [41, 7] }).of!.cozinha, [41, 7]); assert.equal(de({}).of!.cozinha, undefined);
+  assert.ok(RECEITAS.every((r) => (r.em === "cozinha") === (r.of === "cozinha")), "prato de outro ofício");
 });
 ok("as ferramentas antigas passam pro grau que já cortavam, uma vez só", () => { const d = novoCh().d; delete d.ferrV; d.ferr = { mineracao: 1, lenhador: 2, pesca: 3 }; migraFerr(d), migraFerr(d); assert.deepEqual(d.ferr, { mineracao: 2, lenhador: 3, pesca: 5 }); });
 { // ritmo: só coletando, com 4 s de caminhada por corte, sempre no melhor grau que o ofício libera
@@ -193,7 +199,7 @@ ok("cozinha: todo prato, petisco e tônico tem receita, desenho e conta certa, e
   for (let f = 0; f <= 100; f += 3) { const c = chanceMao(f); assert.ok(Math.abs(c.simples + c.caprichado + c.mestre - 100) <= 1 && c.simples >= 30, JSON.stringify(c)); }
 });
 ok("cozinhar: sai em lote, a mão melhora com o ofício, e o que se come faz efeito e acaba", () => {
-  const ch = new Character(newCharacter("Prova", "mago")), rc = RECEITAS.find((q) => q.id === "caldo-m")!; ch.d.inv = []; ch.d.of = { pesca: [60, 0] } as never; ch.d.gold = 1e6; for (const [k] of rc.entra) poeSaco(ch, k, 900); const r = fazObra(ch, rc, 40, new Rng(3)); assert.ok(r.ok); const n = [0, 1, 2].map((m) => ch.count(comMao("caldo-m", m))); assert.equal(n[0] + n[1] + n[2], 200); assert.ok(n[1] > 40 && n[2] > 10, n.join()); assert.equal(ch.d.cont!["prato-200"], 200);
+  const ch = new Character(newCharacter("Prova", "mago")), rc = RECEITAS.find((q) => q.id === "caldo-m")!; ch.d.inv = []; ch.d.of = { cozinha: [60, 0] } as never; ch.d.gold = 1e6; for (const [k] of rc.entra) poeSaco(ch, k, 900); const r = fazObra(ch, rc, 40, new Rng(3)); assert.ok(r.ok); const n = [0, 1, 2].map((m) => ch.count(comMao("caldo-m", m))); assert.equal(n[0] + n[1] + n[2], 200); assert.ok(n[1] > 40 && n[2] > 10, n.join()); assert.equal(ch.d.cont!["prato-200"], 200);
   const v0 = ch.stats.hpMax, m0 = ch.stats.moveSpd; assert.ok(ch.come("caldo-m+2")); assert.ok(Math.abs(ch.stats.hpMax / v0 - 1.13) < 0.004, `${ch.stats.hpMax / v0}`); ch.pickUp({ uid: "p", tpl: "bolinho-g", qty: 1 }); assert.ok(ch.come("bolinho-g")); assert.equal(Math.round(ch.stats.moveSpd - m0), 8); assert.ok(ch.stats.hpMax > v0, "o petisco tirou o prato"); assert.deepEqual(ch.digere(601), ["bolinho-g"]); assert.deepEqual(ch.digere(1200), ["caldo-m+2"]); assert.equal(ch.stats.hpMax, v0);
 });
 ok("cada arma virou um item só, e ninguém perdeu nada na passagem", () => {

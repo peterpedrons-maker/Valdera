@@ -8,7 +8,7 @@ export type TonicoId = "pele" | "furia" | "vento" | "limpeza" | "regen" | "sombr
 export const GOLE = new Set<TonicoId>(["furia", "olho", "carrasco", "pressa", "fura", "gigante", "espelho"]); // os que mexem nos atributos (Character.gole)
 export interface Tonico { id: TonicoId; dur: number; espera: number; v: number } // v: quanto faz, no tamanho dele
 export interface PratoTpl { id: string; name: string; price: number; icon: string; ver?: number; comida?: Comida; petisco?: Petisco; banquete?: boolean; tonico?: Tonico; desc: string }
-export interface ReceitaC { id: string; of: "pesca" | "ervas"; em: "cozinha" | "ervas"; nivel: number; grupo: string; sai: [string, number]; entra: [string, number][]; ouro: number; xp: number; fino?: boolean }
+export interface ReceitaC { id: string; of: "cozinha" | "ervas"; em: "cozinha" | "ervas"; nivel: number; grupo: string; sai: [string, number]; entra: [string, number][]; ouro: number; xp: number; fino?: boolean }
 
 const G: Grau[] = ["cru", "baixo", "medio", "frio", "alto", "topo"], N = [1, 10, 20, 30, 40, 50], SUF = ["p", "b", "m", "f", "g", "t"];
 const PEIXE = ["Piaba", "Lambari", "Dourado", "Surubim", "Pirarucu", "Jaú"], PRECO = [2, 3, 6, 10, 16, 24], XP = [28, 52, 100, 180, 300, 440];
@@ -39,44 +39,44 @@ for (const [f, nome, ef, v, mais, junto] of FAMILIAS) G.forEach((g, i) => {
     const n = Math.round(v[i] * m.k * 10) / 10;
     PRATOS.push({ id: comMao(id, q), name: nome(PEIXE[i]) + (m.nome ? ` ${m.nome}` : ""), price: PRECO[i] * (1 + q), icon: `${f}-${FOTO[i]}`, ...(q && { ver: q }), comida: { [ef]: n, dur: m.min * 60 }, desc: `${DIZ[ef](br(n))} por ${m.min} minutos. ${REGRA}` });
   });
-  RECEITAS_C.push({ id, of: "pesca", em: "cozinha", nivel: N[i] + mais, grupo: ["Pratos simples", "Pratos simples", "Pratos de festa", "Pratos de festa", "Pratos de rei", "Pratos de rei"][i], sai: [id, 5], entra: [[`peixe-${g}`, 6], ...junto.map(([k, n]): [string, number] => [`${k}-${g}`, n])], ouro: PRECO[i] * 11, xp: Math.round(XP[i] * (1 + mais * 0.06)), fino: true });
+  RECEITAS_C.push({ id, of: "cozinha", em: "cozinha", nivel: N[i] + mais, grupo: ["Pratos simples", "Pratos simples", "Pratos de festa", "Pratos de festa", "Pratos de rei", "Pratos de rei"][i], sai: [id, 5], entra: [[`peixe-${g}`, 6], ...junto.map(([k, n]): [string, number] => [`${k}-${g}`, n])], ouro: PRECO[i] * 11, xp: Math.round(XP[i] * (1 + mais * 0.06)), fino: true });
 });
 // ---- pratos de dois efeitos menores: a caça (a carne sai junto do couro), a sopa de quem cura e a caldeirada, com o peixe raro
 const CACA = ["Lebre", "Javali", "Cervo", "Urso", "Alce", "Fera Antiga"];
-const DUPLOS: [string, (i: number) => string, [Efeito, number[]][], number, "pesca" | "ervas", (g: string) => [string, number][]][] = [
-  ["assado", (i) => `Assado de ${CACA[i]}`, [["hpMax", [3.5, 5, 6.5, 8, 9.5, 11]], ["atk", [2.5, 3.5, 4.5, 5.5, 6.5, 7.5]]], 2, "pesca", (g) => [[`carne-${g}`, 5], [`lenha-${g}`, 2]]],
-  ["guisado", (i) => `Guisado de ${CACA[i]}`, [["def", [4.5, 6, 7.5, 9, 10.5, 12]], ["hpRegen", [30, 45, 60, 75, 90, 105]]], 4, "pesca", (g) => [[`carne-${g}`, 4], [`raiz-${g}`, 2], [`folha-${g}`, 1]]],
-  ["sopa", (i) => `Sopa de Cura de ${["Trevo", "Malva", "Lanterna", "Flor de Sal", "Flor-de-gelo", "Flor-do-vento"][i]}`, [["cura", [3, 4, 5, 6, 7, 8]], ["mpRegen", [10, 15, 20, 25, 30, 35]]], 3, "ervas", (g) => [[`flor-${g}`, 2], [`raiz-${g}`, 3], [`peixe-${g}`, 2]]],
-  ["caldeirada", (i) => `Caldeirada de ${["Riacho", "Rio", "Lago", "Brejo", "Poço", "Rei"][i]}`, [["critRate", [1.2, 1.6, 2, 2.4, 2.8, 3.2]], ["atkSpd", [2.4, 3.2, 4, 4.8, 5.6, 6.4]]], 8, "pesca", (g) => [[`peixer-${g}`, 1], [`peixe-${g}`, 5], [`flor-${g}`, 1]]],
+const DUPLOS: [string, (i: number) => string, [Efeito, number[]][], number, (g: string) => [string, number][]][] = [
+  ["assado", (i) => `Assado de ${CACA[i]}`, [["hpMax", [3.5, 5, 6.5, 8, 9.5, 11]], ["atk", [2.5, 3.5, 4.5, 5.5, 6.5, 7.5]]], 2, (g) => [[`carne-${g}`, 5], [`lenha-${g}`, 2]]],
+  ["guisado", (i) => `Guisado de ${CACA[i]}`, [["def", [4.5, 6, 7.5, 9, 10.5, 12]], ["hpRegen", [30, 45, 60, 75, 90, 105]]], 4, (g) => [[`carne-${g}`, 4], [`raiz-${g}`, 2], [`folha-${g}`, 1]]],
+  ["sopa", (i) => `Sopa de Cura de ${["Trevo", "Malva", "Lanterna", "Flor de Sal", "Flor-de-gelo", "Flor-do-vento"][i]}`, [["cura", [3, 4, 5, 6, 7, 8]], ["mpRegen", [10, 15, 20, 25, 30, 35]]], 3, (g) => [[`flor-${g}`, 2], [`raiz-${g}`, 3], [`peixe-${g}`, 2]]],
+  ["caldeirada", (i) => `Caldeirada de ${["Riacho", "Rio", "Lago", "Brejo", "Poço", "Rei"][i]}`, [["critRate", [1.2, 1.6, 2, 2.4, 2.8, 3.2]], ["atkSpd", [2.4, 3.2, 4, 4.8, 5.6, 6.4]]], 8, (g) => [[`peixer-${g}`, 1], [`peixe-${g}`, 5], [`flor-${g}`, 1]]],
 ];
-for (const [f, nome, efs, mais, of, entra] of DUPLOS) G.forEach((g, i) => {
+for (const [f, nome, efs, mais, entra] of DUPLOS) G.forEach((g, i) => {
   const id = `${f}-${SUF[i]}`;
   MAO.forEach((m, q) => {
     const c = efs.map(([e, v]): [Efeito, number] => [e, Math.round(v[i] * m.k * 10) / 10]);
     PRATOS.push({ id: comMao(id, q), name: nome(i) + (m.nome ? ` ${m.nome}` : ""), price: PRECO[i] * (1 + q), icon: `${f}-${FOTO[i]}`, ...(q && { ver: q }), comida: { ...Object.fromEntries(c), dur: m.min * 60 }, desc: `${c.map(([e, n]) => DIZ[e](br(n))).join(" e ")} por ${m.min} minutos. ${REGRA}` });
   });
-  RECEITAS_C.push({ id, of, em: "cozinha", nivel: N[i] + mais, grupo: f === "assado" || f === "guisado" ? "Caça" : "Dois efeitos", sai: [id, 5], entra: entra(g), ouro: PRECO[i] * 11, xp: Math.round(XP[i] * 1.05), fino: true });
+  RECEITAS_C.push({ id, of: "cozinha", em: "cozinha", nivel: N[i] + mais, grupo: f === "assado" || f === "guisado" ? "Caça" : "Dois efeitos", sai: [id, 5], entra: entra(g), ouro: PRECO[i] * 11, xp: Math.round(XP[i] * 1.05), fino: true });
 });
 // ---- petiscos: três tamanhos, 10 minutos
 const PET = [0, 2, 4], ERVA = { flor: ["Trevo", "Malva", "Lanterna", "Flor de Sal", "Flor-de-gelo", "Flor-do-vento"], raiz: ["Raiz Miúda", "Raiz Doce", "Raiz Amarga", "Raiz de Pedra", "Raiz Fria", "Raiz de Sol"] };
-const PETISCOS: [string, (i: number) => string, Exclude<keyof Petisco, "dur">, number[], number, "pesca" | "ervas", (g: string) => [string, number][], (n: string) => string][] = [
-  ["bolinho", (i) => `Bolinho de ${PEIXE[i]}`, "moveSpd", [4, 6, 8], 1, "pesca", (g) => [[`peixe-${g}`, 4], [`oleo-${g}`, 1]], (n) => `Anda ${n}% mais rápido`],
-  ["iscas", (i) => `Iscas de ${PEIXE[i]}`, "colhe", [8, 12, 16], 3, "pesca", (g) => [[`peixe-${g}`, 4], [`folha-${g}`, 2]], (n) => `Coleta ${n}% mais rápido`],
-  ["cha", (i) => `Chá de ${ERVA.flor[i]}`, "hpRegen", [40, 70, 100], 2, "ervas", (g) => [[`folha-${g}`, 4], [`flor-${g}`, 1]], (n) => `+${n}% de recuperação de vida`],
-  ["carneseca", (i) => `Carne Seca de ${CACA[i]}`, "def", [3, 4.5, 6], 2, "pesca", (g) => [[`carne-${g}`, 4], [`concha-${g}`, 1]], (n) => `+${n}% de defesa e resistência mágica`],
-  ["geleia", (i) => `Geleia de ${ERVA.flor[i]}`, "mpRegen", [15, 25, 35], 4, "ervas", (g) => [[`flor-${g}`, 2], [`seiva-${g}`, 1]], (n) => `+${n}% de recuperação de mana`],
-  ["biscoito", (i) => `Biscoito de ${ERVA.raiz[i]}`, "xp", [3, 4, 5], 5, "ervas", (g) => [[`raiz-${g}`, 4], [`folha-${g}`, 2]], (n) => `+${n}% de experiência ao derrubar inimigos`],
+const PETISCOS: [string, (i: number) => string, Exclude<keyof Petisco, "dur">, number[], number, (g: string) => [string, number][], (n: string) => string][] = [
+  ["bolinho", (i) => `Bolinho de ${PEIXE[i]}`, "moveSpd", [4, 6, 8], 1, (g) => [[`peixe-${g}`, 4], [`oleo-${g}`, 1]], (n) => `Anda ${n}% mais rápido`],
+  ["iscas", (i) => `Iscas de ${PEIXE[i]}`, "colhe", [8, 12, 16], 3, (g) => [[`peixe-${g}`, 4], [`folha-${g}`, 2]], (n) => `Coleta ${n}% mais rápido`],
+  ["cha", (i) => `Chá de ${ERVA.flor[i]}`, "hpRegen", [40, 70, 100], 2, (g) => [[`folha-${g}`, 4], [`flor-${g}`, 1]], (n) => `+${n}% de recuperação de vida`],
+  ["carneseca", (i) => `Carne Seca de ${CACA[i]}`, "def", [3, 4.5, 6], 2, (g) => [[`carne-${g}`, 4], [`concha-${g}`, 1]], (n) => `+${n}% de defesa e resistência mágica`],
+  ["geleia", (i) => `Geleia de ${ERVA.flor[i]}`, "mpRegen", [15, 25, 35], 4, (g) => [[`flor-${g}`, 2], [`seiva-${g}`, 1]], (n) => `+${n}% de recuperação de mana`],
+  ["biscoito", (i) => `Biscoito de ${ERVA.raiz[i]}`, "xp", [3, 4, 5], 5, (g) => [[`raiz-${g}`, 4], [`folha-${g}`, 2]], (n) => `+${n}% de experiência ao derrubar inimigos`],
 ];
-for (const [f, nome, ef, v, mais, of, entra, diz] of PETISCOS) PET.forEach((i, k) => {
+for (const [f, nome, ef, v, mais, entra, diz] of PETISCOS) PET.forEach((i, k) => {
   const id = `${f}-${SUF[i]}`;
   PRATOS.push({ id, name: nome(i), price: Math.max(1, Math.round(PRECO[i] * 0.7)), icon: f, petisco: { [ef]: v[k], dur: 600 }, desc: `${diz(br(v[k]))} por 10 minutos. Petisco: soma com o prato, e um toma o lugar do outro.` });
-  RECEITAS_C.push({ id, of, em: "cozinha", nivel: N[i] + mais, grupo: "Petiscos", sai: [id, 5], entra: entra(G[i]), ouro: PRECO[i] * 8, xp: Math.round(XP[i] * 0.8) });
+  RECEITAS_C.push({ id, of: "cozinha", em: "cozinha", nivel: N[i] + mais, grupo: "Petiscos", sai: [id, 5], entra: entra(G[i]), ouro: PRECO[i] * 8, xp: Math.round(XP[i] * 0.8) });
 });
 // ---- banquete: um só, serve o grupo inteiro que está perto
 ([[2, "Banquete da Vila", { hpMax: 7, atk: 5, def: 8 }], [4, "Banquete do Castelo", { hpMax: 10, atk: 7, def: 12 }], [5, "Banquete de Aurem", { hpMax: 12, atk: 8.5, def: 14 }]] as [number, string, Omit<Comida, "dur">][]).forEach(([i, name, c]) => {
   const id = `banquete-${SUF[i]}`, g = G[i];
   PRATOS.push({ id, name, price: PRECO[i] * 8, icon: "banquete", banquete: true, comida: { ...c, dur: 1800 }, desc: `Serve todo o grupo que estiver perto: ${DIZ.hpMax(br(c.hpMax!))}, ${DIZ.atk(br(c.atk!))} e ${DIZ.def(br(c.def!))} por 30 minutos. ${REGRA}` });
-  RECEITAS_C.push({ id, of: "pesca", em: "cozinha", nivel: N[i] + 9, grupo: "Banquetes", sai: [id, 1], entra: [[`peixe-${g}`, 12], [`raiz-${g}`, 5], [`folha-${g}`, 5], [`flor-${g}`, 3], [`perola-${g}`, 1]], ouro: PRECO[i] * 14, xp: XP[i] * 3 });
+  RECEITAS_C.push({ id, of: "cozinha", em: "cozinha", nivel: N[i] + 9, grupo: "Banquetes", sai: [id, 1], entra: [[`peixe-${g}`, 12], [`raiz-${g}`, 5], [`folha-${g}`, 5], [`flor-${g}`, 3], [`perola-${g}`, 1]], ouro: PRECO[i] * 14, xp: XP[i] * 3 });
 });
 // ---- tônicos: bebem-se na luta. Um de cada vez, e a espera vale pra todos
 // um pra cada situação (pedido do dono, 31/12/2026: "pra atender a qualquer circunstância"). Ter muitos dá escolha, não força somada. Três tamanhos: o menor faz 70%, o maior 130%.
