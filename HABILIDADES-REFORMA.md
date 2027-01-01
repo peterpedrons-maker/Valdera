@@ -166,7 +166,7 @@ Jeito: dano de luz e reforço.
 Jeito: de perto, ataque físico.
 
 - **Já tem:** Rufo, Hino da Lâmina, Toque de Avançar, Hino da Tempestade, Hino da Muralha, Compasso.
-- **Nova:** Chacoalhada, seis golpes rápidos com as maracas em quem está na frente.
+- **Nova:** Dança das Maracas, seis golpes rápidos com as maracas em quem está na frente.
 - **Nova:** Roda de Guerra, dança girando por 4 segundos, com dano em volta.
 - *Passiva:* Maestria, as habilidades deste caminho ficam mais fortes com Maracas.
 - *Passiva:* Viva!, cada inimigo que cai alonga os seus reforços.

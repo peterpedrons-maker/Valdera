@@ -1,6 +1,9 @@
 // Fotografa os modelos do jogo e monta os atlas de ícones. Rode com tools/icones.mjs.
 //   itens     cada item da mochila          golpes  habilidades e treinos (modelo + efeito pintado)
 //   retratos  moradores e monstros          menu    botões e atributos       cursores  ponteiros
+import { DONS } from "../src/sim/data/talentos";
+import { LEVA_3 } from "../src/sim/data/skills-leva3";
+import { DESENHO_DOM } from "./icones-dons";
 import { MONTARIAS } from "../src/sim/data/montarias";
 import { ESCULTOR } from "../src/game/escultor";
 import * as THREE from "three";
@@ -381,8 +384,8 @@ const vignette = (x: Ctx) => {
   x.fillRect(0, 0, PX, PX);
 };
 // um dos desenhos dos efeitos (fx-heroi.ts), com contorno e brilho, em cima do ícone
-function simb(x: Ctx, id: string, a: number, b: number, tam: number, claro: string, cor: string) {
-  const im = (simbolo(id) as THREE.CanvasTexture).image as HTMLCanvasElement, pinta = (c: string) => { const v = document.createElement("canvas"); v.width = v.height = 256; const q = v.getContext("2d")!; q.drawImage(im, 0, 0, 256, 256); q.globalCompositeOperation = "source-in"; q.fillStyle = c; q.fillRect(0, 0, 256, 256); return v; };
+function simb(x: Ctx, id: string, a: number, b: number, tam: number, claro: string, cor: string, feito?: HTMLCanvasElement) {
+  const im = feito ?? ((simbolo(id) as THREE.CanvasTexture).image as HTMLCanvasElement), pinta = (c: string) => { const v = document.createElement("canvas"); v.width = v.height = 256; const q = v.getContext("2d")!; q.drawImage(im, 0, 0, 256, 256); q.globalCompositeOperation = "source-in"; q.fillStyle = c; q.fillRect(0, 0, 256, 256); return v; };
   void pinta;
   relevo(x, (y) => y.drawImage(im, a - tam / 2, b - tam / 2, tam, tam), mix(claro, cor, 0.45), "ouro", [], { chanfro: 4, barriga: 5 }), x.save(), (x.globalCompositeOperation = "lighter"), (x.globalAlpha = 0.35), (x.shadowColor = cor), (x.shadowBlur = 26), x.drawImage(pinta(cor), a - tam / 2, b - tam / 2, tam, tam), x.restore();
 }
@@ -1471,6 +1474,15 @@ const SPELL: Record<string, (x: Ctx) => void> = {
     burst(x, C, 18, 130, 14, "#fff6c8", 5);
   },
 };
+// leva 3 e passivas de caminho: o selo da habilidade, ou o desenho da passiva (icones-dons.ts), em relevo sobre a cor dela. A Maestria mostra a arma do caminho
+const escuro = (h: string, k: number) => mix(h, "#08040a", k);
+LEVA_3.forEach((q, i) => (SPELL[q.id] = (x) => { backdrop(x, escuro(q.color, 0.5), escuro(q.color, 0.9)); glow(x, C, C, 235, q.color, 0.6); simb(x, "@" + q.id, C, C + 2, 322, mix(q.color, "#ffffff", 0.8), mix(q.color, "#a04a10", 0.16)); burst(x, 62 + ((i * 47) % 260), 66 + ((i * 31) % 60), 38, 7, "#ffffff", 4); }));
+DONS.forEach((d) => (SPELL[d.id] = (x) => {
+  backdrop(x, escuro(d.color, 0.56), escuro(d.color, 0.92)), glow(x, C, C, 230, d.color, 0.5);
+  if (d.armas) { ringOf(x, C, C, 158, 9, d.color); put(x, model(geometryOf(`${d.armas[0]}-aco`)!, { pad: 1.16 })); burst(x, 306, 76, 54, 8, "#ffffff", 4); return; }
+  const [c, y] = cv(256); y.translate(128, 128), y.scale(112, 112), (y.fillStyle = y.strokeStyle = "#fff"), (y.lineJoin = y.lineCap = "round"), (y.lineWidth = 0.05), DESENHO_DOM[d.id](y as never);
+  simb(x, "", C, C + 2, 290, mix(d.color, "#ffffff", 0.78), mix(d.color, "#804010", 0.14), c);
+}));
 
 // ------------------------------------------------------------------ ponteiros do mouse (40 px)
 function pointers() {

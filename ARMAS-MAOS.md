@@ -136,7 +136,7 @@ Toda arma tem ataque; abaixo, só o que vem a mais. Alabarda aprovada. (*) = arm
 | Bardo | Alaúde | alto | força de reforço |
 | | Flauta | médio, rápida | velocidade, andar |
 | | Trompa | médio | precisão, mana |
-| | Chocalhos (par, nome *) | médio, rápido, físico e de perto | velocidade, chance de crítico (atordoar: perguntar) |
+| | Maracas (par) | médio, rápido, físico e de perto | velocidade, chance de crítico (atordoar: perguntar) |
 | Ladino | Garras (par) | alto | dano crítico |
 | | Adagas (par) | baixo, rápida | velocidade, chance de crítico |
 | | Espada e Adaga (par, *) | médio | esquiva, chance de crítico |

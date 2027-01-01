@@ -487,7 +487,7 @@ export function buildEsquerda(m: number, v: number): Geo {
   if (m === 1) return buildBroquel(s, v, T[v]);
   if (m === 2) return buildAparo(s, v, T[v]);
   if (m === 3) return T[v] ? buildOrbTema(v) : (offhandGeometry("wand", FAIXA[v] ?? 0)!.clone() as Geo);
-  if (m === 4) return livroTema(v);
+  if (m === 4) return buildLivro(s, v);
   if (m === 5) return buildTomo(s, livroTema(v));
   if (m === 6) return buildRelicario(s, v);
   return buildLanterna(s, v);
@@ -531,7 +531,7 @@ const haste = (t: Tema, a: number, b: number, r: number, aneis: number[]): Prim[
 
 export function buildTema(id: WeaponId, v: number): Geo {
   if (id === "crozier") return buildBaculo(suporte(v));
-  if (id === "bell") return buildSineta(suporte(v));
+  if (id === "bell") return buildSineta(suporte(v), v);
   if (id === "lute") return buildAlaude(suporte(v), v);
   if (id === "flute") return buildFlauta(suporte(v), v);
   if (id === "daggers") return buildAdaga(suporte(v), v, T[v]);

@@ -2,12 +2,13 @@ import { teclaDe } from "./atalhos";
 import { nomeClasse } from "@/sim/data/aparencia";
 import { tipoMira } from "@/sim/tiles";
 import { MECANICAS } from "@/sim/data/mecanicas";
-import { useState, type CSSProperties, type PointerEvent as PE } from "react";
+import { useState, type CSSProperties, type PointerEvent as PE, type ReactNode } from "react";
 import { sfx } from "@/game/audio";
 import { montariaDe } from "@/sim/data/montarias";
 import { CLASS_ARMS, EQUIP_TPLS } from "@/sim/data/items";
 import { pedraDe } from "@/sim/data/pedras";
 import { falaApoio } from "@/sim/data/apoio";
+import { DOM, DOM_ARMAS, DOM_NV, domDesc, domTxt, donsDe, donsValem, pontosDom, type Dom } from "@/sim/data/talentos";
 import { largo, PATHS, SKILL, SKILL_MAX, TRAIN_ACC, TRAIN_DMG, TRAIN_NAME, classSkills, describe, isPath, nextLevel, skillCd, skillMp, trainNeed, trainSpeed, type PathId, type Skill, type SkillKind } from "@/sim/data/skills";
 import { Btn, Icon, tipFor } from "./kit";
 import type { P } from "./Hud";
@@ -51,25 +52,97 @@ const tecla = (hud: P["hud"], id: string) => { const i = hud.bar.findIndex((q) =
 const armaDoTreino = (id: string) => EQUIP_TPLS.find((t) => t.arm?.train === id && t.id.endsWith("-aco"))?.id ?? id;
 const teto = (c: P["game"]["ch"]) => Math.min(SKILL_MAX, c.skillCap);
 
-// ------------------------------------------------------------------ uma habilidade na lista: a coluna da esquerda é o nível em que ela chega
-function Row({ game, hud, s, sel, pick, start, tira }: P & { s: Skill; sel: boolean; pick: () => void; start: StartRef; tira: boolean }) {
-  const c = game.ch, passive = s.kind === "passive", has = passive ? c.passive(s.id) : c.skillLv(s.id) > 0, n = passive ? c.trainLv(s.id) : c.skillLv(s.id);
-  const other = c.other(s), at = other ? s.altLv : s.lv, open = !has && other && !c.canRaise(s.id), longe = !has && (!at || at > c.d.level);
-  const max = passive ? 100 : SKILL_MAX, up = !passive && !c.canRaise(s.id), key = has && !passive ? tecla(hud, s.id) : null;
+// ------------------------------------------------------------------ ÁRVORE: o nível à esquerda, as habilidades (quadradas) numa linha e as passivas (redondas) na outra
+type No = { s: Skill; lv: number } | { d: Dom; lv: number };
+const nivelDe = (c: P["game"]["ch"], s: Skill) => (c.other(s) ? s.altLv ?? 99 : s.lv);
+const sinalMais = (p: { nome: string; uso: () => void; menos?: boolean; off?: boolean }) => <button className={`plus${p.menos ? " menos" : ""}`} disabled={p.off} aria-label={p.nome} onClick={() => (sfx.click(), p.uso())}>{p.menos ? "−" : "+"}</button>;
+
+function NoS({ game, hud, s, sel, pick, start, tira }: P & { s: Skill; sel: boolean; pick: () => void; start: StartRef; tira: boolean }) {
+  const c = game.ch, n = c.skillLv(s.id), has = n > 0, other = c.other(s), at = other ? s.altLv : s.lv, up = !c.canRaise(s.id), open = !has && up, key = has ? tecla(hud, s.id) : null;
   return (
-    <li className={`sk${sel ? " on" : ""}${has ? "" : " no"}${longe ? " longe" : ""}${s.soon ? " soon" : ""}${up ? " sobe" : ""}`}>
-      <span className="quando" title={`Chega no nível ${at ?? s.lv}`}>{at ?? "–"}</span>
-      <button className="hit" onClick={() => (sfx.click(), pick())} aria-pressed={sel} aria-label={`${s.name}${has ? `, nível ${n}` : `, nível ${at ?? s.lv} do personagem`}`} onPointerDown={has && !passive ? start("s:" + s.id, "livro") : undefined}>
+    <div className={`galho sk${sel ? " on" : ""}${has ? "" : " no-tem"}${s.soon ? " soon" : ""}${up ? " sobe" : ""}`}>
+      <button className="hit" onClick={() => (sfx.click(), pick())} aria-pressed={sel} aria-label={`${s.name}${has ? `, nível ${n}` : at ? `, chega no nível ${at}` : ", só do caminho principal"}`} onPointerDown={has ? start("s:" + s.id, "livro") : undefined}>
         <span className="pic">{s.soon ? <i className="lock" /> : <Icon of="golpes" id={s.id} />}{key && <kbd>{key}</kbd>}{!has && !s.soon && !open && <i className="lock" />}</span>
         <span className="txt">
           <b>{s.name}</b>
-          {has && !s.fixed ? (
-            <span className="lvl"><i>{!passive && <s style={{ width: `${(teto(c) / max) * 100}%` }} />}<u style={{ transform: `scaleX(${n / max})` }} /></i><em>{n}</em></span>
-          ) : <small>{has ? TIPO[s.kind] : other && !s.altLv ? "só do caminho principal" : open ? "1 ponto pra abrir" : `chega no nível ${at}`}</small>}
+          {has && !s.fixed ? <span className="lvl"><i><s style={{ width: `${(teto(c) / SKILL_MAX) * 100}%` }} /><u style={{ transform: `scaleX(${n / SKILL_MAX})` }} /></i><em>{n}</em></span>
+            : <small>{has ? TIPO[s.kind] : open ? "1 ponto pra abrir" : !at ? "só do principal" : TIPO[s.kind]}</small>}
         </span>
       </button>
-      {tira && !passive && has && <button className="plus menos" disabled={!c.podeDescer(s.id)} aria-label={`Tirar um ponto de ${s.name}`} onClick={() => (pick(), sfx.click(), game.desce(s.id))}>−</button>}
-      {up && <button className="plus" aria-label={`${n ? "Melhorar" : "Abrir"} ${s.name} (1 ponto)`} onClick={() => (pick(), sfx.click(), game.raise(s.id))}>+</button>}
+      {tira && has && sinalMais({ nome: `Tirar um ponto de ${s.name}`, menos: true, off: !c.podeDescer(s.id), uso: () => (pick(), game.desce(s.id)) })}
+      {up && sinalMais({ nome: `${n ? "Melhorar" : "Abrir"} ${s.name} (1 ponto)`, uso: () => (pick(), game.raise(s.id)) })}
+    </div>
+  );
+}
+// os pontos de passiva que a pessoa está montando: nada vale até confirmar
+interface Plano { r: Record<string, number>; mexeu: boolean; livres: number; pode: (d: Dom, mais: number) => string | null; muda: (d: Dom, mais: number) => void }
+function NoD({ game, d, p, sel, pick }: { game: P["game"]; d: Dom; p: Plano; sel: boolean; pick: () => void }) {
+  const n = p.r[d.id] ?? 0, tem = game.ch.d.dons?.[d.id] ?? 0, por = p.pode(d, 1), muda = n !== tem;
+  return (
+    <div className={`galho dom${sel ? " on" : ""}${n ? "" : " no-tem"}${!por ? " sobe" : ""}${muda ? " rascunho" : ""}`}>
+      <button className="hit" onClick={() => (sfx.click(), pick())} aria-pressed={sel} aria-label={`${d.name}, passiva, ${n} de ${d.val.length} pontos`}>
+        <span className="pic redondo"><Icon of="golpes" id={d.id} />{!n && por && <i className="lock" />}</span>
+        <span className="txt"><b>{d.name}</b><span className="graus" aria-hidden="true">{d.val.map((_, i) => <i key={i} className={i < n ? (i < tem ? "tem" : "novo") : ""} />)}</span></span>
+      </button>
+      {n > 0 && (sel || muda) && sinalMais({ nome: `Tirar um ponto de ${d.name}`, menos: true, off: !!p.pode(d, -1), uso: () => (pick(), p.muda(d, -1)) })}
+      {!por && sinalMais({ nome: `Um ponto em ${d.name}`, uso: () => (pick(), p.muda(d, 1)) })}
+    </div>
+  );
+}
+function Arvore({ nivel, nos, no, aceso }: { nivel: number; nos: No[]; no: (q: No) => ReactNode; aceso: (q: No) => boolean }) {
+  const niveis = [...new Set(nos.map((q) => q.lv))].sort((a, b) => a - b), dons = nos.some((q) => "d" in q);
+  const andares = niveis.flatMap((lv) => {
+    const S = nos.filter((q) => q.lv === lv && "s" in q), D = nos.filter((q) => q.lv === lv && "d" in q), l: { lv: number; a?: No; b?: No }[] = [];
+    if (dons && D.length) return [{ lv, a: S[0], b: D[0] }, ...S.slice(1).map((a) => ({ lv, a }))] as typeof l;
+    for (let i = 0; i < S.length; i += 2) l.push({ lv, a: S[i], b: S[i + 1] });
+    return l;
+  });
+  const ia = andares.map((q, i) => (q.a ? i : -1)).filter((i) => i >= 0), ib = andares.map((q, i) => (q.b && "d" in q.b ? i : -1)).filter((i) => i >= 0);
+  const fio = (l: number[], i: number, q?: No) => (!l.length || i < l[0] || i > l[l.length - 1] ? "" : ` fio${i === l[0] ? " ini" : ""}${i === l[l.length - 1] ? " fim" : ""}${q && aceso(q) ? " aceso" : ""}`);
+  return (
+    <div className="arvore">
+      {andares.map((q, i) => (
+        <div className={`andar${q.lv > nivel ? " longe" : ""}`} key={i}>
+          <span className={`quando${i && andares[i - 1].lv === q.lv ? " junto" : ""}`} title={q.lv < 99 ? `Chega no nível ${q.lv}` : "Só do caminho principal"}><b>{i && andares[i - 1].lv === q.lv ? "" : q.lv < 99 ? q.lv : "–"}</b></span>
+          <div className={`galhos${fio(ia, i, q.a)}`}>{q.a && no(q.a)}</div>
+          <div className={`galhos${fio(ib, i, q.b)}`}>{q.b && no(q.b)}</div>
+        </div>
+      ))}
+    </div>
+  );
+}
+// a ficha de uma passiva: o que cada ponto dá, com o de agora aceso
+function DetailD({ game, d, p }: { game: P["game"]; d: Dom; p: Plano }) {
+  const n = p.r[d.id] ?? 0, por = p.pode(d, 1), na = d.armas?.includes(game.ch.armaTipo);
+  return (
+    <aside className="detail" style={{ "--c": d.color } as CSSProperties}>
+      <header>
+        <span className="pic redondo"><Icon of="golpes" id={d.id} /></span>
+        <div><h5>{d.name}</h5><p className="nivel">Passiva · <b>{n}</b> de {d.val.length} pontos</p></div>
+      </header>
+      <ul className="selos"><li>Sempre ligada</li><li>A partir do nível {d.lv}</li></ul>
+      <div className="texto"><p>{domDesc(d, Math.max(1, n))}</p></div>
+      <ol className="degraus">{d.val.map((_, i) => <li key={i} className={i < n ? (i === n - 1 ? "agora" : "feito") : ""}><b>{i + 1}</b><span>{domTxt(d, i + 1)}</span>{i === n - 1 && <em>agora</em>}</li>)}</ol>
+      {d.armas && <p className={na ? "good" : "dim"}>{na ? "A arma que está na sua mão serve." : n ? "Com a arma que está na sua mão, ela não age." : "Só age com uma destas armas na mão."}</p>}
+      <footer>
+        <Btn main disabled={!!por} onClick={() => (sfx.click(), p.muda(d, 1))}>Pôr 1 ponto</Btn>
+        {n > 0 && <Btn disabled={!!p.pode(d, -1)} onClick={() => (sfx.click(), p.muda(d, -1))}>Tirar 1</Btn>}
+        {por && n < d.val.length && <small className="dim">{por}</small>}
+      </footer>
+    </aside>
+  );
+}
+
+// ------------------------------------------------------------------ uma passiva de treino na lista
+function Row({ game, s, sel, pick }: { game: P["game"]; s: Skill; sel: boolean; pick: () => void }) {
+  const c = game.ch, has = c.passive(s.id), n = c.trainLv(s.id);
+  return (
+    <li className={`sk${sel ? " on" : ""}${has ? "" : " no"}${s.lv > c.d.level ? " longe" : ""}`}>
+      <span className="quando" title={`Chega no nível ${s.lv}`}>{s.lv}</span>
+      <button className="hit" onClick={() => (sfx.click(), pick())} aria-pressed={sel} aria-label={`${s.name}${has ? `, nível ${n}` : `, nível ${s.lv} do personagem`}`}>
+        <span className="pic"><Icon of="golpes" id={s.id} />{!has && <i className="lock" />}</span>
+        <span className="txt"><b>{s.name}</b>{has ? <span className="lvl"><i><u style={{ transform: `scaleX(${n / 100})` }} /></i><em>{n}</em></span> : <small>chega no nível {s.lv}</small>}</span>
+      </button>
     </li>
   );
 }
@@ -107,56 +180,77 @@ function Detail({ game, hud, s, place }: P & { s: Skill; place: (ref: string) =>
 
 // ------------------------------------------------------------------ janela de habilidades
 export function Skills({ game, hud, start, place }: P & { start: StartRef; place: (ref: string) => void }) {
-  const c = game.ch, d = c.d, all = classSkills(d.cls), paths = PATHS[d.cls];
-  const [tab, setTab] = useState<Tab>(hud.choose ? "caminhos" : "classe");
-  const da = (k: Tab) => all.filter((s) => (k === "treino" ? s.kind === "passive" : k === "caminhos" ? isPath(s.group) && s.kind !== "passive" : s.group === "basica" || s.group === "geral")).sort((a, b) => a.lv - b.lv);
-  const [sel, setSel] = useState((da(hud.choose ? "caminhos" : "classe")[0] ?? all[0]).id);
-  const vai = (k: Tab) => (sfx.click(), setTab(k), setSel((da(k).find((s) => !c.canRaise(s.id)) ?? da(k)[0] ?? all[0]).id));
-  const [sure, setSure] = useState<PathId | null>(null), [refaz, setRefaz] = useState(false), [tudo, setTudo] = useState(false);
-  const list = (f: (s: Skill) => boolean) => all.filter(f).sort((a, b) => a.lv - b.lv).map((s) => <Row key={s.id} game={game} hud={hud} s={s} sel={sel === s.id} pick={() => setSel(s.id)} start={start} tira={refaz} />);
-  const chosen = SKILL[sel], show = tab === "treino" ? chosen.kind === "passive" : tab === "caminhos" ? isPath(chosen.group) : chosen.group === "basica" || chosen.group === "geral";
+  const c = game.ch, d = c.d, all = classSkills(d.cls), paths = PATHS[d.cls] ?? [];
+  const [tab, setTab] = useState<Tab>(hud.choose || d.path ? "caminhos" : "classe"), [vista, setVista] = useState(Math.max(0, paths.findIndex((p) => p.id === d.path)));
+  const da = (k: Tab) => all.filter((s) => (k === "treino" ? s.kind === "passive" : s.kind !== "passive" && (k === "caminhos" ? isPath(s.group) : s.group === "basica" || s.group === "geral"))).sort((a, b) => nivelDe(c, a) - nivelDe(c, b));
+  const minhas = (k: Tab) => { const l = da(k), m = l.filter((s) => s.group === d.path); return m.length ? m : l; };
+  const [sel, setSel] = useState((minhas(tab)[0] ?? all[0]).id);
+  const vai = (k: Tab) => (sfx.click(), setTab(k), setSel((minhas(k).find((s) => !c.canRaise(s.id)) ?? minhas(k)[0] ?? all[0]).id));
+  const [sure, setSure] = useState<PathId | null>(null), [refaz, setRefaz] = useState(false), [tudo, setTudo] = useState(false), [rasc, setRasc] = useState<Record<string, number> | null>(null);
+  const r = rasc ?? d.dons ?? {}, soma = (q: Record<string, number>) => Object.values(q).reduce((a, b) => a + b, 0), com = (q: Dom, k: number) => { const n = { ...r, [q.id]: (r[q.id] ?? 0) + k }; if (n[q.id] < 1) delete n[q.id]; return n; };
+  const igual = (a: Record<string, number>, b: Record<string, number>) => Object.keys({ ...a, ...b }).every((k) => a[k] === b[k]);
+  const plano: Plano = {
+    r, mexeu: !!rasc && !igual(rasc, d.dons ?? {}), livres: pontosDom(d.level) - soma(r),
+    pode: (q, k) => (k < 0 && !r[q.id] ? "Sem pontos aqui." : k > 0 && (r[q.id] ?? 0) >= q.val.length ? "No máximo." : donsValem(com(q, k), d.cls, d.level)),
+    muda: (q, k) => { const n = com(q, k); if (!donsValem(n, d.cls, d.level)) setRasc(n); },
+  };
+  const dom = sel.startsWith("d:") ? DOM[sel.slice(2)] : undefined, chosen = dom ? undefined : SKILL[sel];
+  const show = dom ? tab === "caminhos" : tab === "treino" ? chosen!.kind === "passive" : tab === "caminhos" ? isPath(chosen!.group) : chosen!.group === "basica" || chosen!.group === "geral";
   const weapon = [...CLASS_ARMS[d.cls], ...(d.cls === "paladino" || d.cls === "guerreiro" ? ["escudo"] : [])];
+  const no = (q: No) => ("d" in q ? <NoD game={game} d={q.d} p={plano} sel={sel === "d:" + q.d.id} pick={() => setSel("d:" + q.d.id)} /> : <NoS game={game} hud={hud} s={q.s} sel={sel === q.s.id} pick={() => setSel(q.s.id)} start={start} tira={refaz} />);
+  const arvore = (g: string, dons: Dom[] = []) => <Arvore nivel={d.level} no={no} aceso={(q) => ("d" in q ? !!r[q.d.id] : c.skillLv(q.s.id) > 0)} nos={[...all.filter((s) => s.group === g && s.kind !== "passive").map((s) => ({ s, lv: nivelDe(c, s) })), ...dons.map((q) => ({ d: q, lv: q.lv }))]} />;
+  const qual = (nomes: string[]) => <div className="qual">{nomes.map((t, i) => <button key={t} className={vista === i ? "on" : ""} aria-pressed={vista === i} onClick={() => (sfx.click(), setVista(i))}>{t}</button>)}</div>;
+  const livres = plano.livres, nomeTipo = (id: string) => DOM_ARMAS[id] ?? id;
   return (
     <div className="skills">
       <nav className="tabs">
-        {([["classe", "Da classe"], ["caminhos", "Caminhos"], ["treino", "Treino"]] as [Tab, string][]).map(([k, t]) => (
+        {([["caminhos", "Caminhos"], ["classe", "Da classe"], ["treino", "Treino"]] as [Tab, string][]).map(([k, t]) => (
           <button key={k} className={tab === k ? "on" : ""} aria-pressed={tab === k} onClick={() => vai(k)}>
             {t}
-            {k === "caminhos" && hud.choose && <b>!</b>}
+            {k === "caminhos" && (hud.choose || livres > 0) && <b>{hud.choose ? "!" : livres}</b>}
           </button>
         ))}
         {hud.level > 1 && (refaz
-          ? <><button className="refaz sim" onClick={() => (sfx.click(), tudo ? (game.refazHabilidades(), setRefaz(false), setTudo(false), setSure(null)) : setTudo(true))}>{tudo ? "Confirmar: devolver tudo" : "Devolver tudo"}</button><button className="refaz" onClick={() => (sfx.click(), setRefaz(false), setTudo(false))}>Pronto</button></>
+          ? <><button className="refaz sim" onClick={() => (sfx.click(), tudo ? (game.refazHabilidades(), setRefaz(false), setTudo(false), setSure(null), setRasc(null)) : setTudo(true))}>{tudo ? "Confirmar: devolver tudo" : "Devolver tudo"}</button><button className="refaz" onClick={() => (sfx.click(), setRefaz(false), setTudo(false))}>Pronto</button></>
           : <button className="refaz" {...tipFor(() => <><h5>Refazer habilidades</h5><p>Tire um ponto de cada vez, no −, ou devolva tudo e escolha o caminho de novo. Treino e atributos ficam. Por enquanto é de graça.</p></>)} onClick={() => (sfx.click(), setRefaz(true))}>Refazer pontos</button>)}
-        <span className={`sp-left${hud.sp ? " has" : ""}`}><b>{hud.sp}</b>{hud.sp === 1 ? "ponto" : "pontos"}</span>
+        <span className={`sp-left${hud.sp ? " has" : ""}`}><b>{hud.sp}</b><span>{hud.sp === 1 ? "ponto" : "pontos"}</span></span>
+        {d.level >= DOM_NV && <span className={`sp-left passiva${livres > 0 ? " has" : ""}`} {...tipFor(() => <><h5>Pontos de passiva</h5><p>Um a cada 3 níveis, do 10 ao 49. Servem só pras passivas redondas dos caminhos.</p></>)}><b>{livres}</b><span>de passiva</span></span>}
       </nav>
 
       <div className="pane">
         {tab === "classe" && (
-          <div className="two">
-            <section><h4>{nomeClasse(d.cls, d.ap)}</h4><ul>{list((s) => s.group === "basica")}</ul></section>
-            <section><h4>Gerais</h4><ul>{list((s) => s.group === "geral")}</ul></section>
+          <>
+            {qual([nomeClasse(d.cls, d.ap), "Gerais"])}
+            <div className="arvores">
+              <section className={vista === 0 ? "vista" : ""}><h4>{nomeClasse(d.cls, d.ap)}</h4>{arvore("basica")}</section>
+              <section className={vista === 1 ? "vista" : ""}><h4>Gerais</h4>{arvore("geral")}</section>
+            </div>
             <p className="mecanica"><b>{MECANICAS[d.cls].nome}</b>{MECANICAS[d.cls].desc}</p>
-          </div>
+          </>
         )}
-        {tab === "caminhos" && (paths ? (
-          <div className="two caminhos">
-            {paths.map((p) => (
-              <section key={p.id} className={d.path === p.id ? "main" : d.path ? "outro" : ""}>
-                <h4>{p.short}{d.path === p.id && <small>principal</small>}{d.path && d.path !== p.id && <small>segundo caminho</small>}</h4>
-                {d.path && d.path !== p.id && <p className="aviso-2">Você segue {paths.find((q) => q.id === d.path)!.art} {paths.find((q) => q.id === d.path)!.short}. As cinco primeiras daqui abrem no nível 15, 25, 30, 40 e 60, por 1 ponto cada. Quer este como principal? Use Refazer pontos, que é de graça.</p>}
-                {!d.path && (
-                  <div className="choice">
-                    <p>{p.text}</p>
-                    <p className="aviso-2">As habilidades do caminho escolhido chegam no nível 5. As do outro, só do 15 em diante.</p>
-                    <Btn small main={sure !== p.id} disabled={!hud.choose} onClick={() => (sure === p.id ? game.choosePath(p.id) : setSure(p.id))}>{!hud.choose ? "Escolha no nível 5" : sure === p.id ? "Confirmar: é pra valer" : `Seguir ${p.art} ${p.short}`}</Btn>
-                  </div>
-                )}
-                <ul>{list((s) => s.group === p.id)}</ul>
-              </section>
-            ))}
-          </div>
-        ) : <p className="none">Os caminhos do {nomeClasse(d.cls, d.ap)} ainda vão ser escritos. Por enquanto, gaste os pontos nas habilidades da classe.</p>)}
+        {tab === "caminhos" && (
+          <>
+            {qual(paths.map((p) => p.short))}
+            <div className="arvores">
+              {paths.map((p, i) => {
+                const dons = donsDe(d.cls).filter((q) => q.via === p.id), armas = dons.find((q) => q.armas)?.armas ?? [], meu = d.path === p.id, gasto = dons.reduce((a, q) => a + (r[q.id] ?? 0), 0);
+                return (
+                  <section key={p.id} className={`via${vista === i ? " vista" : ""}${meu ? " main" : d.path ? " outro" : ""}`} style={{ "--c": dons[0]?.color } as CSSProperties}>
+                    <header>
+                      <div><h4>{p.short}</h4><small>{meu ? "seu caminho" : d.path ? "segundo caminho" : "à sua escolha"}{gasto > 0 && ` · ${gasto} de passiva`}</small></div>
+                      <span className="armas">{armas.map((a) => <span key={a} className={`pic${a === c.armaTipo ? " na-mao" : ""}`} {...tipFor(() => <><h5>{nomeTipo(a)}</h5><p>{a === c.armaTipo ? "Na sua mão agora." : "Uma das armas deste caminho."} A Maestria deixa as habilidades daqui mais fortes com ela.</p></>)}><Icon of="itens" id={`${a}-aco`} label={nomeTipo(a)} /></span>)}</span>
+                    </header>
+                    <p className="fala">{p.text}</p>
+                    {!d.path && <div className="choice"><p className="aviso-2">As habilidades do caminho escolhido chegam no nível 5. As do outro, só do 15 em diante.</p><Btn small main={sure !== p.id} disabled={!hud.choose} onClick={() => (sure === p.id ? game.choosePath(p.id) : setSure(p.id))}>{!hud.choose ? "Escolha no nível 5" : sure === p.id ? "Confirmar: é pra valer" : `Seguir ${p.art} ${p.short}`}</Btn></div>}
+                    {d.path && !meu && <p className="aviso-2">Daqui, cada habilidade abre mais tarde e custa 1 ponto. Pra trocar de caminho, use Refazer pontos.</p>}
+                    {arvore(p.id, dons)}
+                  </section>
+                );
+              })}
+            </div>
+            {plano.mexeu && <div className="confirma" role="status"><span>As passivas mudaram, mas ainda não valem.</span><Btn small onClick={() => (sfx.click(), setRasc(null))}>Desfazer</Btn><Btn small main onClick={() => (game.poeDons(rasc!), setRasc(null))}>Aprender</Btn></div>}
+          </>
+        )}
         {tab === "treino" && (
           <div className="two">
             <section>
@@ -182,13 +276,13 @@ export function Skills({ game, hud, start, place }: P & { start: StartRef; place
             </section>
             <section>
               <h4>Passivas</h4>
-              <ul>{list((s) => s.kind === "passive")}</ul>
+              <ul>{da("treino").map((s) => <Row key={s.id} game={game} s={s} sel={sel === s.id} pick={() => setSel(s.id)} />)}</ul>
               {!all.some((s) => s.kind === "passive") && <p className="dim">As passivas desta classe ainda vão ser escritas.</p>}
             </section>
           </div>
         )}
       </div>
-      {show && <Detail game={game} hud={hud} s={chosen} place={place} />}
+      {show && (dom ? <DetailD game={game} d={dom} p={plano} /> : <Detail game={game} hud={hud} s={chosen!} place={place} />)}
     </div>
   );
 }

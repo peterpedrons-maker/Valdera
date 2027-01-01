@@ -31,7 +31,7 @@ export const LEVA_3: Skill[] = [
   L.p("juizo", 25, { id: "cruz-fogo", name: "Cruz de Fogo", kind: "ground", mp: 26, cd: 14, power: 0.52, dur: 5, range: 6, r: 2, conj: 0.6, color: "#ffb84a", desc: "Uma cruz de luz se acende no chão, a até 6 quadrados, com 5 de ponta a ponta: por 5 segundos, quem pisa nela leva {p} de dano por segundo." }),
   // ---- Bardo
   B.s("basica", 18, { id: "onda-som", name: "Onda de Som", kind: "line", mp: 16, cd: 9, power: 1.6, range: 6, pace: 0.04, color: "#9ae8d8", desc: "Uma onda atravessa 6 quadrados em linha reta, numa faixa de 3 de largura: {p} de dano em todos no caminho." }),
-  B.p("guerra", 25, { id: "chacoalhada", name: "Chacoalhada", kind: "melee", mp: 16, cd: 9, power: 0.46, hits: 6, range: 1, color: "#ffa060", desc: "Seis golpes no ritmo, em quem está na frente: {p} de dano cada um." }),
+  B.p("guerra", 25, { id: "chacoalhada", name: "Dança das Maracas", kind: "melee", mp: 16, cd: 9, power: 0.46, hits: 6, range: 1, color: "#ffa060", desc: "Seis golpes no ritmo, em quem está na frente: {p} de dano cada um." }),
   B.p("estrada", 25, { id: "ninar", name: "Canção de Ninar", kind: "blast", mp: 22, cd: 24, range: 6, r: 2, delay: 0.5, conj: 0.7, val: [3, 5], unit: "s", valName: "Sono", color: "#b8a8f0", desc: "Uma cantiga mansa numa área de 5 × 5, a até 6 quadrados: todos dormem por {v}, ou até alguém bater neles. Em chefe e em jogador, metade do tempo." }),
   // ---- Ladino
   D.s("basica", 18, { id: "estrepes", name: "Estrepes", kind: "ground", mp: 14, cd: 16, power: 0.27, dur: 6, range: 5, r: 2, slow: 1, color: "#c0b8c8", desc: "Espalha pontas de ferro numa área de 5 × 5, a até 5 quadrados: por 6 segundos, quem pisa leva {p} de dano por segundo e anda 40% mais devagar." }),

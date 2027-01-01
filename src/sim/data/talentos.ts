@@ -26,7 +26,8 @@ const mais = (s: Skill, v: number): Partial<Skill> => ({ ...(s.power && { power:
 const vale = (s: Skill, v: number): Partial<Skill> => (s.val && s.unit !== "s" ? { val: [s.val[0] * (1 + v / 100), s.val[1] * (1 + v / 100)] } : {});
 const DANO_FIXO = new Set(["passo-costas"]);
 const lista = (l: string[]) => (l.length > 1 ? `${l.slice(0, -1).join(", ")} ou ${l[l.length - 1]}` : l[0]);
-const maestria = (cls: ClassId, via: PathId, nome: string, color: string, armas: Record<string, string>): Dom => ({
+export const DOM_ARMAS: Record<string, string> = {}; // o nome de cada tipo de arma, que a janela mostra
+const maestria = (cls: ClassId, via: PathId, nome: string, color: string, armas: Record<string, string>): Dom => (Object.assign(DOM_ARMAS, armas), {
   id: `maestria-${via}`, cls, via, lv: 10, name: nome, color, val: [4, 7, 10], armas: Object.keys(armas), desc: `Com ${lista(Object.values(armas))} na mão, as habilidades deste caminho ficam {v} mais fortes.`,
   mod: (s, v) => (s.group !== via || DANO_FIXO.has(s.id) ? null : s.power || s.dot ? mais(s, v) : vale(s, v)),
 });

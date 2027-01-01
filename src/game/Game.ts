@@ -1,3 +1,4 @@
+import { DOM } from "@/sim/data/talentos";
 import type { TonicoId } from "../sim/data/cozinha";
 import { type Bolsinha, CONQUISTAS, NOME_B, abateu, cumpriu, pegou, semeia, tituloDe } from "../sim/conquistas";
 import { frase } from "@/sim/desmanche";
@@ -634,6 +635,7 @@ export class Game {
   largaMissao(id: string) { this.age("largaMissao", [id], (r) => { if (r.ok) sfx.click(), this.version++, this.save(); else if (r.reason) this.warn(r.reason); }); }
   descarta(id: string, n: number) { this.age("descarta", id.startsWith("ferr-") ? [id] : [id, n], (r) => { if (r.ok) sfx.click(), this.version++, this.save(); else if (r.reason) this.warn(r.reason); }); }
   desce(id: string) { this.age("desce", [id], (r) => !r.ok && r.reason && this.warn(r.reason)); }
+  poeDons(r: Record<string, number>) { this.age("dons", [Object.entries(r).map(([id, n]) => `${id}:${n}`).join(",")], (q) => (q.ok ? (sfx.treino(), this.version++, this.save()) : q.reason && this.warn(q.reason))); }
   refazHabilidades() {
     this.age("refazer", [], (r) => (r.ok ? (sfx.treino(), this.show("Habilidades refeitas", "Todos os pontos voltaram. Escolha o caminho de novo")) : r.reason && this.warn(r.reason)));
   }
@@ -2602,7 +2604,7 @@ export class Game {
       }),
       mec: W.mec.hud(),
       cast: W.montando ? { id: "montar", name: W.montando.m.nome, k: W.montando.t / TEMPO_MONTAR } : W.chan && { id: W.chan.id, name: W.chan.ponto ? OFICIOS[W.chan.ponto.of].verbo : SKILL[W.chan.id].name, k: W.chan.max ? W.chan.t / W.chan.max : -1 },
-      buffs: [...W.buffs.map((b) => ({ id: b.id, name: b.name, left: b.t, max: b.max, n: b.id === "laminas-inquietas" ? W.guardadas() : undefined })), ...W.apoios.l.filter((r) => !W.buff(r.id)).map((r) => ({ id: r.id, name: SKILL[r.id].name, left: r.t, max: r.max, de: r.de }))],
+      buffs: [...W.buffs.map((b) => ({ id: b.id, name: b.name, left: b.t, max: b.max, n: b.id === "laminas-inquietas" ? W.guardadas() : DOM[b.id] ? b.n : undefined })), ...W.apoios.l.filter((r) => !W.buff(r.id)).map((r) => ({ id: r.id, name: SKILL[r.id].name, left: r.t, max: r.max, de: r.de }))],
       ills: ills(W),
       mesa: [d.comida, d.petisco, W.ton && { id: `tonico-${W.ton.id}`, t: W.ton.t }].flatMap((q) => (q ? [{ ...q }] : [])),
       battle: near.sort((a, b) => cheb(a.x, a.z, me.x, me.z) - cheb(b.x, b.z, me.x, me.z) || a.id - b.id).slice(0, 8).map((m) => ({ id: m.id, kind: faceOf(m.sim.tpl), name: m.sim.tpl.name, level: m.sim.level, frac: m.sim.hp / m.sim.stats.hpMax, target: W.target === m, d: cheb(m.x, m.z, me.x, me.z) })),

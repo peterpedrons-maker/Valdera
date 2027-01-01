@@ -299,9 +299,10 @@ export class Character {
   // devolve todos os pontos e esquece o caminho, pra escolher de novo. Treino, atributos e o que está nos atalhos ficam (o que se perdeu sai deles)
   refazHabilidades() {
     const d = this.d;
-    (d.sp = d.level - 1), (d.skills = {}), (d.path = null);
+    (d.sp = d.level - 1), (d.skills = {}), (d.path = null), delete d.dons;
     this.learn(), this.events.splice(0, this.events.length, ...this.events.filter((e) => e.type !== "skill")); // já conhecia: não anuncia tudo outra vez
     d.bar = d.bar.map((r) => (r?.startsWith("s:") && !d.skills[r.slice(2)] ? null : r));
+    this.recompute();
   }
   setBar(i: number, ref: string | null) {
     if (ref) this.d.bar = this.d.bar.map((q) => (q === ref ? null : q)); // cada coisa num atalho só

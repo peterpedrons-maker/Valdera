@@ -16,6 +16,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Game, Hud } from "@/game/Game";
 import { ITEM_TPL, iconOf } from "@/sim/data/items";
 import { SKILL, describe } from "@/sim/data/skills";
+import { DOM, domDesc } from "@/sim/data/talentos";
 import { BAR, FILEIRAS, descDe } from "@/sim/character";
 import { ferozVale } from "@/sim/data/spots";
 import { atalhoDe, deFabrica, doMouse, mudaBarras, poeTecla, teclaDe, trocaTeclas, useBarras, usadas, useTeclas, useTroca, voltaTeclas, teclaLivre } from "./atalhos";
@@ -50,9 +51,9 @@ export function Me({ game, hud }: P) {
       </div>
       <div className="buffs">
         {hud.buffs.map((b) => (
-          <span key={b.id + (b.de ?? "")} className={b.de ? "de-amigo" : undefined} {...tipFor(() => <><h5>{b.name}</h5><p>{b.de ? game.world.apoios.diz(b.id) : describe(SKILL[b.id], Math.max(1, game.ch.skillLv(b.id)))}</p>{b.de && <p className="dim">Quem deu: {b.de}</p>}<p className="dim">{b.de && SKILL[b.id].kind === "song" ? "Enquanto a canção tocar por perto" : b.left > 1e5 ? "Toca até você parar ou trocar" : `Acaba em ${left(b.left)}`}</p></>)}>
+          <span key={b.id + (b.de ?? "")} className={b.de ? "de-amigo" : undefined} {...tipFor(() => <><h5>{b.name}</h5><p>{b.de ? game.world.apoios.diz(b.id) : DOM[b.id] ? domDesc(DOM[b.id], game.ch.d.dons?.[b.id] ?? 1) : describe(SKILL[b.id], Math.max(1, game.ch.skillLv(b.id)))}</p>{b.de && <p className="dim">Quem deu: {b.de}</p>}<p className="dim">{b.de && SKILL[b.id]?.kind === "song" ? "Enquanto a canção tocar por perto" : b.left > 1e5 ? "Toca até você parar ou trocar" : `Acaba em ${left(b.left)}`}</p></>)}>
             <Icon of="golpes" id={b.id} label={b.name} />
-            <b>{b.n ? `×${b.n}` : b.left > 1e5 || (b.de && SKILL[b.id].kind === "song") ? "♪" : left(b.left).replace(" min", "m")}</b>
+            <b>{b.n ? `×${b.n}` : b.left > 1e5 || (b.de && SKILL[b.id]?.kind === "song") ? "♪" : left(b.left).replace(" min", "m")}</b>
           </span>
         ))}
         {hud.mesa.map((q) => (

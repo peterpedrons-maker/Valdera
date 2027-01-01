@@ -195,5 +195,8 @@ ok("cada arma virou um item só, e ninguém perdeu nada na passagem", () => {
   const f = JSON.stringify(a); trocaArmas(a, () => "z"); assert.equal(JSON.stringify(a), f, "a segunda vez não mexe em nada");
   // quem vestia a peça velha continua podendo vestir a nova: vale pra todo nível
   for (const t of Object.values(ITEM_TPL).filter((q) => q.slot === "weapon")) assert.ok(t.maos && t.weaponVisual, t.id);
+  // o nome diz o que a mão esquerda segura, e o desenho é o mesmo (dono, 01/01/2027: "cuidado pra não confundir sineta e relicário")
+  const NOME_ESQ: Record<string, [RegExp, number]> = { sineta: [/^Sineta e Livro/, 4], relicario: [/^Sineta e Relicário/, 6], varinha: [/Orbe/, 3], tomo: [/Tomo/, 5], lume: [/Lanterna/, 7], maca: [/Escudo/, 0], longa: [/Broquel/, 1] };
+  for (const t of Object.values(ITEM_TPL).filter((q) => q.slot === "weapon")) { const k = NOME_ESQ[t.id.slice(0, t.id.indexOf("-"))]; if (k) assert.ok(k[0].test(t.name) && Math.floor((t.weaponVisual!.esq ?? 0) / 10000) === k[1], `${t.id}: ${t.name}, desenho ${t.weaponVisual!.esq}`); }
 });
 console.log(`Itens conferidos: ${n} provas, ${EQUIP_TPLS.length} peças.`);

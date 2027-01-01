@@ -1,24 +1,25 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { formaS, pontaCabo, sinal, SINOS } from "./armas-sinos";
 import type { Tema } from "./oficina-armas";
 import { carved, paintGeo, type Geo, type V3 } from "./rig";
 import { box, cone, ell, markShiny, ring, type Prim } from "./sculpt";
 
 // Armas do Clérigo: báculo e livro com sineta. As cores, a pedra, a crista e o emblema vêm do mesmo tema das outras
 // armas (oficina-armas.ts); a FORMA da cabeça do báculo e o corpo do sino são daqui, uma combinação por tema.
-export interface TemaS { g: string; gd: string; w: string; r: string; r2: string; x: string; crista: (k: number, z: number) => Prim[]; emblema: Prim[]; baculo: number; sino: number }
+export interface TemaS { g: string; gd: string; w: string; r: string; r2: string; x: string; crista: (k: number, z: number) => Prim[]; emblema: Prim[]; baculo: number }
 const PI = Math.PI, Q = [1, -1], PAG = "#f3ead2", PAG2 = "#d8caa6", TINTA = "#6a5a4a";
-// cabeça do báculo (0 voluta · 1 sol · 2 cruz · 3 gancho com sininho · 4 lira · 5 lampião) e corpo do sino (0 a 3)
-const FORMA: Record<number, [number, number]> = { 30: [0, 1], 31: [3, 0], 32: [2, 2], 33: [5, 1], 34: [0, 0], 35: [1, 3], 36: [4, 2], 37: [1, 0], 38: [2, 3], 39: [4, 1], 40: [5, 3], 41: [3, 2], 42: [2, 0], 43: [0, 3], 44: [4, 0], 45: [3, 3], 46: [0, 2], 47: [1, 1], 51: [3, 1] };
+// cabeça do cetro (0 voluta · 1 sol · 2 cruz · 3 gancho com sininho · 4 lira · 5 lampião). Sino, livro e relicário têm a forma em armas-sinos.ts
+const FORMA: Record<number, number> = { 30: 0, 31: 3, 32: 2, 33: 5, 34: 0, 35: 1, 36: 4, 37: 1, 38: 2, 39: 4, 40: 5, 41: 3, 42: 2, 43: 0, 44: 4, 45: 3, 46: 0, 47: 1, 51: 3 };
 const nada = () => [] as Prim[];
 // as três faixas de baixo: madeira torta e ferro, bronze com friso, ferro limpo com azul
 const BASE: Record<number, TemaS> = {
-  48: { g: "#8a7258", gd: "#5a4636", w: "#7a5a3a", r: "#5e4a3a", r2: "#a08a68", x: "#ffd890", crista: nada, emblema: [], baculo: 0, sino: 0 },
-  49: { g: "#d09a4a", gd: "#8a5e28", w: "#6a4830", r: "#a04a34", r2: "#e8bc6a", x: "#ffe28a", crista: (k, z) => [ell([-0.03 * k, 0, z], [0.05 * k, 0.04 * k, 0.05 * k], "#d09a4a", 0.006)], emblema: [ell([0.045, 0.02, 0], [0.012, 0.09, 0.09], "#d09a4a", 0.003), ell([0.05, 0.02, 0], [0.014, 0.045, 0.045], "#ffe28a", 0.001)], baculo: 1, sino: 1 },
-  50: { g: "#b8c2ce", gd: "#6a7684", w: "#4e3a2c", r: "#2f55a8", r2: "#dfe7ef", x: "#8ad0ff", crista: (k, z) => Q.map((q) => cone([0, 0, z], [q * 0.12 * k, 0, z + 0.05 * k], 0.026 * k, 0.005, "#b8c2ce", 0.006)), emblema: [box([0.045, 0.02, 0], [0.012, 0.2, 0.024], "#dfe7ef", 0.004), box([0.045, 0.08, 0], [0.012, 0.024, 0.12], "#dfe7ef", 0.004)], baculo: 2, sino: 2 },
+  48: { g: "#8a7258", gd: "#5a4636", w: "#7a5a3a", r: "#5e4a3a", r2: "#a08a68", x: "#ffd890", crista: nada, emblema: [], baculo: 0 },
+  49: { g: "#d09a4a", gd: "#8a5e28", w: "#6a4830", r: "#a04a34", r2: "#e8bc6a", x: "#ffe28a", crista: (k, z) => [ell([-0.03 * k, 0, z], [0.05 * k, 0.04 * k, 0.05 * k], "#d09a4a", 0.006)], emblema: [ell([0.045, 0.02, 0], [0.012, 0.09, 0.09], "#d09a4a", 0.003), ell([0.05, 0.02, 0], [0.014, 0.045, 0.045], "#ffe28a", 0.001)], baculo: 1 },
+  50: { g: "#b8c2ce", gd: "#6a7684", w: "#4e3a2c", r: "#2f55a8", r2: "#dfe7ef", x: "#8ad0ff", crista: (k, z) => Q.map((q) => cone([0, 0, z], [q * 0.12 * k, 0, z + 0.05 * k], 0.026 * k, 0.005, "#b8c2ce", 0.006)), emblema: [box([0.045, 0.02, 0], [0.012, 0.2, 0.024], "#dfe7ef", 0.004), box([0.045, 0.08, 0], [0.012, 0.024, 0.12], "#dfe7ef", 0.004)], baculo: 2 },
 };
 for (const t of Object.values(BASE)) markShiny(0.7, t.g, t.gd);
-export const temaS = (v: number, t: Tema): TemaS => BASE[v] ?? { g: t.g, gd: t.gd, w: t.w, r: t.r, r2: t.r2, x: t.x, crista: t.costas, emblema: t.escudo.p, baculo: FORMA[v]?.[0] ?? 0, sino: FORMA[v]?.[1] ?? 0 };
+export const temaS = (v: number, t: Tema): TemaS => BASE[v] ?? { g: t.g, gd: t.gd, w: t.w, r: t.r, r2: t.r2, x: t.x, crista: t.costas, emblema: t.escudo.p, baculo: FORMA[v] ?? 0 };
 
 const fio = (p: [V3, number][], c: string, k = 0.006): Prim[] => p.slice(1).map((q, i) => cone(p[i][0], q[0], p[i][1], q[1], c, k));
 const volta = (n: number, f: (c: number, s: number, i: number) => Prim | Prim[], a0 = 0): Prim[] => Array.from({ length: n }, (_, i) => f(Math.cos(a0 + (i / n) * PI * 2), Math.sin(a0 + (i / n) * PI * 2), i)).flat();
@@ -60,25 +61,21 @@ export function buildCetro(t: TemaS): Geo {
   ], 0.0096), c])!;
 }
 
-// boca do sino pra ponta (+z); a mão segura o cabo. O corpo é torneado: oco de verdade, com o badalo dentro
-const PERFIL: Pts[] = [
-  [[0.014, 0], [0.036, 0.012], [0.046, 0.05], [0.054, 0.09], [0.078, 0.125], [0.104, 0.14]],
-  [[0.014, 0], [0.05, 0.014], [0.062, 0.05], [0.068, 0.085], [0.082, 0.108], [0.098, 0.12]],
-  [[0.012, 0], [0.028, 0.014], [0.036, 0.07], [0.046, 0.125], [0.074, 0.165], [0.106, 0.178]],
-  [[0.016, 0], [0.06, 0.02], [0.08, 0.055], [0.086, 0.085], [0.098, 0.1], [0.112, 0.108]],
-];
-type Pts = [number, number][];
-export function buildSineta(t: TemaS): Geo {
-  const p = PERFIL[t.sino], z = 0.115, h = p[p.length - 1][1], R = p[p.length - 1][0], fino = 0.0075;
+// boca do sino pra ponta (+z); a mão segura o cabo. O corpo é torneado: oco de verdade, com o badalo dentro. A forma (corpo, faces e ponta do cabo) é a do conjunto
+export function buildSineta(t: TemaS, v: number): Geo {
+  const f = formaS(v)[0], { p, lados } = SINOS[f], z = 0.115, h = p[p.length - 1][1], R = p[p.length - 1][0], fino = 0.0075, liso = lados > 8;
   const curva = new THREE.CatmullRomCurve3(p.map(([x, y]) => new THREE.Vector3(x, y, 0))).getPoints(16);
-  const torno = (l: THREE.Vector2[], cor: string) => { const g = new THREE.LatheGeometry(l, 22).rotateX(PI / 2).translate(0, 0, z), n = g.toNonIndexed(); return paintGeo(n, cor); };
+  const torno = (l: THREE.Vector2[], cor: string) => { let n = new THREE.LatheGeometry(l, lados, PI / lados).rotateX(PI / 2).translate(0, 0, z).toNonIndexed() as THREE.BufferGeometry; if (!liso) n.computeVertexNormals(); return paintGeo(n, cor); };
   const fora = torno(curva.map((q) => new THREE.Vector2(q.x, q.y)), t.g), dentro = torno(curva.slice().reverse().map((q) => new THREE.Vector2(Math.max(0.002, q.x - fino), q.y - 0.002)), t.gd);
-  const anel = (d: number, r: number, w: number, c: string) => paintGeo(new THREE.TorusGeometry(r, w, 6, 24).translate(0, 0, z + d), c), em = (d: number) => { const i = curva.findIndex((q) => q.y >= d); return curva[Math.max(0, i)].x; };
+  const anel = (d: number, r: number, w: number, c: string) => paintGeo(new THREE.TorusGeometry(r, w, 6, lados, PI * 2).rotateZ(liso ? 0 : PI / 2 - PI / lados).translate(0, 0, z + d), c), em = (d: number) => { const i = curva.findIndex((q) => q.y >= d); return curva[Math.max(0, i)].x; };
+  const ponta = pontaCabo(f, t).map((q) => desce(q));
   return mergeGeometries([fora, dentro, anel(h, R, 0.0085, t.gd), anel(h * 0.42, em(h * 0.42) + 0.002, 0.005, t.r2), anel(h * 0.78, em(h * 0.78) + 0.002, 0.005, t.x), carved([
-    cone([0, 0, 0.1], [0, 0, -0.1], 0.0215, 0.0235, t.w, 0.003), cone([0, 0, 0.055], [0, 0, -0.06], 0.027, 0.027, t.r, 0.003), ...[-0.055, 0.0, 0.052].map((q) => ell([0, 0, q], [0.031, 0.031, 0.009], t.r2, 0.002)), ell([0, 0, -0.115], [0.034, 0.034, 0.03], t.g, 0.004), ell([0, 0, -0.142], [0.017, 0.017, 0.014], t.x, 0),
-    ell([0, 0, 0.108], [0.033, 0.033, 0.018], t.gd, 0.004), cone([0, 0, z + 0.02], [0.012, 0, z + h * 0.8], 0.006, 0.006, t.gd, 0.001), ell([0.014, 0, z + h * 0.94], [0.024, 0.024, 0.026], t.x, 0), ...t.crista(0.2, 0.1),
-  ], 0.0082)].map((g) => (g.index ? (g.toNonIndexed() as Geo) : g)))!;
+    cone([0, 0, 0.1], [0, 0, -0.1], 0.0215, 0.0235, t.w, 0.003), cone([0, 0, 0.055], [0, 0, -0.06], 0.027, 0.027, t.r, 0.003), ...[-0.055, 0.0, 0.052].map((q) => ell([0, 0, q], [0.031, 0.031, 0.009], t.r2, 0.002)),
+    ell([0, 0, 0.108], [0.033, 0.033, 0.018], t.gd, 0.004), cone([0, 0, z + 0.02], [0.012, 0, z + h * 0.8], 0.006, 0.006, t.gd, 0.001), ell([0.014, 0, z + h * 0.94], [0.024, 0.024, 0.026], t.x, 0),
+  ], 0.0082), carved(ponta, 0.0068)].map((g) => (g.index ? (g.toNonIndexed() as Geo) : g)))!;
 }
+// a ponta do cabo, virada pra baixo da mão
+const desce = (p: Prim): Prim => { const m = (v: V3): V3 => [v[0], -v[1], -0.108 - v[2]], q = { ...p } as Prim & { a?: V3; b?: V3; c?: V3 }; if (q.a) q.a = m(q.a); if (q.b) q.b = m(q.b as V3); if (q.c) q.c = m(q.c); return q; };
 
 // emblema do escudo, em miniatura, deitado na capa: a face do escudo (+x) vira o lado de fora
 const mini = (p: Prim, k: number, m: (v: V3) => V3): Prim => {
@@ -89,7 +86,7 @@ const mini = (p: Prim, k: number, m: (v: V3) => V3): Prim => {
   return { ...p, c: e((p as { c: V3 }).c) } as Prim;
 };
 // livro aberto, lombada ao longo de z, páginas pra cima
-export function buildLivro(t: TemaS): Geo {
+export function buildLivro(t: TemaS, v = -1): Geo {
   const l: Prim[] = [cone([0, -0.012, -0.135], [0, -0.012, 0.135], 0.016, 0.016, t.r, 0.004), ...[-0.08, 0.08].map((z) => ell([0, -0.014, z], [0.02, 0.018, 0.012], t.g, 0.002))];
   for (const s of Q) {
     const g: V3 = [0, 0, s * 0.16], x = (d: number, u: number, z: number): V3 => [s * d, u + d * 0.16, z];
@@ -99,8 +96,11 @@ export function buildLivro(t: TemaS): Geo {
   }
   l.push(ell([-0.1, 0.04, -0.088], [0.017, 0.004, 0.017], t.x, 0)); // letra capitular
   l.push(cone([0.012, 0.022, -0.12], [0.016, 0.026, 0.1], 0.006, 0.006, t.x, 0.001), cone([0.016, 0.026, 0.1], [0.03, -0.05, 0.15], 0.006, 0.008, t.x, 0.001)); // fita
+  // o sinal do livro, feito de luz, boiando em cima das páginas
+  if (v >= 0) for (const q of sinal(formaS(v)[1], t.x, t.r2)) l.push(mexe(q, 0.92, 0.095));
   return carved(l, 0.0068);
 }
+const mexe = (p: Prim, k: number, y: number): Prim => { const m = (v: V3): V3 => [v[0] * k, v[1] * k + y, v[2] * k], q = { ...p } as Record<string, unknown>; for (const c of ["a", "b", "c"]) if (q[c]) q[c] = m(q[c] as V3); for (const c of ["r", "h"]) if (q[c]) q[c] = (q[c] as V3).map((n) => n * k); for (const c of ["ra", "rb"]) if (q[c]) q[c] = (q[c] as number) * k; return q as unknown as Prim; };
 // fechado, de frente: só pros ícones
 export function buildLivroFechado(t: TemaS): Geo {
   const fr = (v: V3): V3 => [v[2], v[0], v[1]]; // frente do escudo → +y (o ícone deita a arma)

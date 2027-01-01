@@ -4,7 +4,7 @@ import { sorte, v, type FxHeroi, type V3 } from "./fx-heroi";
 import type { VFX } from "./vfx";
 
 // O que se vê nas habilidades do Clérigo. A luz dele é de vela e de manhã: dourada, morna, e quase sempre vem de cima.
-export interface Mesa { fx: FxHeroi; V: VFX; ponta: () => V3; mao: (s?: "L" | "R") => V3; abala: (p: V3, selo: string, cor: string, k?: number, o?: { obj?: string; n?: number; r?: number; s?: number; dur?: number; po?: string; yaw?: number; gira?: number }) => void; objeto: (id: string, modo: "cai" | "sobe", p: V3, cor: string, t?: number, o?: { s?: number; dur?: number; rot?: number }) => void; acerta: (p: V3, cor: string, y?: number, forte?: boolean) => void; treme: (k: number) => void; arma: () => THREE.Object3D | null; ponta0: () => number }
+export interface Mesa { fx: FxHeroi; V: VFX; ponta: () => V3; mao: (s?: "L" | "R") => V3; abala: (p: V3, selo: string, cor: string, k?: number, o?: { obj?: string; n?: number; r?: number; s?: number; dur?: number; po?: string; yaw?: number; gira?: number }) => void; objeto: (id: string, modo: "cai" | "sobe", p: V3, cor: string, t?: number, o?: { s?: number; dur?: number; rot?: number; raiz?: boolean }) => void; acerta: (p: V3, cor: string, y?: number, forte?: boolean) => void; treme: (k: number) => void; arma: () => THREE.Object3D | null; ponta0: () => number }
 const { sin, cos, PI, random: rnd } = Math;
 const alto = (p: V3, y: number) => p.clone().setY(y);
 const OURO = "#ffd070", VIDA = "#a8ffc0", LEITE = "#fff6d8";

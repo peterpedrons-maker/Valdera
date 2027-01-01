@@ -17,7 +17,7 @@ export function cenasLeva3({ fx, V, ponta, mao, objeto, acerta, treme }: Mesa): 
     "chao-espadas": ({ a, c, dur }) => {
       fx.junta(ponta, c, 0.14, 16, 0.8);
       const l: [number, number][] = [[0, 0]]; roda(5, 1.25, (x, z) => l.push([x, z]), 0.3); roda(7, 2.2, (x, z) => l.push([x, z]), 0.9);
-      l.forEach(([x, z], i) => { const p = v(a.x + x + sorte(0.2), 0, a.z + z + sorte(0.2)), t = 0.18 + i * 0.028; objeto("laminachao", "cai", p, c, t, { s: 0.85 + rnd() * 0.3, dur: dur + 0.2, rot: rnd() * 6.28 }); fx.em(t + 0.2, () => (fx.lascas(alto(p, 0.08), PEDRA, 3, 2.6, { size: 3, grav: 9 }), i % 3 || V.ring(p, 0.6, 0.24, "#ffffff", 0.24))); });
+      l.forEach(([x, z], i) => { const p = v(a.x + x + sorte(0.2), 0, a.z + z + sorte(0.2)), t = 0.18 + i * 0.028; objeto("laminachao", "cai", p, c, t, { s: 0.85 + rnd() * 0.3, dur: dur + 0.2, rot: rnd() * 6.28, raiz: i % 3 === 0 }); fx.em(t + 0.2, () => (fx.lascas(alto(p, 0.08), PEDRA, 3, 2.6, { size: 3, grav: 9 }), i % 3 || V.ring(p, 0.6, 0.24, "#ffffff", 0.24))); });
       fx.em(0.34, () => (fx.glifo(a, "@chao-espadas", c, 2.5, dur - 0.1, { gira: 0.12, op: 0.5 }), V.ring(a, 2.9, 0.4, c, 0.24), treme(0.4)));
       for (let t = 0.7; t < dur; t += 0.13) fx.em(t, () => { const u = rnd() * 6.28, r = rnd() * 2.3; fx.lanca(v(a.x + cos(u) * r, 0.1, a.z + sin(u) * r), v(sorte(0.5), 1, sorte(0.5)), rnd() < 0.5 ? "#ffffff" : c, 0.9, 0.1, 0.2); });
     },
@@ -135,7 +135,7 @@ export function cenasLeva3({ fx, V, ponta, mao, objeto, acerta, treme }: Mesa): 
     // tudo devagar: a lua sobe, as notas caem como pena
     ninar: ({ a, c }) => {
       fx.em(0.3, () => (fx.glifo(a, "@ninar", c, 2.5, 1.8, { gira: 0.14, op: 0.7 }), fx.nevoa(alto(a, 0.4), "#e0d8ff", "#6a5ab0", 22, 0.5, 11, { r: 2.2, life: 1.6 })));
-      fx.em(0.5, () => (V.ring(a, 2.9, 1, c, 0.14), V.light(alto(a, 1.6), c, 4, 1.1, 10), fx.brasao(alto(a, 0.8), "@ninar", "#fff6d0", 1.5, 0.9)));
+      fx.em(0.5, () => (V.ring(a, 2.9, 1, c, 0.14), V.light(alto(a, 1.6), c, 4, 1.1, 10)));
       for (let i = 0; i < 12; i++) fx.em(0.36 + i * 0.07, () => { const g = i * 2.4, r = 0.5 + (i % 4) * 0.5; fx.voa(v(a.x + cos(g) * r, 2.3, a.z + sin(g) * r), i % 2 ? "nota" : "nota2", i % 3 ? c : "#ffffff", v(sorte(0.3), -0.8, sorte(0.3)), 1.5, 0.22); });
     },
     // ================================================================ Ladino
@@ -143,7 +143,7 @@ export function cenasLeva3({ fx, V, ponta, mao, objeto, acerta, treme }: Mesa): 
     estrepes: ({ me, a, c, dur }) => {
       const d = alto(a, 0.3).sub(alto(me, 0.8));
       for (let i = 0; i < 10; i++) fx.em(0.12 + i * 0.008, () => V.spark({ pos: alto(me, 0.8), vel: d.clone().multiplyScalar(3).add(v(sorte(2), 1.4, sorte(2))), color: "#ffffff", color2: c, life: 0.3, size: 3.4, drag: 0.4, grav: 6 } as never));
-      for (let i = 0; i < 16; i++) { const g = i * 2.4, r = Math.sqrt((i + 0.5) / 16) * 2.45; objeto("abrolho", "cai", v(a.x + cos(g) * r, 0, a.z + sin(g) * r), c, 0.14 + rnd() * 0.12, { s: 0.8 + rnd() * 0.5, dur: dur + 0.2, rot: g }); }
+      for (let i = 0; i < 16; i++) { const g = i * 2.4, r = Math.sqrt((i + 0.5) / 16) * 2.45; objeto("abrolho", "cai", v(a.x + cos(g) * r, 0, a.z + sin(g) * r), c, 0.14 + rnd() * 0.12, { s: 0.8 + rnd() * 0.5, dur: dur + 0.2, rot: g, raiz: false }); }
       fx.em(0.34, () => (V.ring(a, 2.8, 0.34, c, 0.2), fx.glifo(a, "@estrepes", c, 2.3, 0.9, { op: 0.6 })));
       for (let t = 0.8; t < dur; t += 0.3) fx.em(t, () => { const u = rnd() * 6.28, r = rnd() * 2.3; V.spark({ pos: v(a.x + cos(u) * r, 0.18, a.z + sin(u) * r), vel: v(0, 0.2, 0), color: "#ffffff", color2: c, life: 0.3, size: 5, drag: 1 }); });
     },

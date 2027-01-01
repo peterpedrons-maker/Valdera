@@ -1,9 +1,9 @@
 // node tools/blender/temas.mjs saida.json : os 26 conjuntos (cor, perfil e enfeites) do jogo, prontos pro Blender
 import { build } from "esbuild"; import fs from "node:fs"; import path from "node:path"; import { pathToFileURL } from "node:url";
 const R = path.resolve(import.meta.dirname, "../.."), saida = path.resolve(process.argv[2] ?? "temas.json");
-const MAIS = { "oficina-armas.ts": "\nexport { T as TODOS };", "armas-suporte.ts": "\nexport { cabeca, PERFIL, FORMA as FORMA_S, BASE };", "armas-ladino.ts": "\nexport { FORMA as FORMA_L };", "armas-bardo.ts": "\nexport { FORMA as FORMA_B, TAMPO };" };
+const MAIS = { "oficina-armas.ts": "\nexport { T as TODOS };", "armas-suporte.ts": "\nexport { cabeca, FORMA as FORMA_S, BASE };", "armas-ladino.ts": "\nexport { FORMA as FORMA_L };", "armas-bardo.ts": "\nexport { FORMA as FORMA_B, TAMPO };" };
 const src = `
-import { TODOS, TEMA } from "${R}/src/game/oficina-armas"; import { cabeca, PERFIL, FORMA_S, BASE, temaS } from "${R}/src/game/armas-suporte"; import { FORMA_L } from "${R}/src/game/armas-ladino"; import { FORMA_B, TAMPO } from "${R}/src/game/armas-bardo";
+import { TODOS, TEMA } from "${R}/src/game/oficina-armas"; import { cabeca, cabecaCetro, FORMA_S, BASE, temaS } from "${R}/src/game/armas-suporte"; import { formaS, pontaCabo, relicario, sinal, SINOS } from "${R}/src/game/armas-sinos"; import { FORMA_L } from "${R}/src/game/armas-ladino"; import { FORMA_B, TAMPO } from "${R}/src/game/armas-bardo";
 import { shineOf, box, cone, ell, ring } from "${R}/src/game/sculpt";
 const Q=[1,-1], PI=Math.PI, volta=(n,f)=>Array.from({length:n},(_,i)=>f(Math.cos(i/n*PI*2),Math.sin(i/n*PI*2),i)).flat();
 const reta=(t)=>(1-0.2*t)*(t<0.8?1:Math.max(0,(1-t)/0.2));
@@ -43,7 +43,7 @@ for (const [nome,v] of Object.entries(ORDEM)) {
     pomo:{ gs:t.pomo(-0.33,1.1), sw:t.pomo(-0.125,0.9), ka:t.pomo(-0.315,0.78), ax:t.pomo(-0.37,0.8), ax2:t.pomo(-0.18,0.66), ma:t.pomo(-0.145,0.85), va:t.pomo(-0.12,0.62), ad:t.pomo(-0.092,0.68) },
     costas:t.costas(1,0.82), costas2:t.costas(0.66,0.43), aletas:t.aletas??null, maca:t.maca(0.56), topo:t.topo(0.6,1), joia:t.joia(0.6,1), topo2:t.topo(0.32,0.56), joia2:t.joia(0.32,0.56),
     arco:{ r:t.arco.r, d:t.arco.d, c:t.arco.c, seg:t.arco.seg??null, pontas:Q.flatMap(q=>t.arco.pontas(q*0.47,t.arco.r,q)), meio:t.arco.meio }, besta:{ sweep:t.besta.sweep, pontas:[...t.besta.pontas(at(1),1),...t.besta.pontas(at(-1),-1)], frente:t.besta.frente(0.38) },
-    orbe:{ core:t.orbe.core, lit:t.orbe.lit, aros:t.orbe.aros, mais:t.orbe.mais?t.orbe.mais(0.094):[] }, escudo:{ ...t.escudo }, baculo:cabeca(s,0.58), sino:PERFIL[s.sino], crista:s.crista(0.2,0), emblema:s.emblema.length?s.emblema:t.escudo.p, garra:FORMA_L[v]??[0,3,0.5], bardo:FORMA_B[v]??[0,0], tampo:TAMPO[v]??"#e4bf84" };
+    orbe:{ core:t.orbe.core, lit:t.orbe.lit, aros:t.orbe.aros, mais:t.orbe.mais?t.orbe.mais(0.094):[] }, escudo:{ ...t.escudo }, baculo:cabeca(s,0.58), cetro:cabecaCetro(s), sino:SINOS[formaS(v)[0]].p, lados:SINOS[formaS(v)[0]].lados, ponta:pontaCabo(formaS(v)[0],s), sinal:sinal(formaS(v)[1],s.g,s.x), capa:formaS(v)[1]%3, rel:relicario(formaS(v)[2],s), crista:s.crista(0.2,0), emblema:s.emblema.length?s.emblema:t.escudo.p, garra:FORMA_L[v]??[0,3,0.5], bardo:FORMA_B[v]??[0,0], tampo:TAMPO[v]??"#e4bf84" };
   const cores=new Set(); JSON.stringify(saida[nome],(a,b)=>{ if (typeof b==="string"&&b[0]==="#") cores.add(b); return b; }); saida[nome].brilho=Object.fromEntries([...cores].map(c=>[c,shineOf(c)]));
 }
 export default saida;`;

@@ -315,20 +315,30 @@ def livro(s):
     def capa():
         c=s.mat(t['r'],'pano'); s.foco+=placa([(-.17,.23),(.17,.23),(.17,-.23),(-.17,-.23)],[c]*2,[(.008,.050,0)],G,.042); s.prims([dict(kind='box',c=[.006,0,0],h=[.166,.038,.222],round=.006,color='#efe2c0')],liso=2); s.prims([dict(kind='cone',a=[-.166,.0,-.226],b=[-.166,.0,.226],ra=.05,rb=.05,reto=1,color=t['r'])],liso=2)
         for z in (-.15,0,.15): s.fio([(-.166+.054*math.cos(a),.054*math.sin(a),z) for a in [pi*.05+i*pi/14 for i in range(14)]],.012,t['g'],'metal')
-        for sx in (-1,1):
-            for sz in (-1,1): s.foco+=placa([(sx*.172,sz*.232),(sx*.172,sz*.150),(sx*.135,sz*.165),(sx*.105,sz*.198),(sx*.09,sz*.232)],[s.mat(t['g'],'metal')]*2,[(.006,.066,0)],G,.055); s.bola((sx*.150,.066,sz*.21),.011,t['gd'],'metal')
-        s.fio([(x,.053,z) for x,z in ((-.118,.185),(.128,.185),(.128,-.185),(-.118,-.185))],.006,t['g'],'metal',fecha=True)
-        s.fio([(.075*math.cos(i*pi/20),.054,.10*math.sin(i*pi/20)) for i in range(40)],.0085,t['g'],'metal',fecha=True); s.bola((0,.056,0),.036,t['x'],'gema',e=(1,1,1.25))
-        for i in range(8): a=i*pi/4; s.fio([(.045*math.cos(a),.056,.058*math.sin(a)),(.07*math.cos(a),.056,.094*math.sin(a))],.006,t['g'],'metal')
+        K=t['capa']
+        if K==0:
+            for sx in (-1,1):
+                for sz in (-1,1): s.foco+=placa([(sx*.172,sz*.232),(sx*.172,sz*.150),(sx*.135,sz*.165),(sx*.105,sz*.198),(sx*.09,sz*.232)],[s.mat(t['g'],'metal')]*2,[(.006,.066,0)],G,.055); s.bola((sx*.150,.066,sz*.21),.011,t['gd'],'metal')
+            s.fio([(x,.053,z) for x,z in ((-.118,.185),(.128,.185),(.128,-.185),(-.118,-.185))],.006,t['g'],'metal',fecha=True)
+        elif K==1: # duas tiras de metal de fora a fora, com cravos
+            for z in (-.168,.168): s.foco+=placa([(-.172,z+.026),(.172,z+.026),(.172,z-.026),(-.172,z-.026)],[s.mat(t['g'],'metal')]*2,[(.006,.064,0)],G,.050); [s.bola((x,.068,z),.0125,t['x'] if i%2 else t['gd'],'gema' if i%2 else 'metal') for i,x in enumerate((-.135,-.068,0,.068,.135))]
+        else: # moldura inteira trabalhada, com pedra nos quatro cantos
+            for w,d in ((.017,.0),(.008,.030)): s.fio([(x,.058,z) for x,z in ((-.155+d,.215-d),(.155-d,.215-d),(.155-d,-.215+d),(-.155+d,-.215+d))],w,t['g'] if d==0 else t['r2'],'metal',fecha=True)
+            for sx in (-1,1):
+                for sz in (-1,1): s.bola((sx*.150,.064,sz*.21),.024,t['x'],'gema')
+        s.prims([ergue(p,.060,1.06) for p in t['sinal']],vx=.0022)
         s.prims([dict(kind='box',c=[.172,0,0],h=[.012,.054,.03],round=.006,color=t['g'])])
     grupo(novos(capa),Matrix.Rotation(math.radians(-9),4,'Y')@Matrix.Rotation(math.radians(-24),4,'Z')); s.foco=[]; return dict(incl=8,folga=1.06)
-def sineta(s):
-    t=s.t
+def sineta(s): # corpo, faces e ponta do cabo são do conjunto (src/game/armas-sinos.ts)
+    t=s.t; nl=t['lados']; liso=nl>8
     def sino():
-        P=t['sino']; h=P[-1][1]; pr=[(r,-z) for r,z in suave([tuple(p) for p in P],26)]; torno(pr+[(pr[-1][0]*.94,pr[-1][1]-.004),(pr[-1][0]*.8,pr[-1][1]+.02)],s.mat(t['g'],'metal'),n=64)
-        for d,w,c in ((1,.012,t['gd']),(.42,.007,t['r2']),(.74,.008,t['x'])): r=min(pr,key=lambda q:abs(q[1]+h*d))[0]; s.fio([(r*1.03*math.cos(i*pi/24),r*1.03*math.sin(i*pi/24),-h*d) for i in range(48)],w,c,'metal',fecha=True)
-        s.bola((0,0,-h-.012),.026,t['gd'],'metal'); cabo(s,.02,.15,.024,3); s.prims([dict(kind='ell',c=[0,0,.175],r=[.036,.036,.032],color=t['g'])]); s.bola((0,0,.212),.019,t['x'],'gema')
-    grupo(novos(sino),Matrix.Rotation(math.radians(26),4,'Y')@Matrix.Rotation(math.radians(16),4,'X')); s.foco=[]; return dict(folga=1.08)
+        P=t['sino']; h=P[-1][1]; pr=[(r,-z) for r,z in suave([tuple(p) for p in P],26)]; o=torno(pr+[(pr[-1][0]*.94,pr[-1][1]-.004),(pr[-1][0]*.8,pr[-1][1]+.02)],s.mat(t['g'],'metal'),n=64 if liso else nl)
+        if not liso:
+            for f in o.data.polygons: f.use_smooth=False
+        N=48 if liso else nl
+        for d,w,c in ((1,.012,t['gd']),(.42,.007,t['r2']),(.74,.008,t['x'])): r=min(pr,key=lambda q:abs(q[1]+h*d))[0]; s.fio([(r*1.03*math.cos(i*2*pi/N),r*1.03*math.sin(i*2*pi/N),-h*d) for i in range(N)],w,c,'metal',fecha=True)
+        s.bola((0,0,-h-.012),.026,t['gd'],'metal'); cabo(s,.02,.15,.024,3); s.prims([desce(p,.168) for p in t['ponta']],vx=.0022)
+    grupo(novos(sino),Matrix.Rotation(math.radians(22),4,'Y')@Matrix.Rotation(math.radians(16),4,'X')); s.foco=[]; return dict(folga=1.08)
 CX=[[(0,.31),(.045,.24),(.09,.13),(.135,.02),(.152,-.07),(.125,-.16),(.06,-.205),(0,-.215)],[(0,.19),(.09,.17),(.155,.09),(.175,0),(.155,-.09),(.09,-.155),(0,-.18)],[(0,.21),(.07,.20),(.115,.14),(.10,.055),(.085,.02),(.12,-.03),(.155,-.10),(.13,-.175),(.06,-.21),(0,-.212)],[(0,.28),(.03,.2),(.075,.10),(.14,0),(.165,-.09),(.12,-.165),(.045,-.18),(0,-.165)],[(0,.13),(.07,.125),(.12,.06),(.145,-.04),(.125,-.14),(.06,-.19),(0,-.2)]]
 def alaude(s):
     t=s.t; f=t['bardo'][0]; M=suave(CX[f],34); P=[(x,z) for x,z in M]+[(-x,z) for x,z in M[-2:0:-1]]; tp=t['tampo']; H,S,V=hsv(tp); mt=mat(cor(H,min(1,S*1.35+.05),V*.92),0,.4,.4,26,.5,(1,1,.07),escuro=.2,coat=.5)
@@ -511,14 +521,27 @@ def aberto(s):
     s.prims([dict(kind='cone',a=[0,-.012,-.19],b=[0,-.012,.19],ra=.030,rb=.030,reto=1,color=t['g'])],liso=2); s.fio(suave([(.0,.045,.16),(.012,.060,-.05),(.0,.055,-.20),(.03,.05,-.28)],30),.011,t['r2'],'pano'); s.fio([(.060*math.cos(i*pi/18),.085,.060*math.sin(i*pi/18)) for i in range(36)],.0075,t['x'],'luz',fecha=True)
     for i in range(3): a=i*2*pi/3+pi/2; b=a+2*pi/3; s.fio([(.058*math.cos(a),.085,.058*math.sin(a)),(.058*math.cos(b),.085,.058*math.sin(b))],.0065,t['x'],'luz')
 def tomo(s): peca(s,lambda:varinha(s),.06,.10,-44,1.05); peca(s,lambda:grupo(novos(lambda:aberto(s)),Matrix.Rotation(math.radians(-22),4,'X')),.13,-.12,8,1.10,.25); s.foco=[]; return conj()
-def t_sineta(s): peca(s,lambda:sineta(s),-.13,.10,-8,1.05,.12); peca(s,lambda:livro(s),.16,-.06,10,.98,.0); s.foco=[]; return conj()
-def caixa(s):
-    t=s.t; G4=s.mat(t['g'],'metal'); s.prims([dict(kind='box',c=[0,0,-.15],h=[.150,.105,.022],round=.01,color=t['g']),dict(kind='box',c=[0,0,-.118],h=[.130,.090,.014],round=.006,color=t['gd']),dict(kind='box',c=[0,0,.108],h=[.138,.095,.015],round=.006,color=t['g'])],vx=.0024); s.prims([dict(kind='box',c=[0,0,0],h=[.108,.070,.100],round=.012,color=t['x'])],papel='luz')
-    for x in (-.118,-.040,.040,.118): s.fio([(x,.084,-.11),(x,.084,.10)],.0115 if abs(x)>.1 else .0075,t['g'],'metal'); 
-    for x0 in (-.079,0,.079): s.fio([(x0+.036*math.cos(a),.084,.055+.040*math.sin(a)) for a in [i*pi/14 for i in range(15)]],.0065,t['gd'],'metal')
-    tel=s.mat(t['r'],'pano'); pts=[(-.155,.115),(0,.235),(.155,.115)]
-    s.foco+=placa([(-.155,.118),(0,.238),(.155,.118)],[tel]*2,[(.010,.100,0)],G,.0); s.fio([(-.158,.100,.118),(0,.100,.240),(.158,.100,.118)],.012,t['g'],'metal'); s.fio([(-.158,.100,.118),(.158,.100,.118)],.010,t['g'],'metal'); s.bola((0,.105,.158),.026,t['x'],'gema'); s.fio([(0,0,.235),(0,0,.33)],.011,t['g'],'metal'); s.fio([(-.034,0,.292),(.034,0,.292)],.010,t['g'],'metal')
-def relicario(s): peca(s,lambda:sineta(s),-.15,.08,-8,1.05,.15); peca(s,lambda:caixa(s),.15,-.06,6,1.12,.0); s.foco=[]; return conj()
+def t_sineta(s): peca(s,lambda:sineta(s),-.17,.08,-6,1.28,.16); peca(s,lambda:livro(s),.14,-.03,10,.95,.0); s.foco=[]; return conj()
+def ergue(p,y,k):
+    p=dict(p)
+    for q in 'abc':
+        if isinstance(p.get(q),list): p[q]=[p[q][0]*k,p[q][1]*k+y,p[q][2]*k]
+    for q in 'rh':
+        if isinstance(p.get(q),list): p[q]=[v*k for v in p[q]]
+    for q in ('ra','rb'):
+        if q in p: p[q]=p[q]*k
+    return p
+def depe(p,k=1.35): # a peça do jogo fica de pé no y; aqui o alto é o z e a frente é o y
+    p=dict(p)
+    for q in 'abcrh':
+        if isinstance(p.get(q),list): v=p[q]; p[q]=[v[0]*k,v[2]*k,v[1]*k]
+    if p.get('rot'): r=p['rot']; p['rot']=[-r[0],-r[2],-r[1]]
+    for q in ('ra','rb','round'):
+        if p.get(q): p[q]=p[q]*k
+    return p
+def caixa(s): # o relicário do conjunto: casa, ostensório, cálice, cruz, torre ou arca
+    t=s.t; L=[depe(p) for p in t['rel']]; s.prims([p for p in L if p['color']!=t['x']],vx=.0024); s.prims([p for p in L if p['color']==t['x']],papel='luz')
+def relicario(s): peca(s,lambda:sineta(s),-.17,.10,-6,1.28,.15); peca(s,lambda:caixa(s),.13,-.04,5,1.12,.0); s.foco=[]; return conj()
 def estandarte(s):
     t=s.t; zt=.70; haste(s,-.24,zt,.024,(.13,)); cabo(s,-.17,.09,.028,4); lamina(s,.20,zt+.03,.055,.018,0,False,lambda q:.6+q*1.6 if q<.25 else max(0,(1-q)/.75)); torno([(.025,zt-.06),(.040,zt-.04),(.042,zt+.03),(.03,zt+.05)],s.mat(t['g'],'metal'))
     s.fio([(-.235,0.03,zt-.03),(.235,.03,zt-.03)],.017,t['w'],'madeira'); [s.bola((q*.245,.03,zt-.03),.028,t['g'],'metal') for q in (-1,1)]; F=[(-.205,zt-.05),(.205,zt-.05),(.205,.16),(.0,.27),(-.205,.16)]

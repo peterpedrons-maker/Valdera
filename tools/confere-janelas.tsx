@@ -24,6 +24,8 @@ import { RECURSO } from "../src/sim/data/oficios";
 import { rostoDe } from "../src/ui/kit";
 import { Quests } from "../src/ui/Windows";
 import { Skills } from "../src/ui/Skills";
+import { DONS, donsDe, pontosDom } from "../src/sim/data/talentos";
+import atlas from "../src/atlas.json";
 import { Conquistas } from "../src/ui/Conquistas";
 import { Faccao } from "../src/ui/Faccao";
 import { Leilao } from "../src/ui/Leilao";
@@ -76,6 +78,17 @@ for (const cls of CLS) {
     }
   }
   for (const lv of [1, 4, 5, 20, 50]) { const c = new Character(fighter(cls, lv, false)); assert.ok(renderToStaticMarkup(<Skills game={{ ch: c } as never} hud={{ level: lv, sp: c.d.sp, choose: false, bar: [] } as never} start={() => () => {}} place={() => {}} />).length > 500), n++; }
+  // árvore: os dois caminhos, com passivas pela metade e no máximo; ninguém põe ponto onde não pode, e refazer devolve tudo
+  for (const via of PATHS[cls]!) for (const lv of [5, 10, 22, 50]) {
+    const c = new Character(fighter(cls, lv, false)); c.d.path = via.id; c.learn();
+    for (const d of [...donsDe(cls), ...donsDe(cls), ...donsDe(cls)]) c.poeDons({ ...c.d.dons, [d.id]: (c.d.dons?.[d.id] ?? 0) + 1 });
+    assert.equal(c.donsLivres, 0, `${cls} ${lv}: sobrou ponto de passiva`);
+    const t = renderToStaticMarkup(<Skills game={{ ch: c } as never} hud={{ level: lv, sp: c.d.sp, choose: false, bar: [] } as never} start={() => () => {}} place={() => {}} />); assert.ok(!/undefined|NaN/.test(t) && donsDe(cls).every((d) => t.includes(d.name)), `${cls} ${via.id} ${lv}`), n++;
+    for (const r of [{ "maestria-nada": 1 }, { [donsDe(cls)[3].id]: 1 }, Object.fromEntries(donsDe(cls).map((d) => [d.id, 3])), { [donsDe(cls)[0].id]: 4 }, { [donsDe(cls)[0].id]: -1 }, { constructor: 1 }, { [DONS.find((d) => d.cls !== cls)!.id]: 1 }] as Record<string, number>[]) assert.ok(c.poeDons(r), `passou: ${JSON.stringify(r)}`);
+    c.refazHabilidades(), assert.ok(!c.d.dons && c.donsLivres === pontosDom(lv));
+  }
+  for (const d of donsDe(cls)) assert.ok((atlas.golpes.map as Record<string, number>)[d.id] !== undefined, `sem ícone: ${d.id}`);
+  for (const q of classSkills(cls)) assert.ok(q.soon || q.id === "montar" || (atlas.golpes.map as Record<string, number>)[q.id] !== undefined, `sem ícone: ${q.id}`);
   // leilão: comprar, com anúncio de item e de recurso, sem prazo nenhum escrito
   { const c = new Character(fighter(cls, 40, false)), it = Object.values(c.d.equip)[0]!, lotes = [{ id: 1, dono: "x", nome: "Zoio", cls: "ladino", nv: 22, item: it, qtd: 1, preco: 900 }, { id: 2, dono: "eu", nome: "Eu", rec: "minerio-cru", qtd: 40, preco: 7 }]; const g = { ch: c, pedeSocial() {}, social: { pregao: { rev: 1, lotes, gaveta: { ouro: 5, itens: [], rec: {}, livro: [] } } } } as never, h = { level: 40, gold: 1e5, talk: null, social: { eu: { id: "eu" } } } as never, t = renderToStaticMarkup(<Leilao game={g} hud={h} />); assert.ok(t.includes("Zoio") && !/undefined|NaN|horas|acabando/.test(t), t.slice(0, 200)), n++; }
   // facção: antes do nível, escolhendo, e dos dois lados com cada reputação, com e sem notícia da guerra

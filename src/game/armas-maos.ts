@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { formaS, relicario } from "./armas-sinos";
 import type { TemaS } from "./armas-suporte";
 import type { Tema } from "./oficina-armas";
 import { alongZ, blade, carved, ext, paintGeo, type Geo, type V3 } from "./rig";
@@ -165,14 +166,8 @@ export function buildTomo(s: TemaS, aberto: Geo): Geo {
   const runas = Array.from({ length: 9 }, (_, i) => { const a = (i / 9) * PI * 2; return paintGeo(new THREE.BoxGeometry(i % 2 ? 0.012 : 0.03, 0.03, 0.006).rotateY(-a + PI / 2).translate(Math.cos(a) * 0.255, 0.05 + Math.sin(a * 3) * 0.012, Math.sin(a) * 0.255), s.x); });
   return une([aberto.clone().scale(1.18, 1.18, 1.18) as Geo, carved(l, 0.0074), ...runas]);
 }
-// RELICÁRIO: casinha de metal com telhado, janela acesa nos quatro lados e a cruz em cima
-export function buildRelicario(s: TemaS, v: number): Geo {
-  const l: Prim[] = [box([0, -0.07, 0], [0.085, 0.012, 0.062], s.gd, 0.005), box([0, 0, 0], [0.072, 0.062, 0.05], s.g, 0.006), ...Q.flatMap((a) => Q.map((b) => cone([a * 0.072, -0.065, b * 0.05], [a * 0.072, 0.066, b * 0.05], 0.0105, 0.0105, s.gd, 0.002)))];
-  for (const q of Q) l.push(box([0, 0.0, q * 0.05], [0.034, 0.04, 0.006], s.x, 0.012), ell([0, 0.04, q * 0.05], [0.034, 0.022, 0.006], s.x, 0.002), box([q * 0.072, 0, 0], [0.006, 0.036, 0.022], s.x, 0.008), box([q * 0.044, 0.1, 0], [0.056, 0.0075, 0.062], s.r, 0.003, [0, 0, -q * 0.72]));
-  l.push(cone([0, 0.136, -0.06], [0, 0.136, 0.06], 0.0105, 0.0105, s.g, 0.002), box([0, 0.19, 0], [0.0075, 0.045, 0.0075], s.g, 0.002), box([0, 0.2, 0], [0.027, 0.0075, 0.0075], s.g, 0.002));
-  if (v % 2) l.push(...Q.map((q) => ell([0, 0.143, q * 0.062], [0.013, 0.013, 0.013], s.g, 0.002)), ...Q.flatMap((q) => cadeia([[[q * 0.08, -0.07, 0], 0.005], [[q * 0.088, -0.13, 0], 0.006], [[q * 0.088, -0.16, 0], 0.011]], s.r2, 0.002)));
-  return carved(l, 0.0066);
-}
+// RELICÁRIO: casa, ostensório, cálice, cruz de altar, torre ou arca, conforme o conjunto (armas-sinos.ts)
+export const buildRelicario = (s: TemaS, v: number): Geo => carved(relicario(formaS(v)[2], s), 0.0062);
 // LANTERNA: pendurada pela argola (0, 0, 0), corpo de metal e vidro aceso. Pende sempre a prumo (Hero.pendura)
 export function buildLanterna(s: TemaS, v: number): Geo {
   const y = -0.19, l: Prim[] = [ring([0, -0.018, 0], 0.024, 0.0062, s.g, 0.002, { rot: [PI / 2, 0, 0] }), cone([0, -0.045, 0], [0, -0.075, 0], 0.011, 0.014, s.gd, 0.003), cone([0, -0.07, 0], [0, -0.115, 0], 0.022, 0.072, s.g, 0.006), ell([0, -0.118, 0], [0.076, 0.011, 0.076], s.gd, 0.003), ell([0, y - 0.078, 0], [0.072, 0.014, 0.072], s.gd, 0.004), cone([0, y - 0.085, 0], [0, y - 0.115, 0], 0.045, 0.014, s.g, 0.006)];
