@@ -150,7 +150,7 @@ export interface Pescado { id: string; cm: number; novo: boolean; recorde: boole
 export function anota(ch: Character, id: string, cm: number): Pescado {
   const a = (ch.d.peixes ??= {}), era = a[id] ?? 0;
   if (cm > era) a[id] = cm;
-  if (!era) soma(ch.d, "album-12"), soma(ch.d, "album-24"), id.startsWith("lenda-") && (soma(ch.d, "lenda-1"), soma(ch.d, "lenda-6"));
+  if (!era) for (const c of id.startsWith("lenda-") ? ["lenda-1", "lenda-6"] : ["album-12", "album-24"]) soma(ch.d, c);
   return { id, cm, novo: !era, recorde: !!era && cm > era };
 }
 // ------------------------------------------------------------------ pontos no mundo

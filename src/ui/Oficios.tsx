@@ -1,3 +1,4 @@
+import { ESPECIES, FAMILIA_P, LENDAS_P, lendaDe } from "@/sim/data/peixes";
 import { chanceMao } from "@/sim/data/cozinha";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { sfx } from "@/game/audio";
@@ -33,14 +34,28 @@ const Dica = ({ p, id, usar, botao }: { p: P; id: string; usar?: boolean; botao?
 
 // ------------------------------------------------------------------ janela
 export function Oficios({ game, hud }: P) {
-  const [aba, setAba] = useState<"meus" | "livro">(fixa ? "livro" : "meus");
+  const [aba, setAba] = useState<"meus" | "livro" | "album">(fixa ? "livro" : "meus");
   return (
     <div className="oficios-j">
       <nav className="tabs">
         <button className={aba === "meus" ? "on" : ""} aria-pressed={aba === "meus"} onClick={() => (sfx.click(), setAba("meus"))}>Meus ofícios</button>
         <button className={aba === "livro" ? "on" : ""} aria-pressed={aba === "livro"} onClick={() => (sfx.click(), setAba("livro"))}>Livro de receitas</button>
+        <button className={aba === "album" ? "on" : ""} aria-pressed={aba === "album"} onClick={() => (sfx.click(), setAba("album"))}>Álbum de pesca</button>
       </nav>
-      {aba === "meus" ? <Meus game={game} hud={hud} /> : <Livro game={game} hud={hud} />}
+      {aba === "meus" ? <Meus game={game} hud={hud} /> : aba === "album" ? <Album game={game} /> : <Livro game={game} hud={hud} />}
+    </div>
+  );
+}
+// o que já se pescou e o tamanho do maior. O que falta aparece só no contorno, com a faixa em que mora
+function Album({ game }: { game: P["game"] }) {
+  const a = game.ch.d.peixes ?? {}, rios = ESPECIES.filter((id) => !lendaDe(id)), tem = rios.filter((id) => a[id]).length, um = (id: string, nome: string) => (
+    <li key={id} className={a[id] ? "" : "falta"} {...tipFor(() => <><h5>{a[id] ? nome : "Ainda não pescou"}</h5><p>{a[id] ? `O seu maior tem ${a[id]} cm.` : lendaDe(id) ? "Lendário: aparece uma vez em centenas de peixadas." : id.startsWith("peixer") ? "Peixe raro." : "Peixe comum desta faixa."}</p>{a[id] && lendaDe(id) && <p className="dim">{lendaDe(id)!.fala}</p>}</>)}><Icon of="itens" id={id} label={a[id] ? nome : "peixe que falta"} /><b>{a[id] ? nome : "?"}</b><small>{a[id] ? `${a[id]} cm` : " "}</small></li>
+  );
+  return (
+    <div className="album">
+      <p><b>{tem} de {rios.length}</b> espécies. O álbum guarda o maior de cada uma. Doze, 24 e os lendários valem conquista, com título.</p>
+      {GRAUS.map((g) => <section key={g}><h4>{OFICIOS.pesca.ponto[g]}<small>Pesca {NIVEL_T[g]}</small></h4><ul>{FAMILIA_P.map((f) => um(`${f}-${g}`, RECURSO[`${f}-${g}`].nome))}</ul></section>)}
+      <section className="lendas"><h4>Lendários<small>um em cada faixa</small></h4><ul>{LENDAS_P.map((l) => um(l.id, l.nome))}</ul></section>
     </div>
   );
 }
@@ -172,7 +187,7 @@ export function Bancada({ game, hud, em, longe }: P & { em: Oficina; longe?: boo
       <li key={k} className={ok ? "tem" : "falta"}>
         <button aria-expanded={aqui ? undefined : on} onClick={() => (sfx.click(), aqui ? vaiPra(k) : setAbre(on ? null : k))}>
           <span className="pic"><Icon of="itens" id={icone(k)} /></span>
-          <span className="of-nome"><b>{nomeDe(k)}</b><small>{so < v * vezes && ok ? "Usa um melhor no lugar" : aqui ? "Ver a receita" : on ? "Fechar" : "Onde achar"}</small></span>
+          <span className="of-nome"><b>{nomeDe(k)}</b><small>{so < v * vezes && ok ? k.startsWith("peixe-") ? "Usa outro peixe no lugar" : "Usa um melhor no lugar" : aqui ? "Ver a receita" : on ? "Fechar" : "Onde achar"}</small></span>
           <span className="tem-de"><b>{t.toLocaleString("pt-BR")}</b> / {(v * vezes).toLocaleString("pt-BR")}</span>
         </button>
         {on && !aqui && <div className="onde"><Dica p={{ game, hud }} id={k} botao /></div>}

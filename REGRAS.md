@@ -27,7 +27,7 @@ A luta é ágil. A evolução é lenta.
 ## 2. Ritmo de luta
 
 1. **Andar** fica como está: 4,5 quadrados por segundo.
-2. **Golpe automático** no alvo encostado: o tempo entre um e outro é o da arma (1,45 s com daikatana, 1,7 s com
+2. **Golpe automático** no alvo encostado: o tempo entre um e outro é o da arma (1,45 s com alabarda, 1,7 s com
    montante, 2 s com besta), antes dos bônus de velocidade.
 3. **Intervalo de 1 segundo entre habilidades**, qualquer que seja. O golpe automático não conta.
 4. **Recargas em três faixas:** curtas (4 a 12 s), médias (15 a 45 s) e fortes (1 a 3 min).
@@ -94,7 +94,7 @@ personagem do fim do jogo tem dois pontos fortes, não quatro.
 
 ### O que o equipamento pede
 
-| Nível do item | Montante | Daikatana | Armadura de placas |
+| Nível do item | Montante | Alabarda | Armadura de placas |
 |---|---|---|---|
 | 1 | FOR 11 | FOR 9, DES 7 | VIT 6 |
 | 10 | FOR 21 | FOR 15, DES 11 | VIT 12 |
@@ -103,67 +103,56 @@ personagem do fim do jogo tem dois pontos fortes, não quatro.
 | 60 | FOR 73 | FOR 50, DES 36 | VIT 47 |
 | 90 | FOR 105 | FOR 71, DES 51 | VIT 68 |
 
-Fórmulas: montante `10 + 1,05 × nível`; daikatana `8 + 0,7 × nível` e `6 + 0,5 × nível`; placas
+Fórmulas: montante `10 + 1,05 × nível`; alabarda `8 + 0,7 × nível` e `6 + 0,5 × nível`; placas
 `5 + 0,7 × nível`. No 100, a arma e a armadura consomem uns 70% dos pontos do Guerreiro de montante e
-60% do de daikatana. O resto é escolha.
+60% do de alabarda. O resto é escolha.
 
-### As armas de cada classe: duas mãos, ou uma mão e a esquerda
+### As armas de cada classe
 
-Pedido do dono, 31/12/2026. Toda classe escolhe, **desde o nível 1**: uma arma de **duas mãos**, que bate mais, ou uma de **uma mão** com uma peça na
-**esquerda**, que troca parte do dano por outra coisa. Nenhuma tem efeito especial: a diferença está só nos atributos, e cada classe puxa pra um lado (Guerreiro
-técnica, Paladino luz, Caçadora pontaria, Bárbaro fúria, Mago poder, Clérigo fé, Bardo ritmo, Ladino precisão). Penetração é só da Caçadora. Arma não dá vida.
+Pedido do dono, 31/12/2026, lista fechada com o grupo. Cada classe tem três ou quatro armas, **todas desde o nível 1**, e **cada uma é um item só**: de duas mãos, um
+par (uma igual em cada mão) ou um conjunto (arma e a peça da esquerda, que vêm, se reforçam e se trocam juntas). Nenhuma tem efeito especial: a diferença está só nos
+atributos. O Cetro se segura com uma mão. Penetração é só da Besta Pesada. A Daikatana saiu daqui e fica guardada pra uma classe futura, o Samurai.
 
-Números do nível 20, sem raridade nem reforço:
+Números do nível 20, peça de ferro, sem raridade nem reforço (tirados do jogo):
 
-| Classe | Peça | Mãos | Golpe | Atributos | Pede |
+| Classe | Arma | É | Golpe | Atributos | Pede |
 |---|---|---|---|---|---|
-| Guerreiro | Montante | duas | 1,75 s | +105 Ataque, +18 Precisão, +3% Dano de habilidade, +3% Bloqueio | FOR 31 |
-|  | Daikatana | duas | 1,45 s | +90 Ataque, +30 Precisão, +2% Taxa crítica, +3% Dano de habilidade | FOR 22, DES 16 |
-|  | Espada Longa | uma | 1,3 s | +81 Ataque, +27 Precisão, +3% Velocidade de ataque, +3% Bloqueio | FOR 28 |
-|  | Broquel | esquerda |  | +30 Defesa, +8.5% Bloqueio, +2% Velocidade de ataque | FOR 18 |
-| Paladino | Martelo de Guerra | duas | 1,95 s | +122 Ataque, +18 Precisão, +6% Força de buff e cura, +4% Dano de habilidade | FOR 30 |
-|  | Espada | uma | 1,45 s | +91 Ataque, +28 Precisão, +2% Velocidade de ataque, +2 Regeneração de MP | FOR 22, DES 12 |
-|  | Maça | uma | 1,7 s | +100 Ataque, +18 Precisão, +3.5% Força de buff e cura, +25 MP máx. | FOR 29 |
-|  | Escudo | esquerda |  | +42 Defesa, +14% Bloqueio, +2.5% Resistência mágica | FOR 18 |
-| Caçadora | Arco Longo | duas | 1,7 s | +88 Ataque, +40 Precisão, +2% Taxa crítica | DES 25, FOR 10 |
-|  | Besta | duas | 2,05 s | +99 Ataque, +27 Precisão, +3.5% Penetração | DES 32 |
-|  | Besta de Mão | uma | 1,4 s | +69 Ataque, +27 Precisão, +3% Velocidade de ataque, +2.5% Penetração | DES 28 |
-|  | Aljava | esquerda |  | +12 Ataque, +13 Precisão, +2% Velocidade de ataque | DES 18 |
-| Bárbaro | Machado | duas | 1,95 s | +116 Ataque, +15 Precisão, +13% Dano crítico | FOR 33 |
-|  | Machados Gêmeos | duas | 1,55 s | +99 Ataque, +27 Precisão, +3% Velocidade de ataque, +2% Taxa crítica | FOR 23, DES 13 |
-|  | Machado de Mão | uma | 1,4 s | +84 Ataque, +21 Precisão, +3% Velocidade de ataque, +7% Dano crítico | FOR 28 |
-|  | Machadinha | esquerda |  | +16 Ataque, +3.5% Velocidade de ataque | FOR 18 |
-| Mago | Cajado de Cristal | duas | 1,7 s | +108 Ataque mágico, +42 Precisão, +2.5% Dano de habilidade, +36 MP máx. | INT 33 |
-|  | Varinha de Cristal | uma | 1,4 s | +83 Ataque mágico, +54 Precisão, +3% Velocidade de ataque, +1.5% Taxa crítica | INT 24, DES 12 |
-|  | Orbe de Cristal | esquerda |  | +15 Ataque mágico, +1.5% Taxa crítica, +3 Regeneração de MP | INT 18 |
-| Clérigo | Báculo | duas | 1,7 s | +96 Ataque mágico, +39 Precisão, +3.5% Força de buff e cura, +36 MP máx. | INT 25, VIT 10 |
-|  | Sineta | uma | 1,4 s | +80 Ataque mágico, +51 Precisão, +3% Velocidade de ataque, +2.5% Força de buff e cura | INT 20, VIT 15 |
-|  | Livro | esquerda |  | +3.5% Força de buff e cura, +3 Regeneração de MP, +3.5% Resistência mágica | INT 15 |
-| Bardo | Alaúde | duas | 1,7 s | +102 Ataque mágico, +39 Precisão, +5% Força de buff e cura | INT 22, DES 13 |
-|  | Flauta | duas | 1,45 s | +92 Ataque mágico, +51 Precisão, +4% Velocidade de ataque, +1.5% Velocidade de movimento | INT 18, DES 19 |
-|  | Trompa | uma | 1,5 s | +83 Ataque mágico, +42 Precisão, +3.5% Força de buff e cura, +29 MP máx. | INT 20, DES 13 |
-|  | Tamboril | esquerda |  | +7 Ataque mágico, +3% Força de buff e cura, +2.5% Velocidade de ataque, +1.5% Velocidade de movimento | INT 15 |
-| Ladino | Adagas | duas | 1,2 s | +75 Ataque, +31 Precisão, +3% Velocidade de ataque, +2% Taxa crítica, +1.5% Velocidade de movimento | DES 25, FOR 10 |
-|  | Garras | duas | 1,4 s | +86 Ataque, +18 Precisão, +10% Dano crítico, +1.5% Velocidade de movimento | DES 32 |
-|  | Espada Curta | uma | 1,5 s | +83 Ataque, +27 Precisão, +1.5% Taxa crítica, +7% Dano crítico | DES 27 |
-|  | Adaga de Aparar | esquerda |  | +10 Ataque, +10 Esquiva, +1.5% Taxa crítica | DES 18 |
+| Guerreiro | Montante | duas mãos | 1,8 s | +107 Ataque, +18 Precisão, +4% Bloqueio | FOR 31 |
+|  | Alabarda | duas mãos | 1,5 s | +91 Ataque, +36 Precisão, +2,5% Taxa crítica | FOR 22, DES 16 |
+|  | Espadas Gêmeas | par | 1,2 s | +77 Ataque, +27 Precisão, +3% Velocidade de ataque, +7% Dano crítico | FOR 24, DES 12 |
+|  | Espada e Broquel | conjunto | 1,3 s | +78 Ataque, +27 Precisão, +3% Velocidade de ataque, +30 Defesa, +10% Bloqueio | FOR 28 |
+| Paladino | Maça e Escudo | conjunto | 1,6 s | +96 Ataque, +24 Precisão, +2,5% Força de buff e cura, +42 Defesa, +14% Bloqueio | FOR 22 |
+|  | Martelo de Guerra | duas mãos | 2 s | +125 Ataque, +18 Precisão, +3,5% Força de buff e cura | FOR 30 |
+|  | Mangual | duas mãos | 1,7 s | +106 Ataque, +33 Precisão, +36 MP máx., +2 Regeneração de MP | FOR 25, DES 9 |
+|  | Maça e Lanterna Sagrada | conjunto | 1,6 s | +89 Ataque, +24 Precisão, +7,5% Força de buff e cura, +4 Regeneração de MP | FOR 21, INT 10 |
+| Caçador | Arco Longo | duas mãos | 1,7 s | +88 Ataque, +40 Precisão, +2% Taxa crítica | DES 25, FOR 10 |
+|  | Besta Pesada | duas mãos | 2,1 s | +99 Ataque, +27 Precisão, +3,5% Penetração | DES 32 |
+|  | Bestas Leves | par | 1,3 s | +70 Ataque, +27 Precisão, +3% Velocidade de ataque, +2% Velocidade de movimento | DES 29 |
+| Bárbaro | Machado | duas mãos | 2 s | +116 Ataque, +15 Precisão, +13% Dano crítico | FOR 33 |
+|  | Machados Gêmeos | par | 1,6 s | +99 Ataque, +27 Precisão, +3% Velocidade de ataque, +2% Taxa crítica | FOR 23, DES 13 |
+|  | Clava de Guerra | duas mãos | 2,2 s | +131 Ataque, +15 Precisão, +3% Dano de habilidade | FOR 34 |
+| Mago | Cajado de Cristal | duas mãos | 1,7 s | +108 Ataque mágico, +42 Precisão, +2,5% Dano de habilidade, +36 MP máx. | INT 33 |
+|  | Varinha e Orbe de Cristal | conjunto | 1,5 s | +98 Ataque mágico, +54 Precisão, +2% Velocidade de ataque, +2% Taxa crítica, +2 Regeneração de MP | INT 24, DES 12 |
+|  | Foice Arcana | duas mãos | 1,5 s | +99 Ataque mágico, +51 Precisão, +11% Dano crítico | INT 27, DES 8 |
+|  | Varinha e Tomo de Cristal | conjunto | 1,5 s | +97 Ataque mágico, +48 Precisão, +3% Dano de habilidade, +36 MP máx. | INT 30 |
+| Clérigo | Cetro | uma mão | 1,7 s | +96 Ataque mágico, +39 Precisão, +3,5% Força de buff e cura, +36 MP máx. | INT 25, VIT 10 |
+|  | Sineta e Livro | conjunto | 1,5 s | +86 Ataque mágico, +51 Precisão, +2% Velocidade de ataque, +3 Regeneração de MP, +3% Resistência mágica | INT 20, VIT 15 |
+|  | Estandarte | duas mãos | 1,6 s | +88 Ataque mágico, +39 Precisão, +6,5% Força de buff e cura, +1,5% Velocidade de movimento | INT 20, VIT 14 |
+|  | Sineta e Relicário | conjunto | 1,5 s | +83 Ataque mágico, +45 Precisão, +5,5% Força de buff e cura, +22 MP máx. | INT 23, VIT 12 |
+| Bardo | Alaúde | duas mãos | 1,7 s | +102 Ataque mágico, +39 Precisão, +5% Força de buff e cura | INT 22, DES 13 |
+|  | Flauta | duas mãos | 1,5 s | +92 Ataque mágico, +51 Precisão, +4% Velocidade de ataque, +1,5% Velocidade de movimento | INT 18, DES 19 |
+|  | Maracas | par | 1,3 s | +87 Ataque, +30 Precisão, +3% Velocidade de ataque, +2% Taxa crítica | DES 27 |
+| Ladino | Adagas | par | 1,2 s | +75 Ataque, +31 Precisão, +3% Velocidade de ataque, +2% Taxa crítica | DES 25, FOR 10 |
+|  | Garras | par | 1,4 s | +86 Ataque, +18 Precisão, +10% Dano crítico | DES 32 |
+|  | Espada e Adaga | par | 1,4 s | +82 Ataque, +27 Precisão, +15 Esquiva | DES 29 |
 
-- **Trocar:** pôr uma arma de duas mãos manda a peça da esquerda pra bolsa. Pôr uma peça na esquerda com arma de duas mãos na mão puxa da bolsa a melhor arma de
-  uma mão da classe. Sem espaço, ou sem arma de uma mão, não troca, e avisa por quê.
-- **A peça da esquerda é uma peça como as outras:** cai, se compra (Nilo, enferrujada e de bronze), se fabrica, tem raridade, encaixe, bônus sorteado, reforço e desmanche.
-- **O orbe e o livro saíram da varinha e da sineta.** Quem já tinha varinha ou sineta ganhou o par uma vez só, da mesma raridade, reforço e encaixes: na mão se a
-  arma estava equipada, na bolsa ou no armazém se estava guardada. Sem espaço, espera até abrir (`src/sim/pares.ts`).
-- **Treino:** a arma nova divide o da irmã (Espada Longa com Montante, Martelo de Guerra com Maça, Machado de Mão com Machado, Espada Curta com Adagas, Besta de
-  Mão com Besta, Trompa com Alaúde).
-- **No corpo:** a aljava fica nas costas e o tamboril no cinto, sempre à vista (com a trompa, o Bardo sopra com uma mão e bate com a outra). Orbe e livro boiam.
-- **Todas as habilidades da classe funcionam com todas as armas dela.** O gesto muda junto: os machados gêmeos batem um
-  braço de cada vez, a besta dá coice, a varinha risca o ar.
-- **Mais ataque rende mais nas habilidades**, porque o dano delas sai do ataque. **Mais velocidade e precisão rendem no golpe
-  automático** e contra quem desvia. Medido com o robô nos níveis 10, 20 e 35: cada arma fica a uns 15% da primeira da classe.
-- **Trocar no meio do caminho:** o treino é separado e o requisito é outro, então a troca custa tempo, não ouro.
-- A besta tem o mesmo alcance do arco (6), e a varinha o mesmo do cajado (5). O báculo, a sineta, o alaúde e a flauta também alcançam 5.
-
----
+- **Quem já tinha arma antiga** recebeu a nova no lugar dela uma vez só, da mesma raridade, reforço e encaixes (`src/sim/pares.ts`). Nada se perde.
+- **Todas as habilidades da classe funcionam com todas as armas dela.** O gesto muda junto: o par bate um braço de cada vez, a alabarda varre, a foice ceifa.
+- **Cada caminho tem as suas armas:** a Maestria do caminho deixa as habilidades dele até 10% mais fortes com elas na mão. Com as outras, tudo continua funcionando.
+- **Maracas são de perto:** o Bardo com elas bate com ataque físico, encostado. Com Alaúde ou Flauta, de longe.
+- **Sineta com Livro e Sineta com Relicário** têm seis desenhos cada, um por material: sino, capa do livro e relicário mudam de forma, não só de cor.
+- **Mais ataque rende mais nas habilidades**, porque o dano delas sai do ataque. **Mais velocidade e precisão rendem no golpe automático** e contra quem desvia.
+- Alcance: arco e bestas 6, arma de magia e instrumento de longe 5, o resto encostado.
 
 ### Refazer pontos
 
@@ -283,10 +272,166 @@ As datas são as mesmas pra toda classe; os nomes abaixo são os do Guerreiro.
 
 ### Os dois caminhos
 
-- No **nível 5** você escolhe o **principal**, que vai até o fim.
-- Do **outro caminho** dá pra pegar só as 5 primeiras, nos níveis **15, 25, 30, 40 e 60**. A janela diz isso antes e depois da escolha.
-- Cada uma do outro caminho **custa 1 ponto pra abrir** e evolui só até o 19, sem livros nem cristais.
-- Trocar o principal só com o Pergaminho do Esquecimento, raro.
+- No **nível 5** você escolhe o **principal**. Do **outro caminho** dá pra pegar metade das habilidades, mais tarde.
+- A janela (tecla K) mostra os dois lado a lado, em árvore: quadrado é habilidade, redondo é passiva. Dá pra montar o plano e só depois confirmar em **Aprender**. Refazer
+  pontos devolve tudo.
+- As armas de cada caminho aparecem no alto dele e acendem quando estão na mão.
+
+### Habilidades e passivas da reforma (01/01/2027)
+
+Três habilidades novas por classe (uma de todos no 18, uma de cada caminho no 25) e quatro passivas por caminho (níveis 10, 20, 30 e 40), de três graus cada, compradas
+com ponto. O dano é o do nível 1 da habilidade. Regra de balanço: um caminho inteiro não passa de uns 15% a mais de força (`npm run dons`).
+**Guerreiro**
+
+| Nv | Habilidade | De quem | O que faz | Recarga |
+|---|---|---|---|---|
+| 18 | **Chão de Espadas** | da classe | Crava lâminas numa área de 5 × 5, a até 5 quadrados: por 5 segundos, quem estiver dentro leva **28%** de dano por segundo, ferido duas vezes a cada segundo. | 16 s |
+| 25 | **Salto Cortante** | Caminho da Lâmina | Salta a até 5 quadrados e cai cortando: **135%** de dano numa área de 3 × 3. | 13 s |
+| 25 | **Lâmina Cravada** | Caminho da Fortaleza | Crava a arma no chão: **125%** de dano numa área de 5 × 5, e por 4 segundos todos que ela pegou só atacam você. | 16 s |
+
+| Nv | Passiva | Caminho | Efeito nos três graus |
+|---|---|---|---|
+| 10 | **Maestria da Lâmina** | Caminho da Lâmina | Com Alabarda ou Espadas Gêmeas na mão, as habilidades deste caminho ficam 4 / 7 / 10% mais fortes. |
+| 20 | **Ritmo de Batalha** | Caminho da Lâmina | Cada golpe ou habilidade que acerta deixa você 0,8 / 1,4 / 2% mais forte, até cinco vezes. Quatro segundos sem acertar, e o ritmo se perde. |
+| 30 | **Corte Fundo** | Caminho da Lâmina | Seus sangramentos duram 12 / 24 / 36% a mais, e cada segundo a mais também fere. |
+| 40 | **Sem Descanso** | Caminho da Lâmina | Cada inimigo que você derruba adianta todas as suas recargas em 0,5 / 1 / 1,5 s. |
+| 10 | **Maestria da Fortaleza** | Caminho da Fortaleza | Com Montante ou Espada e Broquel na mão, as habilidades deste caminho ficam 4 / 7 / 10% mais fortes. |
+| 20 | **Postura Firme** | Caminho da Fortaleza | Atordoamento, lentidão e prisão duram 10 / 20 / 30% menos em você. |
+| 30 | **Mão Pesada** | Caminho da Fortaleza | Suas habilidades de um alvo só batem 3 / 6 / 9% mais forte. |
+| 40 | **Cercado** | Caminho da Fortaleza | Cada inimigo a até 2 quadrados tira 1 / 1,6 / 2,2% do dano que você recebe, até cinco inimigos. |
+
+**Paladino**
+
+| Nv | Habilidade | De quem | O que faz | Recarga |
+|---|---|---|---|---|
+| 18 | **Martelo de Luz** | da classe | Um martelo de luz cai do alto, a até 5 quadrados: **135%** de dano numa área de 3 × 3, e todos ficam atordoados por 1 segundo. | 14 s |
+| 25 | **Martelo Orbital** | Caminho do Cruzado | Um martelo de luz gira em volta de você por 6 segundos, e vai aonde você for: **30%** de dano a cada volta, numa área de 5 × 5. | 20 s |
+| 25 | **Lume no Chão** | Caminho do Guardião | Deixa uma luz acesa no lugar, a até 5 quadrados: por 8 segundos, numa área de 5 × 5, você e o grupo recuperam **1,5%** da vida por segundo, e os inimigos levam **24%** de dano. | 18 s |
+
+| Nv | Passiva | Caminho | Efeito nos três graus |
+|---|---|---|---|
+| 10 | **Maestria do Cruzado** | Caminho do Cruzado | Com Martelo de Guerra ou Mangual na mão, as habilidades deste caminho ficam 4 / 7 / 10% mais fortes. |
+| 20 | **Juramento Ardente** | Caminho do Cruzado | A explosão do Juramento bate 25 / 50 / 75% mais forte em quem está em volta do alvo, e alcança um quadrado a mais. |
+| 30 | **Mão da Justiça** | Caminho do Cruzado | Suas habilidades têm 2 / 4 / 6% a mais de chance de crítico. |
+| 40 | **Fogo Sagrado** | Caminho do Cruzado | Suas habilidades em área batem 3 / 6 / 9% mais forte. |
+| 10 | **Maestria do Guardião** | Caminho do Guardião | Com Maça e Escudo ou Maça e Lanterna Sagrada na mão, as habilidades deste caminho ficam 4 / 7 / 10% mais fortes. |
+| 20 | **Juramento Sereno** | Caminho do Guardião | A explosão do Juramento também recupera 0,8 / 1,4 / 2% da vida de quem é do grupo e está por perto. |
+| 30 | **Passo Firme** | Caminho do Guardião | Você fica 15 / 30 / 45% menos tempo lento ou preso. |
+| 40 | **Voz de Comando** | Caminho do Guardião | A Palavra Dura dura 10 / 20 / 30% a mais, e volta mais cedo na mesma medida. |
+
+**Caçador**
+
+| Nv | Habilidade | De quem | O que faz | Recarga |
+|---|---|---|---|---|
+| 18 | **Flecha Ricochete** | da classe | Acerta um inimigo a até 6 quadrados e salta pra mais três que já estejam na luta: **135%** de dano em cada um. | 10 s |
+| 25 | **Barragem** | Caminho do Tiro | Por 3 segundos, atira sem parar num leque à frente, na direção do alvo: **48%** de dano a cada instante em todos a até 5 quadrados. Dá pra andar. Outro ataque interrompe. | 18 s |
+| 25 | **Falcão** | Caminho da Sombra | Chama um falcão por 12 segundos: ele mergulha no seu alvo a cada 1,6 segundo, com **55%** de dano. | 30 s |
+
+| Nv | Passiva | Caminho | Efeito nos três graus |
+|---|---|---|---|
+| 10 | **Maestria do Atirador** | Caminho do Tiro | Com Arco ou Besta Pesada na mão, as habilidades deste caminho ficam 4 / 7 / 10% mais fortes. |
+| 20 | **Cadência** | Caminho do Tiro | Cada tiro seguido no mesmo alvo bate 0,7 / 1,1 / 1,5% mais forte que o anterior, até cinco vezes. Trocar de alvo começa de novo. |
+| 30 | **Vista Longa** | Caminho do Tiro | Suas habilidades de tiro alcançam 1 quadrado a mais. |
+| 40 | **Ponta de Aço** | Caminho do Tiro | Seus críticos causam 5 / 10 / 15% a mais de dano. |
+| 10 | **Maestria da Sombra** | Caminho da Sombra | Com Bestas Leves na mão, as habilidades deste caminho ficam 4 / 7 / 10% mais fortes. |
+| 20 | **Veneno Forte** | Caminho da Sombra | Seus venenos causam 6 / 12 / 18% a mais de dano. |
+| 30 | **Mão Firme** | Caminho da Sombra | Quando a sua armadilha dispara, o Sumiço volta 3 / 6 / 9 s mais cedo. |
+| 40 | **Pés Leves** | Caminho da Sombra | Depois de usar uma habilidade, você anda 4 / 8 / 12% mais rápido por 3 segundos. |
+
+**Bárbaro**
+
+| Nv | Habilidade | De quem | O que faz | Recarga |
+|---|---|---|---|---|
+| 18 | **Três Abalos** | da classe | Três pancadas no chão, cada uma maior que a outra: **72%** de dano em 3 × 3, depois em 5 × 5, depois em 7 × 7. Quem está colado leva as três. | 14 s |
+| 25 | **Furacão** | Caminho da Fúria | Roda com a arma por 4 segundos, andando: **42%** de dano duas vezes por segundo numa área de 5 × 5, e os de fora são puxados um passo pra dentro. Outro ataque interrompe. | 18 s |
+| 25 | **Raízes** | Caminho do Totem | O chão agarra: **85%** de dano numa área de 5 × 5, a até 5 quadrados, e todos ficam presos por 2 segundos. | 20 s |
+
+| Nv | Passiva | Caminho | Efeito nos três graus |
+|---|---|---|---|
+| 10 | **Maestria da Fúria** | Caminho da Fúria | Com Machado ou Machados Gêmeos na mão, as habilidades deste caminho ficam 4 / 7 / 10% mais fortes. |
+| 20 | **Cicatrizes** | Caminho da Fúria | Cada golpe que você leva deixa a sua próxima habilidade 2 / 3 / 4% mais forte, até cinco golpes. |
+| 30 | **Sangue no Fio** | Caminho da Fúria | Seus cortes sangram 7 / 14 / 21% a mais. |
+| 40 | **Última Fúria** | Caminho da Fúria | Com a Fúria cheia, seus críticos causam 8 / 16 / 24% a mais de dano. |
+| 10 | **Maestria do Totem** | Caminho do Totem | Com Clava de Guerra na mão, as habilidades deste caminho ficam 4 / 7 / 10% mais fortes. |
+| 20 | **Elo dos Totens** | Caminho do Totem | Seus totens e os Espíritos do Mato ficam 15 / 30 / 45% mais tempo. |
+| 30 | **Couro de Bicho** | Caminho do Totem | 2 / 4 / 6% a mais de vida máxima. |
+| 40 | **Passo do Gigante** | Caminho do Totem | Suas habilidades em área deixam os inimigos lentos por 1 / 1,6 / 2,2 s. |
+
+**Mago**
+
+| Nv | Habilidade | De quem | O que faz | Recarga |
+|---|---|---|---|---|
+| 18 | **Onda de Gelo** | da classe | Uma onda de gelo se abre num leque de 3 quadrados à frente: **170%** de dano, e todos ficam lentos por 3 segundos. | 11 s |
+| 25 | **Redemoinho de Fogo** | Caminho dos Elementos | Um redemoinho de chamas avança devagar por 7 quadrados: **210%** de dano em cada um que ele tocar. | 15 s |
+| 25 | **Dreno Arcano** | Caminho Arcano | Puxa a força do alvo, a até 6 quadrados: **170%** de dano, e você recupera **5%** da mana. | 10 s |
+
+| Nv | Passiva | Caminho | Efeito nos três graus |
+|---|---|---|---|
+| 10 | **Maestria Elemental** | Caminho dos Elementos | Com Foice Arcana ou Varinha e Orbe na mão, as habilidades deste caminho ficam 4 / 7 / 10% mais fortes. |
+| 20 | **Faísca** | Caminho dos Elementos | As reações entre elementos causam 8 / 16 / 24% a mais de dano. |
+| 30 | **Três Elementos** | Caminho dos Elementos | Fogo, gelo e raio, um atrás do outro em qualquer ordem: a próxima magia sai 8 / 13 / 18% mais forte. |
+| 40 | **Calor** | Caminho dos Elementos | Crítico de magia deixa o alvo queimando: mais 12 / 24 / 36% de dano em 4 segundos. |
+| 10 | **Maestria Arcana** | Caminho Arcano | Com Cajado ou Varinha e Tomo na mão, as habilidades deste caminho ficam 4 / 7 / 10% mais fortes. |
+| 20 | **Memória** | Caminho Arcano | Suas habilidades gastam 4 / 8 / 12% menos mana. |
+| 30 | **Mente Rápida** | Caminho Arcano | Você conjura 4 / 8 / 12% mais depressa. |
+| 40 | **Familiar Fiel** | Caminho Arcano | O Familiar bate 12 / 24 / 36% mais forte, e fica esse tanto a mais. |
+
+**Clérigo**
+
+| Nv | Habilidade | De quem | O que faz | Recarga |
+|---|---|---|---|---|
+| 18 | **Anel de Sol** | da classe | Um anel de luz se abre até 3 quadrados: **110%** de dano nos inimigos, e você e quem for do grupo ali dentro recuperam **4%** da vida. | 14 s |
+| 25 | **Sino da Vigília** | Caminho da Luz | Deixa um sino no lugar por 12 segundos. A cada 2 segundos ele toca, e todo o grupo a até 3 quadrados recupera **3%** da vida. | 26 s |
+| 25 | **Cruz de Fogo** | Caminho do Juízo | Uma cruz de luz se acende no chão, a até 6 quadrados, com 5 de ponta a ponta: por 5 segundos, quem pisa nela leva **52%** de dano por segundo. | 14 s |
+
+| Nv | Passiva | Caminho | Efeito nos três graus |
+|---|---|---|---|
+| 10 | **Maestria da Luz** | Caminho da Luz | Com Cetro ou Sineta e Relicário na mão, as habilidades deste caminho ficam 4 / 7 / 10% mais fortes. |
+| 20 | **Cântico** | Caminho da Luz | Cada cura seguida sai 1,5 / 2,5 / 3,5% mais forte que a anterior, até cinco. Seis segundos sem curar, e começa de novo. |
+| 30 | **Mão Leve** | Caminho da Luz | Suas curas gastam 6 / 12 / 18% menos mana. |
+| 40 | **Luz que Fica** | Caminho da Luz | Quem você cura com o Alento recupera mais 8 / 16 / 24% do que recebeu, aos poucos, por 4 segundos. |
+| 10 | **Maestria do Juízo** | Caminho do Juízo | Com Estandarte ou Sineta e Livro na mão, as habilidades deste caminho ficam 4 / 7 / 10% mais fortes. |
+| 20 | **Luz Partilhada** | Caminho do Juízo | A parte do seu dano que vira cura é 10 / 20 / 30% maior. |
+| 30 | **Voz Alta** | Caminho do Juízo | A Badalada e o Raio de Sol alcançam 1 quadrado a mais. |
+| 40 | **Sem Perdão** | Caminho do Juízo | Em inimigo com menos da metade da vida, você causa 3 / 6 / 9% a mais de dano. |
+
+**Bardo**
+
+| Nv | Habilidade | De quem | O que faz | Recarga |
+|---|---|---|---|---|
+| 18 | **Onda de Som** | da classe | Uma onda atravessa 6 quadrados em linha reta, numa faixa de 3 de largura: **160%** de dano em todos no caminho. | 9 s |
+| 25 | **Dança das Maracas** | Caminho da Guerra | Seis golpes no ritmo, em quem está na frente: **46%** de dano cada um. | 9 s |
+| 25 | **Canção de Ninar** | Caminho da Estrada | Uma cantiga mansa numa área de 5 × 5, a até 6 quadrados: todos dormem por **3%**, ou até alguém bater neles. Em chefe e em jogador, metade do tempo. | 24 s |
+
+| Nv | Passiva | Caminho | Efeito nos três graus |
+|---|---|---|---|
+| 10 | **Maestria da Guerra** | Caminho da Guerra | Com Maracas na mão, as habilidades deste caminho ficam 4 / 7 / 10% mais fortes. |
+| 20 | **Pé no Ritmo** | Caminho da Guerra | Com uma canção no ar, você ataca 3 / 6 / 9% mais rápido. |
+| 30 | **Viva!** | Caminho da Guerra | Cada inimigo que você derruba alonga os seus reforços em 0,7 / 1,4 / 2 s. |
+| 40 | **Corpo Fechado** | Caminho da Guerra | Com uma canção no ar, você recebe 2 / 4 / 6% menos dano. |
+| 10 | **Maestria da Estrada** | Caminho da Estrada | Com Alaúde ou Flauta na mão, as habilidades deste caminho ficam 4 / 7 / 10% mais fortes. |
+| 20 | **Verso de Praga** | Caminho da Estrada | Quando cai um inimigo com a sua Sátira, ela pula pro mais próximo, com 50 / 75 / 100% do tempo dela. |
+| 30 | **Voz de Estandarte** | Caminho da Estrada | Suas canções chegam no grupo 1 / 2 / 3 quadrados mais longe. |
+| 40 | **Dedos Rápidos** | Caminho da Estrada | Suas habilidades voltam 2 / 4 / 6% mais cedo. |
+
+**Ladino**
+
+| Nv | Habilidade | De quem | O que faz | Recarga |
+|---|---|---|---|---|
+| 18 | **Estrepes** | da classe | Espalha pontas de ferro numa área de 5 × 5, a até 5 quadrados: por 6 segundos, quem pisa leva **27%** de dano por segundo e anda 40% mais devagar. | 16 s |
+| 25 | **Bomba de Veneno** | Caminho do Veneno | Um frasco estoura numa área de 5 × 5, a até 5 quadrados: **45%** de dano, e todos ficam envenenados por 6 segundos, com {d} de dano ao todo. | 15 s |
+| 25 | **Passo entre Sombras** | Caminho da Emboscada | Passa por até três inimigos num piscar, cortando cada um: **150%** de dano. Você termina atrás do último, e ele leva um instante pra se virar. | 18 s |
+
+| Nv | Passiva | Caminho | Efeito nos três graus |
+|---|---|---|---|
+| 10 | **Maestria do Veneno** | Caminho do Veneno | Com Garras na mão, as habilidades deste caminho ficam 4 / 7 / 10% mais fortes. |
+| 20 | **Ferida Aberta** | Caminho do Veneno | Cada golpe seu estica em 0,3 / 0,6 / 0,9 s o sangramento e o veneno que já estão no alvo, até 8 segundos. |
+| 30 | **Sangue Ruim** | Caminho do Veneno | Inimigo que você envenena ou faz sangrar causa 3 / 6 / 9% menos dano enquanto isso dura. |
+| 40 | **Antídoto** | Caminho do Veneno | 4 / 8 / 12% do dano dos seus venenos e sangramentos volta como vida. |
+| 10 | **Maestria da Emboscada** | Caminho da Emboscada | Com Adagas ou Espada e Adaga na mão, as habilidades deste caminho ficam 4 / 7 / 10% mais fortes. |
+| 20 | **Embalo** | Caminho da Emboscada | Cada inimigo que você derruba tira 35 / 70 / 100% do que falta na recarga do Passo nas Costas. |
+| 30 | **Lâmina Fria** | Caminho da Emboscada | Seus críticos causam 5 / 10 / 15% a mais de dano. |
+| 40 | **Vulto** | Caminho da Emboscada | Depois de sumir ou pular pras costas de alguém, você anda 8 / 16 / 24% mais rápido por 3 segundos. |
 
 ---
 
@@ -407,7 +552,7 @@ Dois jeitos de lutar, com qualquer uma das duas armas:
 
 ### Armas
 
-| | Montante | Daikatana |
+| | Montante | Alabarda |
 |---|---|---|
 | Ataque da arma | 100% | 89% |
 | Golpe automático | 1,7 s | 1,45 s |
@@ -415,7 +560,7 @@ Dois jeitos de lutar, com qualquer uma das duas armas:
 | Atributos | FOR alta, sobra pra VIT | FOR e DES divididas |
 | Rende mais contra | alvo lento (uns 2 a 7% a mais) | alvo que desvia (uns 5 a 18% a mais, do nível 30 pra cima) |
 
-Contra um alvo comum, as duas ficam a até 8% uma da outra. A daikatana ainda desvia mais: 22% dos
+Contra um alvo comum, as duas ficam a até 8% uma da outra. A alabarda ainda desvia mais: 22% dos
 golpes no nível 50, contra 9% do montante.
 
 **Como ler as tabelas:** o efeito vai do nível 1 ao 19 da habilidade. A porcentagem de dano é sobre o seu
@@ -495,7 +640,7 @@ Chefes não são empurrados nem puxados, e o atordoamento neles dura metade.
 | | Atributos | Onde põe os pontos |
 |---|---|---|
 | **Montante, Lâmina** | FOR 122, VIT 85 | Golpe Brutal, Golpe Triplo, Giro, Redemoinho, Tempestade |
-| **Daikatana, Lâmina** | FOR 91, DES 72, VIT 88 | Golpe Triplo, Sangria, Corte em Linha, Sede de Sangue, Ritmo |
+| **Alabarda, Lâmina** | FOR 91, DES 72, VIT 88 | Golpe Triplo, Sangria, Corte em Linha, Sede de Sangue, Ritmo |
 | **Montante, Fortaleza com um pouco de Lâmina** | FOR 110, VIT 100 | Abalo, Pele de Ferro, Muralha, Baluarte e Golpe Triplo do outro caminho |
 
 ---
@@ -837,7 +982,7 @@ Os dois tanques provocam desde o nível 10, e puxam o bando inteiro no 12 e no 1
 | Reforço | Defesa e resistência | O maior do jogo: ataque, crítico e velocidade do grupo |
 | Cura | A maior do jogo, num alvo e em área | Uma ou outra, pequena |
 | Levantar quem caiu | **Só ele** | Não |
-| Armas | Báculo, ou Sineta e Livro, de longe | Alaúde, Flauta, ou Trompa e Tamboril, de longe |
+| Armas | Cetro, Estandarte, Sineta e Livro, ou Sineta e Relicário, de longe | Alaúde ou Flauta, de longe; Maracas, de perto |
 | Roupa | Tecido, com corte próprio | Couro, com corte próprio |
 | Atributos | Inteligência e Vitalidade | Inteligência e Destreza |
 | Caminhos | **Luz** (cura) e **Juízo** (dano sagrado) | **Guerra** (canções de ataque) e **Estrada** (dano e truque) |
@@ -893,10 +1038,10 @@ com cinco pessoas e 9 de 9 com três, em 4 a 5 minutos; sem cura, 0 de 9; sem ta
 
 ## 10c. Clérigo
 
-Báculo, ou livro aberto numa mão e sineta na outra. O golpe automático alcança 5 quadrados, também **só parado**. Bate menos que os outros e
+Cetro, Estandarte, ou sineta numa mão e livro ou relicário na outra. O golpe automático alcança 5 quadrados, também **só parado**. Bate menos que os outros e
 aguenta mais que qualquer um que luta de longe.
 
-- **Bate com o ataque mágico**, como o Mago, com arma mais fraca: `14 + 4 × nível` no báculo, contra `16 + 4,5 × nível` no cajado.
+- **Bate com o ataque mágico**, como o Mago, com arma mais fraca: `14 + 4 × nível` no cetro, contra `16 + 4,5 × nível` no cajado.
 - **As curas gastam muita mana de propósito.** É o que ele precisa administrar: numa luta longa contra cinco, a mana chega perto de acabar.
 - **Armadura de tecido:** as mesmas peças do Mago, que nele ganham outro corte (hábito, estola, mitra). O item é o mesmo, então serve pros dois.
 - **Reviver:** ninguém mais tem. De pé, levanta um amigo do grupo caído por perto. Caído, levanta o próprio Clérigo, no lugar em que caiu e sem perder
@@ -1145,7 +1290,7 @@ Segundos até vencer, e a vida que sobra. Guerreiro da Lâmina do lado, pra comp
 A simulação mostrou três problemas nos números antigos, que estas fórmulas corrigem:
 
 1. **Monstro comum morria em 1 a 2 segundos.** Agora tem umas 3 vezes mais vida.
-2. **O acerto ficava sempre no máximo (98%).** A daikatana não teria razão de existir.
+2. **O acerto ficava sempre no máximo (98%).** A segunda arma não teria razão de existir.
 3. **O nível 99 viria em umas 35 horas**, contra as milhares que a gente tinha combinado.
 
 ### Fórmulas novas (L = nível)
@@ -1434,7 +1579,7 @@ Esses números são com a primeira arma. Com a segunda, no nível 20 e no mesmo 
 
 | | 1 javali | 1 urso | 3 javalis | Rei Sepulto |
 |---|---|---|---|---|
-| Guerreiro: montante / daikatana | 7,3 / 7,1 s | 12,2 / 13,2 s | 21,1 / 22,5 s | 151 / 155 s |
+| Guerreiro: montante / alabarda | 7,3 / 7,1 s | 12,2 / 13,2 s | 21,1 / 22,5 s | 151 / 155 s |
 | Paladino: espada / maça | 7,4 / 7,2 s | 16,6 / 15,8 s | 24,4 / 24,3 s | 180 / 171 s |
 | Caçadora: arco / besta | 7,7 / 7,6 s | 15,8 / 15,4 s | 25,3 / 24,2 s | 259 / 235 s |
 | Bárbaro: machado / gêmeos | 8,0 / 7,8 s | 13,8 / 16,0 s | 22,5 / 23,6 s | 172 / 176 s |
@@ -1710,7 +1855,7 @@ Dados em `src/sim/data/montarias.ts`; regras em `monta`, `apeia` e `naSela` (`sr
 2. **Teste jogando** e ajuste dos números.
 3. ✅ As cinco classes até o nível 20.
 4. ✅ Refino, encaixes, acessórios e armazém.
-5. ✅ A segunda arma de cada classe: daikatana, maça, besta, dois machados, varinha e orbe.
+5. ✅ A segunda arma de cada classe: alabarda, maça, besta, dois machados, varinha e orbe.
 6. Do 20 ao 100: faixas de equipamento, habilidades, regiões e masmorras. O plano está no [`MUNDO.md`](MUNDO.md).
 
 ---
@@ -1732,6 +1877,12 @@ Dados em `src/sim/data/montarias.ts`; regras em `monta`, `apeia` e `naSela` (`sr
 - **Regiões de origem:** 8 ou mais, cada uma com um ganho e uma perda. Exemplos: mais vida e menos XP;
   mais dano e menos defesa; mais mana e menos vida.
 - **Nações e PvP**, que dependem do jogo online. Grupo, amigos, guilda, troca, barraca e conversa já têm regra e janela: [`SOCIAL.md`](SOCIAL.md).
+
+## Arena e mercado das cidades
+
+- **Arena de PvP** (tecla V, de qualquer lugar): 1x1 e 2x2, fila, ligas e temporada. Regras e números em [`ARENA-PVP.md`](ARENA-PVP.md). **Por enquanto, qualquer nível
+  entra e enfrenta qualquer nível**, pra testar (dono, 01/01/2027). Depois: nível 10 em diante e no máximo 5 de diferença.
+- **Mercado:** dez cidades têm agora joalheiro, gravador de runas e leiloeiro (`src/sim/data/mercado.ts`), e o ferreiro de cada uma vende as armas da faixa dali e tem forja.
 
 ## Conquistas
 

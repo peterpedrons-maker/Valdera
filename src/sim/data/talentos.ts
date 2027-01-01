@@ -51,7 +51,7 @@ export const DONS: Dom[] = [
     { id: "juramento-sereno", lv: 20, name: "Juramento Sereno", color: "#b8ffd0", val: [0.8, 1.4, 2], desc: "A explosão do Juramento também recupera {v} da vida de quem é do grupo e está por perto." },
     { id: "passo-firme", lv: 30, name: "Passo Firme", color: "#c8d8f0", val: [15, 30, 45], desc: "Você fica {v} menos tempo lento ou preso." },
     { id: "voz-comando", lv: 40, name: "Voz de Comando", color: "#ffd24a", val: [10, 20, 30], desc: "A Palavra Dura dura {v} a mais, e volta mais cedo na mesma medida.", mod: (s, v) => (s.id === "palavra-dura" && s.val ? { val: [s.val[0] * (1 + v / 100), s.val[1] * (1 + v / 100)], cd: s.cd * (1 - v / 100) } : null) }),
-  ...arvore("cacador", "atirador", maestria("cacador", "atirador", "Maestria do Atirador", "#e8c86a", { arco: "Arco", besta: "Besta" }),
+  ...arvore("cacador", "atirador", maestria("cacador", "atirador", "Maestria do Atirador", "#e8c86a", { arco: "Arco", besta: "Besta Pesada" }),
     { id: "cadencia", lv: 20, name: "Cadência", color: "#f0d890", val: [0.7, 1.1, 1.5], selo: true, desc: "Cada tiro seguido no mesmo alvo bate {v} mais forte que o anterior, até cinco vezes. Trocar de alvo começa de novo." },
     { id: "vista-longa", lv: 30, name: "Vista Longa", color: "#b8e0a0", val: [1], un: " quadrado", desc: "Suas habilidades de tiro alcançam {v} a mais.", mod: (s, v) => ((s.range ?? 0) >= 4 && ["bolt", "blast", "ground", "line", "curse"].includes(s.kind) ? { range: s.range! + v } : null) },
     { id: "ponta-aco", lv: 40, name: "Ponta de Aço", color: "#d0d8e8", val: [5, 10, 15], desc: "Seus críticos causam {v} a mais de dano." }),

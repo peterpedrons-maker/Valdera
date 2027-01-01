@@ -1,4 +1,7 @@
 # Duas mãos, ou uma mão e acessório: toda classe escolhe
+
+**O que vale no jogo está em [`REGRAS.md`](REGRAS.md), seção 3.** Este arquivo é a história das ideias; a lista final está no fim dele.
+
 Pedido do dono, 31/12/2026: "todas classes terem opções de arma de duas mãos, ou armas de uma mão/acessório". Aceito pelo dono em 31/12/2026 e feito. O pandeiro virou **tamboril**, preso no cinto (Kurt: o pandeiro não ficava legal; tampava o rosto).
 
 | Classe | Duas mãos | Uma mão | Mão esquerda |

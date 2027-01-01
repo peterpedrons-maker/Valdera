@@ -196,6 +196,137 @@ As receitas de coleta pedem nível do ofício e **nunca falham**. O risco fica s
 
 ---
 
+### Leva de 01/01/2027: peixes, carne, pratos e 16 tônicos
+
+**Peixes** (`src/sim/data/peixes.ts`). Cada faixa tem três comuns, um raro e um lendário (0,4% de chance). Nas receitas, qualquer comum da faixa vale pelo outro. Todo peixe
+tem tamanho, e o **Álbum de pesca** (janela de Ofícios) guarda o maior de cada um. Há quatro conquistas, três com título.
+
+| Pesca | Comuns | Raro | Lendário |
+|---|---|---|---|
+| 1 | Piaba, Barrigudinho, Cascudo | Piaba Dourada | Dona Piaba |
+| 10 | Lambari, Traíra, Mandi | Traíra Negra | Dente-de-Prego |
+| 20 | Dourado, Piau, Corvina | Dourado Real | Sol do Lago |
+| 30 | Surubim, Tucunaré, Pacu | Tucunaré Azul | Bigode de Ferro |
+| 40 | Pirarucu, Tambaqui, Pirarara | Pirarucu Vermelho | A Velha do Poço |
+| 50 | Jaú, Piraíba, Enguia | Jaú Branco | O Sem-Fundo |
+
+**Carne** vem junto do couro, com a Faca.
+
+**Pratos** (um por vez, 20 minutos, fora de luta):
+
+| Prato | Ofício | Nível | O que faz |
+|---|---|---|---|
+| Caldo de Piaba | Pesca | 1 | +6% de vida. |
+| Caldo de Lambari | Pesca | 10 | +8% de vida. |
+| Caldo de Dourado | Pesca | 20 | +10% de vida. |
+| Caldo de Surubim | Pesca | 30 | +12% de vida. |
+| Caldo de Pirarucu | Pesca | 40 | +14% de vida. |
+| Caldo de Jaú | Pesca | 50 | +16% de vida. |
+| Piaba na Brasa | Pesca | 3 | +4% de ataque. |
+| Lambari na Brasa | Pesca | 12 | +5,5% de ataque. |
+| Dourado na Brasa | Pesca | 22 | +7% de ataque. |
+| Surubim na Brasa | Pesca | 32 | +8,5% de ataque. |
+| Pirarucu na Brasa | Pesca | 42 | +10% de ataque. |
+| Jaú na Brasa | Pesca | 52 | +11,5% de ataque. |
+| Ensopado de Piaba | Pesca | 4 | +7% de defesa e resistência mágica. |
+| Ensopado de Lambari | Pesca | 13 | +9,5% de defesa e resistência mágica. |
+| Ensopado de Dourado | Pesca | 23 | +12% de defesa e resistência mágica. |
+| Ensopado de Surubim | Pesca | 33 | +14,5% de defesa e resistência mágica. |
+| Ensopado de Pirarucu | Pesca | 43 | +17% de defesa e resistência mágica. |
+| Ensopado de Jaú | Pesca | 53 | +19,5% de defesa e resistência mágica. |
+| Piaba em Crosta de Sal | Pesca | 5 | Sofre 3% menos dano. |
+| Lambari em Crosta de Sal | Pesca | 14 | Sofre 4% menos dano. |
+| Dourado em Crosta de Sal | Pesca | 24 | Sofre 5% menos dano. |
+| Surubim em Crosta de Sal | Pesca | 34 | Sofre 6% menos dano. |
+| Pirarucu em Crosta de Sal | Pesca | 44 | Sofre 7% menos dano. |
+| Jaú em Crosta de Sal | Pesca | 54 | Sofre 8% menos dano. |
+| Moqueca de Piaba | Pesca | 6 | +20% de recuperação de mana. |
+| Moqueca de Lambari | Pesca | 15 | +28% de recuperação de mana. |
+| Moqueca de Dourado | Pesca | 25 | +36% de recuperação de mana. |
+| Moqueca de Surubim | Pesca | 35 | +44% de recuperação de mana. |
+| Moqueca de Pirarucu | Pesca | 45 | +52% de recuperação de mana. |
+| Moqueca de Jaú | Pesca | 55 | +60% de recuperação de mana. |
+| Torta de Piaba | Pesca | 7 | +3% de velocidade de ataque. |
+| Torta de Lambari | Pesca | 16 | +4% de velocidade de ataque. |
+| Torta de Dourado | Pesca | 26 | +5% de velocidade de ataque. |
+| Torta de Surubim | Pesca | 36 | +6% de velocidade de ataque. |
+| Torta de Pirarucu | Pesca | 46 | +7% de velocidade de ataque. |
+| Torta de Jaú | Pesca | 56 | +8% de velocidade de ataque. |
+| Espeto Apimentado de Piaba | Pesca | 8 | +1,5% de taxa crítica. |
+| Espeto Apimentado de Lambari | Pesca | 17 | +2% de taxa crítica. |
+| Espeto Apimentado de Dourado | Pesca | 27 | +2,5% de taxa crítica. |
+| Espeto Apimentado de Surubim | Pesca | 37 | +3% de taxa crítica. |
+| Espeto Apimentado de Pirarucu | Pesca | 47 | +3,5% de taxa crítica. |
+| Espeto Apimentado de Jaú | Pesca | 57 | +4% de taxa crítica. |
+| Assado de Lebre | Pesca | 3 | +3,5% de vida e +2,5% de ataque. |
+| Assado de Javali | Pesca | 12 | +5% de vida e +3,5% de ataque. |
+| Assado de Cervo | Pesca | 22 | +6,5% de vida e +4,5% de ataque. |
+| Assado de Urso | Pesca | 32 | +8% de vida e +5,5% de ataque. |
+| Assado de Alce | Pesca | 42 | +9,5% de vida e +6,5% de ataque. |
+| Assado de Fera Antiga | Pesca | 52 | +11% de vida e +7,5% de ataque. |
+| Guisado de Lebre | Pesca | 5 | +4,5% de defesa e resistência mágica e +30% de recuperação de vida. |
+| Guisado de Javali | Pesca | 14 | +6% de defesa e resistência mágica e +45% de recuperação de vida. |
+| Guisado de Cervo | Pesca | 24 | +7,5% de defesa e resistência mágica e +60% de recuperação de vida. |
+| Guisado de Urso | Pesca | 34 | +9% de defesa e resistência mágica e +75% de recuperação de vida. |
+| Guisado de Alce | Pesca | 44 | +10,5% de defesa e resistência mágica e +90% de recuperação de vida. |
+| Guisado de Fera Antiga | Pesca | 54 | +12% de defesa e resistência mágica e +105% de recuperação de vida. |
+| Sopa de Cura de Trevo | Ervas | 4 | Suas curas e reforços ficam 3% mais fortes e +10% de recuperação de mana. |
+| Sopa de Cura de Malva | Ervas | 13 | Suas curas e reforços ficam 4% mais fortes e +15% de recuperação de mana. |
+| Sopa de Cura de Lanterna | Ervas | 23 | Suas curas e reforços ficam 5% mais fortes e +20% de recuperação de mana. |
+| Sopa de Cura de Flor de Sal | Ervas | 33 | Suas curas e reforços ficam 6% mais fortes e +25% de recuperação de mana. |
+| Sopa de Cura de Flor-de-gelo | Ervas | 43 | Suas curas e reforços ficam 7% mais fortes e +30% de recuperação de mana. |
+| Sopa de Cura de Flor-do-vento | Ervas | 53 | Suas curas e reforços ficam 8% mais fortes e +35% de recuperação de mana. |
+| Caldeirada de Riacho | Pesca | 9 | +1,2% de taxa crítica e +2,4% de velocidade de ataque. |
+| Caldeirada de Rio | Pesca | 18 | +1,6% de taxa crítica e +3,2% de velocidade de ataque. |
+| Caldeirada de Lago | Pesca | 28 | +2% de taxa crítica e +4% de velocidade de ataque. |
+| Caldeirada de Brejo | Pesca | 38 | +2,4% de taxa crítica e +4,8% de velocidade de ataque. |
+| Caldeirada de Poço | Pesca | 48 | +2,8% de taxa crítica e +5,6% de velocidade de ataque. |
+| Caldeirada de Rei | Pesca | 58 | +3,2% de taxa crítica e +6,4% de velocidade de ataque. |
+| Bolinho de Piaba | Pesca | 2 | Anda 4% mais rápido por 10 minutos. Petisco: soma com o prato, e um toma o lugar do outro. |
+| Bolinho de Dourado | Pesca | 21 | Anda 6% mais rápido por 10 minutos. Petisco: soma com o prato, e um toma o lugar do outro. |
+| Bolinho de Pirarucu | Pesca | 41 | Anda 8% mais rápido por 10 minutos. Petisco: soma com o prato, e um toma o lugar do outro. |
+| Iscas de Piaba | Pesca | 4 | Coleta 8% mais rápido por 10 minutos. Petisco: soma com o prato, e um toma o lugar do outro. |
+| Iscas de Dourado | Pesca | 23 | Coleta 12% mais rápido por 10 minutos. Petisco: soma com o prato, e um toma o lugar do outro. |
+| Iscas de Pirarucu | Pesca | 43 | Coleta 16% mais rápido por 10 minutos. Petisco: soma com o prato, e um toma o lugar do outro. |
+| Chá de Trevo | Ervas | 3 | +40% de recuperação de vida por 10 minutos. Petisco: soma com o prato, e um toma o lugar do outro. |
+| Chá de Lanterna | Ervas | 22 | +70% de recuperação de vida por 10 minutos. Petisco: soma com o prato, e um toma o lugar do outro. |
+| Chá de Flor-de-gelo | Ervas | 42 | +100% de recuperação de vida por 10 minutos. Petisco: soma com o prato, e um toma o lugar do outro. |
+| Carne Seca de Lebre | Pesca | 3 | +3% de defesa e resistência mágica por 10 minutos. Petisco: soma com o prato, e um toma o lugar do outro. |
+| Carne Seca de Cervo | Pesca | 22 | +4,5% de defesa e resistência mágica por 10 minutos. Petisco: soma com o prato, e um toma o lugar do outro. |
+| Carne Seca de Alce | Pesca | 42 | +6% de defesa e resistência mágica por 10 minutos. Petisco: soma com o prato, e um toma o lugar do outro. |
+| Geleia de Trevo | Ervas | 5 | +15% de recuperação de mana por 10 minutos. Petisco: soma com o prato, e um toma o lugar do outro. |
+| Geleia de Lanterna | Ervas | 24 | +25% de recuperação de mana por 10 minutos. Petisco: soma com o prato, e um toma o lugar do outro. |
+| Geleia de Flor-de-gelo | Ervas | 44 | +35% de recuperação de mana por 10 minutos. Petisco: soma com o prato, e um toma o lugar do outro. |
+| Biscoito de Raiz Miúda | Ervas | 6 | +3% de experiência ao derrubar inimigos por 10 minutos. Petisco: soma com o prato, e um toma o lugar do outro. |
+| Biscoito de Raiz Amarga | Ervas | 25 | +4% de experiência ao derrubar inimigos por 10 minutos. Petisco: soma com o prato, e um toma o lugar do outro. |
+| Biscoito de Raiz Fria | Ervas | 45 | +5% de experiência ao derrubar inimigos por 10 minutos. Petisco: soma com o prato, e um toma o lugar do outro. |
+| Banquete da Vila | Pesca | 29 | Serve todo o grupo que estiver perto: +7% de vida, +5% de ataque e +8% de defesa e resistência mágica por 30 minutos. Come-se fora de luta, e um prato toma o lugar do outro. |
+| Banquete do Castelo | Pesca | 49 | Serve todo o grupo que estiver perto: +10% de vida, +7% de ataque e +12% de defesa e resistência mágica por 30 minutos. Come-se fora de luta, e um prato toma o lugar do outro. |
+| Banquete de Aurem | Pesca | 59 | Serve todo o grupo que estiver perto: +12% de vida, +8,5% de ataque e +14% de defesa e resistência mágica por 30 minutos. Come-se fora de luta, e um prato toma o lugar do outro. |
+
+**Tônicos** (bebem-se lutando, e a espera é a mesma pra todos). Fora Limpeza e Sombra, todos têm três tamanhos: Menor (70%), comum e Maior (130%). Na tabela, o comum:
+
+| Tônico | Dura | Espera | O que faz |
+|---|---|---|---|
+| Tônico de Limpeza | 0 s | 60 s | Tira na hora veneno, fogo, sangramento, lentidão e tudo que os inimigos deixaram em você. |
+| Tônico de Regeneração | 10 s | 60 s | Recupera 25% da vida em 10 segundos. |
+| Tônico da Mente | 10 s | 60 s | Recupera 30% da mana em 10 segundos. No Guerreiro, enche o Ímpeto. |
+| Tônico Pele de Pedra | 8 s | 60 s | Sofre 20% menos dano por 8 segundos. |
+| Tônico do Espelho | 10 s | 60 s | +40% de resistência mágica por 10 segundos. |
+| Tônico do Olho Vivo | 10 s | 60 s | +8% de taxa crítica por 10 segundos. |
+| Tônico do Vento | 8 s | 60 s | Anda 25% mais rápido por 8 segundos, e lentidão não pega. |
+| Tônico do Gigante | 20 s | 60 s | +15% de vida máxima por 20 segundos, já cheia. |
+| Tônico da Pressa | 10 s | 60 s | +15% de velocidade de ataque por 10 segundos. |
+| Tônico do Véu | 12 s | 60 s | Um escudo de luz segura o próximo dano, até 15% da sua vida, por 12 segundos. |
+| Tônico da Fúria | 10 s | 60 s | +12% de ataque por 10 segundos. |
+| Tônico do Carrasco | 10 s | 60 s | +25% de dano crítico por 10 segundos. |
+| Tônico do Fura-Ferro | 10 s | 60 s | Seus golpes ignoram mais 20% da defesa do inimigo por 10 segundos. |
+| Tônico da Sanguessuga | 10 s | 60 s | 6% do dano que você causa volta em vida por 10 segundos. |
+| Tônico do Foco | 10 s | 60 s | Suas recargas andam 30% mais rápido por 10 segundos. |
+| Tônico da Sombra | 5 s | 120 s | Fica invisível por 5 segundos: quem perseguia perde você de vista. Atacar desfaz. |
+
+Ainda não feitos: óleos de arma, frascos, encomendas e fazenda ([`PLANO-OFICIOS.md`](PLANO-OFICIOS.md)).
+
 ## 5. Equipamento feito à mão ✅
 
 Quatro linhas, com o nome dos degraus de uma guilda. Dados em `src/sim/data/fabrico.ts`; receitas geradas em `oficios.ts` (`equipamento`).

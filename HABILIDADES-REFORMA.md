@@ -1,4 +1,6 @@
-# Habilidades: a reforma (SÓ IDEIA, não criar até o dono mandar)
+# Habilidades: a reforma (feita em 01/01/2027)
+
+Como ficou no jogo está em [`REGRAS.md`](REGRAS.md), seção 5. Aqui fica a ideia como foi aprovada; onde diz Báculo, leia Cetro.
 Pedido do dono, 31/12/2026: mais habilidades por classe, passivas como no WoW, dois caminhos que combinem com tipos de arma, janela bem melhor, reaproveitando as atuais.
 
 ## Como funciona

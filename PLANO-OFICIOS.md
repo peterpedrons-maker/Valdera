@@ -1,6 +1,6 @@
 # Plano dos ofícios: fabricação, poções, comida, pesca e fazenda
 
-*31/12/2026. Proposta pra escolher e mexer. Nada disto está no jogo ainda.*
+*31/12/2026. Proposta pra escolher e mexer. No jogo desde 01/01/2027: pesca com álbum, carne, pratos novos e os 16 tônicos (`OFICIOS.md`). O resto ainda é plano.*
 
 ## A ideia em uma frase
 O começo se aprende em um minuto; a variedade vai aparecendo com o nível, e ninguém precisa fazer tudo.

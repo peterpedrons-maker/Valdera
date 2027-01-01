@@ -66,6 +66,8 @@ export function usosDe(id: string): Uso[] {
   if (DESPERTAR.some((p) => p.custa.some(([q]) => q === id))) l.push({ serv: "lendaria", faz: "Despertar item lendário" });
   const fs = (Object.keys(OFICIOS) as OficioId[]).flatMap((of) => { const p = FERRAMENTA[of].find((q) => q.custa.some(([c]) => c === id)); return p ? [{ of, p }] : []; });
   if (fs.length) l.push({ serv: "forja", faz: `Melhorar ${junta(fs.map((f) => OFICIOS[f.of].ferramenta), 5)}`, ...(fs.length === 1 ? { of: fs[0].of, nivel: fs[0].p.nivel } : {}) });
+  // as outras espécies comuns da faixa valem como o peixe comum (escada, em coleta.ts)
+  if (!l.length && /^peixe[bc]-/.test(id)) l.push(...usosDe(id.replace(/^peixe[bc]/, "peixe")));
   // sem receita própria: vale no lugar do mesmo recurso num grau mais simples (escada, em coleta.ts)
   const g = RECURSO[id] && GRAUS.indexOf(RECURSO[id].tier); if (!l.length && g) { const b = id.slice(0, id.lastIndexOf("-")) + "-" + GRAUS[g - 1]; l.push(...usosDe(b).map((u) => ({ ...u, faz: u.faz.includes("no lugar de") ? u.faz : `${u.faz}, no lugar de ${nomeD(b)}` }))); }
   if (!l.length && t?.kind === "material" && id !== "martelo-desmanche" && !t.bolsa) l.push({ serv: "vende", faz: "Vender" });

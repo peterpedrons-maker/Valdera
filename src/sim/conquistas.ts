@@ -73,9 +73,9 @@ const melhor = (d: CharacterData) => Math.max(0, ...Object.values(d.of ?? {}).ma
 conta("oficio", "of-10", "Calo na mão", "Chegue ao nível 10 em um ofício.", 10, "bronze", melhor);
 conta("oficio", "of-30", "Todo mundo procura", "Chegue ao nível 30 em um ofício.", 30, "prata", melhor, "Mão de Mestre");
 conta("oficio", "of-50", "Ninguém faz melhor", "Chegue ao nível 50 em um ofício.", 50, "ouro", melhor, "Obra-Prima");
-conta("oficio", "album-12", "Meia rede", "Pesque 12 espécies diferentes.", 12, "prata");
-conta("oficio", "album-24", "Álbum do pescador", "Pesque 24 espécies diferentes.", 24, "ouro", undefined, "Mestre do Anzol");
-conta("oficio", "lenda-1", "Ninguém vai acreditar", "Pesque um peixe lendário.", 1, "ouro", undefined, "Bom de História");
+conta("oficio", "album-12", "Meia rede", "Pesque 12 espécies diferentes.", 12, "bronze");
+conta("oficio", "album-24", "Álbum do pescador", "Pesque as 24 espécies do álbum.", 24, "prata", undefined, "Mestre do Anzol");
+conta("oficio", "lenda-1", "Ninguém vai acreditar", "Pesque um peixe lendário.", 1, "prata", undefined, "Bom de História");
 conta("oficio", "lenda-6", "Agora acreditam", "Pesque os seis peixes lendários.", 6, "ouro", undefined, "Dono do Rio");
 conta("oficio", "colhe-300", "Bolso cheio de terra", "Colete 300 vezes: minério, madeira, erva, couro ou peixe.", 300, "bronze");
 conta("oficio", "colhe-3000", "Conhece cada pedra", "Colete 3.000 vezes.", 3000, "ouro", undefined, "Fruto da Terra");
