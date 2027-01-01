@@ -262,15 +262,16 @@ export function coreografar(name: string, c: Coreo, w: WeaponId): Clip {
   }
   const vel: number[] = out.map(() => 0);
   // besta: os braços do arco ficam deitados
-  if (w === "crossbow" || w === "handbows") bs.forEach((b, i) => {
-    const x = new THREE.Vector3(0, 1, 0).cross(b).applyQuaternion(handQ[i].clone().invert());
-    out[i].r = Math.atan2(x.y, x.x);
-    if (i) while (out[i].r - out[i - 1].r > PI) out[i].r -= 2 * PI;
-    if (i) while (out[i].r - out[i - 1].r < -PI) out[i].r += 2 * PI;
-    vel[i] = 0;
+  const deita = (dirs: THREE.Vector3[], mao: THREE.Quaternion[], k: "r" | "rl") => dirs.forEach((b, i) => {
+    const x = new THREE.Vector3(0, 1, 0).cross(b).applyQuaternion(mao[i].clone().invert());
+    out[i][k] = Math.atan2(x.y, x.x);
+    if (i) while (out[i][k] - out[i - 1][k] > PI) out[i][k] -= 2 * PI;
+    if (i) while (out[i][k] - out[i - 1][k] < -PI) out[i][k] += 2 * PI;
   });
+  if (w === "crossbow" || w === "handbows") deita(bs, handQ, "r");
   else if (b0(tips, n)) fio(tips, handQ, bs, SIGNED.has(w), c.dur / n, (i, r, v) => ((out[i].r = r), (vel[i] = v)));
-  if (b0(tipsL, n)) fio(tipsL, handLQ, bls, true, c.dur / n, (i, r) => (out[i].rl = r));
+  if (w === "handbows" && b0(tipsL, n)) deita(bls, handLQ, "rl");
+  else if (b0(tipsL, n)) fio(tipsL, handLQ, bls, true, c.dur / n, (i, r) => (out[i].rl = r));
   return { name, dur: c.dur, loop: !!c.loop, exact: true, crava: c.crava, mL: c.mL, mR: c.mR, vel, keys: out.map((o, i) => ({ t: (i / n) * c.dur, e: "lin" as const, ...o })) };
 }
 const b0 = (a: unknown[], n: number) => a.length === n + 1;
