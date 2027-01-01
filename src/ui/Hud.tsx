@@ -10,6 +10,7 @@ import { citado, corItem } from "@/sim/stats";
 import type { ItemInstance } from "@/sim/types";
 import { Comparada } from "./Windows";
 import { PEDRAS, PORTAL_GRUPO } from "@/sim/data/pedras";
+import { PORTAO_TERRA } from "@/sim/data/terreno";
 import { pintaSinal, sinalDe } from "./sinais";
 import { Elem, Impeto, Losangos, Males, Medidor, Posturas } from "./Mecanica";
 import { useEffect, useRef, useState } from "react";
@@ -114,7 +115,7 @@ export function MiniMap({ game, hud, size, onMap }: P & { size: number; onMap: (
     c.textBaseline = "middle";
     const postos = new Set<string>();
     // quem vende, forja, guarda, leva, e a Pedra de Retorno: por baixo de tudo que se mexe
-    if (!(mp.ox > 0)) for (const q of [...game.moradores.map((n) => ({ s: sinalDe(n.id), x: n.x, z: n.z })), ...PEDRAS.map((p) => ({ s: "pedra" as const, x: p.x, z: p.z })), ...PORTAL_GRUPO.map((p) => ({ s: "portal" as const, x: p.x, z: p.z }))]) {
+    if (!(mp.ox > 0)) for (const q of [...game.moradores.map((n) => ({ s: sinalDe(n.id), x: n.x, z: n.z })), ...PEDRAS.map((p) => ({ s: "pedra" as const, x: p.x, z: p.z })), ...PORTAL_GRUPO.map((p) => ({ s: "portal" as const, x: p.x, z: p.z })), { s: "terreno" as const, x: PORTAO_TERRA.x, z: PORTAO_TERRA.z }]) {
       const x = (q.x - ox) * k, y = (q.z - oz) * k;
       if (q.s && Math.hypot(x - S / 2, y - S / 2) < S / 2 - 20) pintaSinal(c, q.s, x, y, size < 100 ? 13 : 17), postos.add(`${Math.round(q.x)},${Math.round(q.z)}`);
     }

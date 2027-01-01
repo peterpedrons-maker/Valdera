@@ -7,7 +7,7 @@ import type { Grau } from "../types";
 export const TERRENO = "Campo Novo", TERRA_NV = 10;
 type P2 = [number, number];
 // a entrada, no gramado do norte de Tresvias, perto do portal das masmorras
-export const PORTAO_TERRA = { mapa: "vale" as const, x: -10, z: 440 };
+export const PORTAO_TERRA = { mapa: "vale" as const, x: -27, z: 441 };
 // quintal
 export const QUINTAL = { x0: 10, z0: 12, x1: 37, z1: 35 }, CASA = { x0: 11, z0: 12, x1: 18, z1: 17, porta: [14, 18] as P2 }, SAIDA_T: P2 = [24, 35], CHEGA_T: P2 = [24, 33];
 // 12 covas de 2 × 2, na ordem em que se ganham: as quatro primeiras no meio, as outras em volta

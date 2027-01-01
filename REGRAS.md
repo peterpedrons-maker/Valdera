@@ -1333,7 +1333,7 @@ Chefe sofre a metade do tempo de prisão, silêncio e sono. Sete lobos do mesmo 
 ### Vida de chefe
 
 ### Balcão: a janela de todo comerciante
-Pedido do dono, 31/12/2026: "todos os comerciantes precisam ter opções de vender", e janela melhor pra vender, aprimorar e gravar runa. A tela é `src/ui/Balcao.tsx`, igual pra todos: em cima o retrato, a fala e o ouro da pessoa; do lado, o que aquele morador faz, com ícone; no meio, a tela de cada coisa. Leilão e armazém têm janela própria.
+Pedido do dono, 31/12/2026: "todos os comerciantes precisam ter opções de vender", e janela melhor pra vender, aprimorar e gravar runa. Peça vendida vale metade do que valia desde 01/01/2027 (`precoVenda`: comum 9% do preço, encantada 19%, rara 55%, heroica 112%, lendária 225%): do nível 20 em diante a venda rendia mais que a moeda. Poção, material e joia não mudaram. A tela é `src/ui/Balcao.tsx`, igual pra todos: em cima o retrato, a fala e o ouro da pessoa; do lado, o que aquele morador faz, com ícone; no meio, a tela de cada coisa. Leilão e armazém têm janela própria.
 
 - **Todo mundo que vende, reforça, grava ou fabrica também compra** (`buys`, posto no fim de `people.ts`).
 - **Vender:** marca na mochila (uma a uma, "Peças comuns", "Até encantadas"), vê a conta e vende tudo de uma vez (`vendeLote`). Peça rara, reforçada, com runa ou feita à mão pede confirmação, e não entra nos botões de marcar.
@@ -1769,6 +1769,34 @@ com o jogo online. A mochila tem 42 espaços e um botão que organiza.
 Pedido do dono, 01/01/2027. `NV_MAPA` e `entraEm` (`src/sim/data/passagens.ts`): Estrada 9, Morro 13, Baixada 17, Breu 22, Brejo 25, Altamonte 27, Floresta 29, Ferrovale e Salinas 33, Passo 37, Garganta 39 (três antes da faixa de cada um; Ferrovale abre cedo porque é o único caminho das Salinas).
 - Vale a pé, de grifo e de carroça. Na passagem a pessoa para e lê "Estrada Velha abre no nível 9."; o nome em cima dela e o mapa (M) já avisam antes, em vermelho.
 - **Quem já esteve no mapa entra sempre**, com qualquer nível. Voltar pra um mapa mais baixo nunca é barrado.
+
+### Terreno próprio (Campo Novo)
+
+Pedido do dono, 01/01/2027. Dados em `sim/data/terreno.ts`, regras em `sim/terreno.ts`, cópia em `servidor/luta.ts` (`vaiPraTerra`), desenho em `game/terreno.ts`, janela em `ui/Terreno.tsx`, prova em `npm run terreno`.
+
+- **Um por personagem, de graça, no nível 10.** É uma cópia só da pessoa, como o pátio da arena. Entra pela **porteira do Campo Novo** (gramado a oeste da saída norte de Tresvias) ou encostando em **qualquer Pedra de Retorno**, fora de luta. Sai pela porteira ou pela placa, e volta pra onde estava.
+- **Primeira tarefa:** as quatro covas vêm tomadas de mato. Limpou as quatro, começa a plantar.
+- **Plantio** (ofício novo, sem ferramenta): plantar, regar, colher. A hora é a do relógio de verdade e cresce com a pessoa fora do jogo. **Nada morre.** Duas regas, uma em cada metade: sem regar rende 4, com uma 6, com as duas 8.
+
+| Plantio | Colheita | Horas | Semente | Ervas da faixa |
+|---|---|---|---|---|
+| 1 | Trigo | 2 | 4 | no 3, 3 horas, 6 de ouro |
+| 10 | Milho | 4 | 12 | no 13, 5 horas, 16 |
+| 20 | Batata | 6 | 30 | no 23, 7 horas, 38 |
+| 30 | Cenoura | 8 | 60 | no 33, 9 horas, 75 |
+| 40 | Repolho | 12 | 110 | no 43, 13 horas, 135 |
+| 50 | Abóbora | 16 | 180 | no 53, 16 horas, 210 |
+
+- **Construir** (na placa, com material e ouro): covas de 4 pra 6, 9 e 12 (as duas últimas pedem a casa maior); casa em três tamanhos; poço (rega tudo de uma vez); moinho (3 de trigo viram 2 de farinha); mesa de trabalho (costurar e fazer poções em casa); flores, lampiões e espantalho. Nada dá força em luta.
+- **Dentro da casa:** fogão (Cozinha) e baú (o mesmo armazém das cidades).
+- **Visita:** ninguém, amigos, ou amigos e guilda (o dono escolhe). Visita rega, e o dono é avisado; não planta, não colhe, não constrói, não cozinha nem abre o baú. O dono saiu do jogo, a visita volta pra rua.
+- **Contra ouro de graça:** comerciante não compra colheita nem farinha. Entre jogadores e no leilão, vale.
+- **Da horta** (aba da Cozinha): sopão (vida e defesa), empadão (ataque e crítico), massa (ataque e mana) em seis faixas, e três pães (petisco de vida e mana).
+
+### Cozinha e a janela de criar
+
+- **Cozinha é ofício próprio** desde 01/01/2027. Quem já jogava começou nela com o maior nível entre Pesca e Ervas, uma vez só (`migraCozinha`). Todo prato usa Cozinha; poção e tônico continuam em Ervas.
+- **Criar** (`Bancada`, em `ui/Oficios.tsx`; a mesma no balcão, no livro de receitas e em casa): abas por tipo, a lista em três montes (**Dá pra fazer agora**, **Falta pouco**, **Mais tarde**) e uma receita por vez, com cada ingrediente contado, menos, mais, Tudo e um botão Fazer. Maestria, capricho e "a mão de quem faz" ficam recolhidos.
 
 ### Fantasias
 Dados em `src/sim/data/fantasias.ts`; ações `presente` e `fantasia` (`src/sim/acoes.ts`); roupas em `src/game/trajes-natal.ts` e armas em `src/game/armas-natal.ts` (desenho 60 de cada tipo).

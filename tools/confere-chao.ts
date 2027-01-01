@@ -1,3 +1,4 @@
+import { TERRENO } from "../src/sim/data/terreno";
 import assert from "node:assert/strict";
 import { Chao } from "../servidor/chao";
 import { Character } from "../src/sim/character";
@@ -27,7 +28,7 @@ for (const q of A.mobs) assert.ok(!m.blocked(q.x, q.z), `${q.sim.tpl.id} dentro 
 for (const f of FLOORS) assert.ok(A.mobs.some((q) => floorAt(q.x, q.z) === FLOORS.indexOf(f)) || !f.zones.length, `${f.id} sem ninguém`);
 assert.equal(vazias, 0);
 // cada andar gravado fecha o que a planta fecha E os objetos que só o desenho sabe (barril, cama, tocha). Sem eles, a gravação saiu pela metade: rode `node tools/chao.mjs masmorras`
-FLOORS.forEach((f, k) => { let falta = 0, velho = 0; planta[k].forEach((v, i) => { const b = m.blocked(f.ox + (i % 48), f.oz + Math.floor(i / 48)); if (v === 1 && b) falta++; if (v !== 1 && !b) velho++; }); assert.equal(velho, 0, f.id); assert.ok(falta >= 3, `${f.id}: gravado sem os objetos do desenho (${falta})`); });
+FLOORS.forEach((f, k) => { if (f.name === TERRENO) return; /* a planta do terreno já fecha tudo: o resto é do dono */ let falta = 0, velho = 0; planta[k].forEach((v, i) => { const b = m.blocked(f.ox + (i % 48), f.oz + Math.floor(i / 48)); if (v === 1 && b) falta++; if (v !== 1 && !b) velho++; }); assert.equal(velho, 0, f.id); assert.ok(falta >= 3, `${f.id}: gravado sem os objetos do desenho (${falta})`); });
 { const c = FLOORS.find((f) => f.id === "castelo-1")!; for (let x = 24; x <= 40; x++) for (let z = 23; z <= 28; z++) assert.ok(!m.blocked(c.ox + x, c.oz + z), `cozinha do Castelo: móvel no caminho em ${x},${z}`); }
 // de dentro de cada andar dá pra chegar a pé em todo canto e na escada, com os móveis no lugar. O fogão do Castelo ficou na frente do corredor e ninguém passava da cozinha
 FLOORS.forEach((f, k) => {

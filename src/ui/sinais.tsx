@@ -6,11 +6,12 @@ import menu from "@/assets/ui/menu.webp";
 import { Icon } from "./kit";
 
 // SINAIS: o que cada morador faz, num desenho só, igual no minimapa, no mapa e nas listas. Serviço novo: uma linha em SINAL e a regra em `sinalDe`.
-export type Sinal = "leilao" | "forja" | "bau" | "runa" | "pocao" | "joia" | "arma" | "loja" | "oficina" | "grifo" | "carroca" | "pedra" | "portal";
+export type Sinal = "leilao" | "forja" | "bau" | "runa" | "pocao" | "joia" | "arma" | "loja" | "oficina" | "grifo" | "carroca" | "pedra" | "portal" | "terreno";
 // `i`: o desenho, na folha do menu (feitos no Blender: tools/blender/servicos.py)
 export const SINAL: Record<Sinal, { nome: string; cor: string; i: string }> = {
   pedra: { nome: "Pedra de Retorno", cor: "#5fe6d4", i: "sv-pedra" },
   portal: { nome: "Portal das masmorras", cor: "#6fc4ff", i: "masmorras" },
+  terreno: { nome: "Campo Novo", cor: "#9be08a", i: "sv-terreno" },
   leilao: { nome: "Leilão", cor: "#ffd257", i: "sv-leilao" },
   forja: { nome: "Reforço", cor: "#ff9a4a", i: "sv-forja" },
   pocao: { nome: "Poções", cor: "#ff6a62", i: "sv-pocao" },

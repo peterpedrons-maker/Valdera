@@ -60,6 +60,17 @@ def sv_carroca(id): # a roda da carroça
     s=O(id,LATAO); w='#a8683a'; R=.80; torno([(R-.13,-.12),(R+.02,-.12),(R+.02,.12),(R-.13,.12),(R-.13,-.12)],s.mat(w,'madeira'),n=72).matrix_world=Rx(90,'X'); s.cinta([((R+.06)*math.cos(2*pi*i/72),0,(R+.06)*math.sin(2*pi*i/72)) for i in range(73)],[(math.cos(2*pi*i/72),0,math.sin(2*pi*i/72)) for i in range(73)],.16,'#93a0b0',False)
     s.prims2([C((.16*math.cos(a),0,.16*math.sin(a)),((R-.08)*math.cos(a),0,(R-.08)*math.sin(a)),.092,.075,cla(w,.10)) for a in [pi/8+i*pi/4 for i in range(8)]],'madeira',.016,2)
     torno([(0,.30),(.14,.30),(.20,.24),(.26,.14),(.28,-.14),(0,-.14)],s.mat(esc(w,.10),'madeira'),n=40).matrix_world=Rx(90,'X'); torno([(.215,.20),(.265,.17),(.275,.10),(.24,.08)],s.mat(LATAO,'metal'),n=40).matrix_world=Rx(90,'X'); s.ponto((0,-.31,0),.10,LATAO); [s.ponto((R*.95*math.cos(a),-.13,R*.95*math.sin(a)),.05,'#93a0b0') for a in [i*pi/4 for i in range(8)]]; return dict(giro=-20,incl=8,folga=1.03)
+def sv_terreno(id): # o terreno próprio: casinha de telha vermelha, com a chaminé, a porta e dois pés de colheita na frente
+    s=O(id); cal=mat('#f0e2bc',0,.7,.5,16,.4); md=s.mat('#7a4a28','madeira'); te='#c8402c'
+    placa([(-.56,-.52),(.56,-.52),(.56,.10),(0,.62),(-.56,.10)],[cal,cal],[(.03,.44,0)],lambda p:(p[0],-p[1]+.0,p[2]),.004)
+    for sg in (-1,1):
+        for j in range(5):
+            t=j/4; x,z=sg*(.74-.70*t),-.02+.66*t; [torno([(0,-.10),(.105,-.10),(.105,.10),(0,.10)],mat(te if (i+j)%3 else '#dc5a3c',0,.5,.5,14,.5,coat=.15),n=14).__setattr__('matrix_world',Matrix.Translation((x,-.50+.20*i,z+.06))@Matrix.Rotation(sg*.76,4,'Y')@Matrix.Rotation(pi/2,4,'X')@Matrix.Diagonal((1,.5,1,1))) for i in range(6)]
+    s.prims2([B((.34,.10,.52),(.10,.10,.24),'#a8583a',.02),B((.34,.10,.78),(.13,.13,.04),'#d8ccb0',.02)],'pedra' if 0 else 'pano',.016,2)
+    s.prims2([B((0,-.50,-.24),(.17,.03,.28),'#7a3a24',.03),B((0,-.48,.06),(.21,.03,.035),'#4e3020',.01),B((-.20,-.48,-.22),(.03,.03,.30),'#4e3020',.01),B((.20,-.48,-.22),(.03,.03,.30),'#4e3020',.01)],'madeira',.014,2); s.ponto((.10,-.56,-.24),.035,OURO_)
+    aceso(s,[(.0,.20),(.0,.34)],.075,'#ffd05a',-.48)
+    for x in (-.44,.44): [s.folha((x,-.60,-.50),(d,-.2,.9),(0,-1,.2),.36,'#6ab83c') for d in (-.8,-.25,.3,.85)]; bola((x,-.66,-.40),.10,mat('#f08a28',0,.4,.4,12,.3,coat=.5))
+    return dict(giro=-20,incl=14,folga=1.05)
 SERV={k.replace('_','-'):v for k,v in list(globals().items()) if k.startswith('sv_')}
 if __name__=='__main__':
     for id in sys.argv[2].split(',') if len(sys.argv)>2 else SERV:

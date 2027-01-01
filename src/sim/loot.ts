@@ -82,7 +82,7 @@ export function completa(it: ItemInstance): boolean {
   return true;
 }
 // Ouro que cai, no meio da faixa. Cresce mais que o nível porque o preço das peças também cresce: quando era só `3 + 2,2 × nível`, no 20 a venda de item já dava quase
-// cinco vezes o ouro caído, e no 50, nove. Junto com `precoVenda` pela metade, os dois ficam parecidos e o total por abate cai uns 20% (npm run itens mede)
+// cinco vezes o ouro caído, e no 50, nove. Junto com `precoVenda` pela metade, os dois ficaram parecidos. Em 01/01/2027 a venda caiu pela metade de novo (dono), e a moeda passou a ser a maior parte (npm run itens mede)
 export const ouroDe = (n: number) => 3 + 2.6 * n * (1 + n / 20);
 const frasco = (n: number) => (n >= 42 ? "f" : n >= 28 ? "g" : n >= 18 ? "r" : n >= 10 ? "m" : "p"); // o tamanho do frasco acompanha o nível do monstro
 function pesado<T>(l: T[], w: (t: T) => number, rng: Rng): T {

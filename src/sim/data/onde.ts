@@ -86,8 +86,9 @@ export function fontesDe(id: string): Fonte[] {
   const l: Fonte[] = [], q = RECURSO[id], t = ITEM_TPL[id], k = id.replace(/-(baixo|medio|alto)$/, ""), r = SAI.get(id);
   const vende = Object.keys(PEOPLE).filter((p) => PEOPLE[p].sells?.includes(id));
   if (vende.length) l.push({ txt: "Comprar", gente: vende });
-  if (r) l.push({ txt: "Fazer", serv: r.em as Serv, of: r.of, nivel: r.nivel });
-  if (q && !q.feito) {
+  if (r?.em === "moinho") l.push({ txt: "Moer trigo, no moinho do seu terreno", of: r.of, nivel: r.nivel }); else if (r) l.push({ txt: "Fazer", serv: r.em as Serv, of: r.of, nivel: r.nivel });
+  if (q?.of === "plantio") { if (!q.feito) l.push({ txt: "Plantar no seu terreno, no Campo Novo", of: q.of, nivel: NIVEL_T[q.tier] }); }
+  else if (q && !q.feito) {
     const m = [...new Set(REGIOES.filter((g) => g.of === q.of && g.tier === q.tier && g.mapa).map((g) => NOME_MAPA[g.mapa!]))];
     l.push({ txt: q.of === "couro" ? `${q.achado ? "Achado raro no" : "No"} corpo das feras (${NOME_NIVEL[GRAUS.indexOf(q.tier)]}), com a Faca` : `${q.achado ? "Achado raro em" : "Em"} ${OFICIOS[q.of].ponto[q.tier].toLowerCase()}${m.length ? `: ${junta(m)}` : ""}`, of: q.of, nivel: NIVEL_T[q.tier] });
   }

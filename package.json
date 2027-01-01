@@ -22,6 +22,7 @@
     "dois": "JUNTA=nada node tools/mede-dois.mjs",
     "arena": "node tools/confere-arena.mjs",
     "patio": "node tools/confere-patio.mjs",
+    "terreno": "node tools/confere-terreno.mjs",
     "guerra": "node tools/confere-guerra.mjs",
     "copias": "node tools/confere-copias.mjs",
     "especiais": "node tools/confere-especiais.mjs",

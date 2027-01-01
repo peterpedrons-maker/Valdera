@@ -1885,6 +1885,7 @@ export class Game {
     const outro = (Object.keys(TERRAS) as Exclude<Mapa, "vale">[]).find((m) => ANDAR[m] === i);
     if (outro) return this.viaja(outro);
     const vim = this.region !== "vale", antes = this.cave?.floor;
+    if (antes?.name === TERRENO) this.janelaT("fecha"); // saiu de perto: a janela do fogão ou da placa não fica aberta
     this.setFloor(i);
     this.fade = 1;
     sfx.escada();

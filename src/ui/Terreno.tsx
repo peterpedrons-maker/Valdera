@@ -44,7 +44,7 @@ function Plantar({ game, hud, i, fecha }: P & { i: number; fecha: () => void }) 
 const QUEM: [Visita, string][] = [["ninguem", "Ninguém"], ["amigos", "Amigos"], ["guilda", "Amigos e guilda"]];
 function Placa({ game, hud, fecha }: P & { fecha: () => void }) {
   const ch = game.ch, t = ch.d.terra, [sel, setSel] = useState<ObraT | null>(null); if (!t) return null;
-  const obras = OBRAS_T.map((k) => ({ k, p: proxT(ch, k) })), faz = obras.filter((o) => o.p), aqui = faz.find((o) => o.k === sel) ?? faz[0];
+  const obras = OBRAS_T.map((k) => ({ k, p: proxT(ch, k) })), faz = obras.filter((o) => o.p), aqui = faz.find((o) => o.k === sel) ?? faz.find((o) => !o.p!.falta) ?? faz[0];
   return (
     <div className="placa-t">
       {faz.length ? (

@@ -1,6 +1,6 @@
 # Plano dos ofícios: fabricação, poções, comida, pesca e fazenda
 
-*31/12/2026. Proposta pra escolher e mexer. No jogo desde 01/01/2027: pesca com álbum, carne, pratos novos e os 16 tônicos (`OFICIOS.md`). O resto ainda é plano.*
+*31/12/2026. Proposta pra escolher e mexer. No jogo desde 01/01/2027: pesca com álbum, carne, pratos novos e os 16 tônicos (`OFICIOS.md`). Desde a leva de 02/01/2027: janela de criar nova, Cozinha como ofício próprio, terreno próprio com plantio, moinho e pratos da horta (`REGRAS.md`, "Terreno próprio"). O resto ainda é plano.*
 
 ## A ideia em uma frase
 O começo se aprende em um minuto; a variedade vai aparecendo com o nível, e ninguém precisa fazer tudo.
@@ -97,7 +97,7 @@ Hoje são 42 pratos, mas todos usam um peixe só. A cozinha passa a ter peixe, c
 - **Carne:** sai do corpo da fera, junto do couro.
 - **Pratos novos:** Assado de Caça (vida e ataque), Guisado de Caça (defesa e recuperação), Sopa de Cura (cura que você faz fica mais forte), Caldeirada (três peixes), Carne Seca (petisco de 30 minutos), Geleia de Flor (petisco de mana).
 
-## 6. Terreno próprio e plantio (ideia de 01/01/2027, esperando o ok do dono)
+## 6. Terreno próprio e plantio (feito; ver `REGRAS.md`)
 Pedido: "plantar as coisas e etc. Se tiver como cada jogador ter sua própria área (casa, local de plantar e etc) seria perfeito."
 
 **O terreno**

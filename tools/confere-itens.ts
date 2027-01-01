@@ -78,7 +78,7 @@ ok("passar o reforço alto custa pedra, ouro e Relíquia", () => {
 // ------------------------------------------------------------------ materiais em seis graus (OFICIOS.md)
 const novoCh = () => { const c = new Character(newCharacter("Prova", "guerreiro")); c.d.gold = 1e7; return c; };
 ok("material mais alto serve no lugar do mais baixo, e nunca o contrário", () => {
-  for (const id of Object.keys(RECURSO)) { const g = RECURSO[id].tier, k = id.slice(0, id.lastIndexOf("-")); for (const o of GRAUS) { const c = novoCh(); poeSaco(c, `${k}-${o}`, 10); assert.equal(quanto(c, id) > 0, GRAUS.indexOf(o) >= GRAUS.indexOf(g), `${k}: ${o} no lugar de ${g}`); } }
+  for (const id of Object.keys(RECURSO).filter((k) => RECURSO[k].of !== "plantio")) { const g = RECURSO[id].tier, k = id.slice(0, id.lastIndexOf("-")); for (const o of GRAUS) { const c = novoCh(); poeSaco(c, `${k}-${o}`, 10); assert.equal(quanto(c, id) > 0, GRAUS.indexOf(o) >= GRAUS.indexOf(g), `${k}: ${o} no lugar de ${g}`); } }
   const c = novoCh(); poeSaco(c, "minerio-baixo", 3), poeSaco(c, "minerio-topo", 5), gasta(c, "minerio-baixo", 5); assert.deepEqual([tem(c, "minerio-baixo"), tem(c, "minerio-topo")], [0, 3], "gasta o barato primeiro");
 });
 ok("todo grau de todo ofício: tem lugar pra coletar, tem desenho, e a ferramenta pede o grau de baixo", () => {
@@ -99,7 +99,7 @@ ok("a Cozinha saiu da Pesca: quem já cozinhava começa com o maior nível entre
   const de = (of: object) => { const d = novoCh().d; delete d.cozV; d.of = of as never; migraCozinha(d); return d; };
   const a = de({ pesca: [33, 50], ervas: [12, 9] }); assert.deepEqual(a.of!.cozinha, [33, 50]); assert.deepEqual(a.of!.pesca, [33, 50]); a.of!.pesca = [60, 0], migraCozinha(a); assert.deepEqual(a.of!.cozinha, [33, 50], "copiou de novo");
   assert.deepEqual(de({ pesca: [5, 0], ervas: [41, 7] }).of!.cozinha, [41, 7]); assert.equal(de({}).of!.cozinha, undefined);
-  assert.ok(RECEITAS.every((r) => (r.em === "cozinha") === (r.of === "cozinha")), "prato de outro ofício");
+  assert.ok(RECEITAS.every((r) => (r.em === "cozinha" || r.em === "moinho") === (r.of === "cozinha")), "prato de outro ofício");
 });
 ok("as ferramentas antigas passam pro grau que já cortavam, uma vez só", () => { const d = novoCh().d; delete d.ferrV; d.ferr = { mineracao: 1, lenhador: 2, pesca: 3 }; migraFerr(d), migraFerr(d); assert.deepEqual(d.ferr, { mineracao: 2, lenhador: 3, pesca: 5 }); });
 { // ritmo: só coletando, com 4 s de caminhada por corte, sempre no melhor grau que o ofício libera

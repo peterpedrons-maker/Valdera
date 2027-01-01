@@ -178,7 +178,63 @@ PEIXES=dict(
  peixec=dict(cru=('#5a4a3a','#b8a078',.94,.92,'bigode pinta'),baixo=('#a89a78','#f0e8d0',1.06,.80,'bigode'),medio=('#a8b4c0','#f4f6f8',1.0,1.12,''),frio=('#b85a3a','#ffd8a0',.84,1.44,''),alto=('#3a3e44','#f0c040',1.10,1.0,'bigode pinta'),topo=('#4a5a3a','#a8a860',1.34,.56,'longo')),
  peixer=dict(cru=('#f0c030','#fff4c0',.94,1.06,''),baixo=('#2a2a34','#8a7a9a',1.14,.90,'dente'),medio=('#ffa010','#fff0a0',1.10,1.10,'risca'),frio=('#2a7ae0','#c0e8ff',1.08,1.06,'risca'),alto=('#e02a2a','#ffc8a8',1.20,.96,''),topo=('#e8eef4','#ffffff',1.18,1.04,'bigode')),
  lenda=dict(cru=('#9ac8e8','#fff0d0',1.18,1.12,'coroa'),baixo=('#4a5a2a','#c0b070',1.18,1.12,'coroa dente risca'),medio=('#ffc020','#fff8c0',1.18,1.12,'coroa risca'),frio=('#5a6a7a','#d0d8e0',1.18,1.12,'coroa bigode pinta'),alto=('#8a1a2a','#f0b090',1.18,1.12,'coroa'),topo=('#2a2a5a','#a090e0',1.18,1.12,'coroa bigode longo')))
+def horta(s,k): # o que se planta no terreno próprio, a farinha do moinho e os pratos da horta
+    R=s.rnd; Mt=lambda p,rx=0,ry=0,rz=0,e=1:Matrix.Translation(p)@Matrix.Rotation(rz,4,'Z')@Matrix.Rotation(ry,4,'Y')@Matrix.Rotation(rx,4,'X')@Matrix.Scale(e,4)
+    if k=='trigo-cru': # feixe amarrado: hastes, espigas de grão e as barbas
+        def pe(a,h,y):
+            s.tubo(suave([(a*.25,y,-.95),(a*.10,y,-.25),(a*.62,y,h*.55),(a*1.05,y-.02,h)],20),.022,'#d8a83c','osso')
+            d=V((a*.55,0,1)).normalized(); b=V((a*.92,y-.02,h-.24))
+            for i in range(6):
+                for sg in (-1,1): c=b+d*(.095*i); rocha(s,(c.x+sg*.055,c.y,c.z),.075,'#e8b43c',mat('#e6ac34' if i%2 else '#f2c658',0,.45,.4,12,.3,coat=.3),8,(.8,.8,1.35),(.86,1)); s.tubo([tuple(c+V((sg*.05,0,.03))),tuple(c+V((sg*.16,-.02,.24)))],.008,'#f6dc8a','osso')
+        for i,(a,h,y) in enumerate([(-.62,.52,.10),(-.34,.74,.04),(-.02,.86,.10),(.30,.76,.02),(.60,.54,.10),(-.18,.60,-.10),(.16,.62,-.12),(.44,.44,-.06),(-.48,.38,-.06)]): pe(a,h,y)
+        s.tubo([(.17*math.cos(q),.14*math.sin(q),-.30) for q in [2*pi*i/30 for i in range(30)]],.050,'#b3202a','pano',fecha=True); s.tubo(suave([(.02,-.17,-.30),(.18,-.20,-.44),(.14,-.18,-.62)],12),.030,'#b3202a','pano'); return dict(incl=8,giro=0,rot=8,folga=1.05)
+    if k=='milho-baixo': # espiga com a palha aberta
+        torno(suave([(0,-.80),(.24,-.72),(.30,-.30),(.27,.25),(.16,.68),(0,.82)],40),mat('#d89a20',0,.5,.3,12,.3),n=32)
+        for j in range(15):
+            z=-.62+.092*j; r=.285 if z<-.1 else .285-.17*((z+.1)/.9)**1.6; n=12
+            for i in range(n): q=2*pi*(i+.5*(j%2))/n; bola((r*math.cos(q),r*math.sin(q),z),.068*(1 if z<.2 else .82),mat('#f6c030' if (i+j)%5 else '#ffdc6a',0,.25,.2,10,.15,coat=.8))
+        for q,a,t in ((-2.5,.30,'#7cae3e'),(-.6,.34,'#8cbc48'),(1.4,.30,'#6a9c34'),(-1.55,.16,'#a4cc5c')): pele(lambda u,v:(lambda g,r,z:(r*math.cos(g),r*math.sin(g),z))(q+(u*2-1)*(.62*math.sin(pi*(.18+.82*(1-v)))),.30+a*v**2.2,-.92+1.30*v-.22*v**3),14,24,mat(t,0,.5,.4,12,.5),esp=.02)
+        torno([(0,-1.02),(.09,-1.0),(.11,-.84),(.20,-.74),(0,-.70)],mat('#7a9a3a',0,.6,.4,12,.4)); return dict(incl=10,giro=0,rot=24,folga=1.05)
+    if k=='batata-medio':
+        for c,r,e,h in (((-.36,.06,-.12),.46,(1.18,.92,.86),'#c8934e'),((.38,-.06,-.16),.42,(1.05,.95,.92),'#d6a460'),((.02,-.20,.34),.40,(1.20,.9,.86),'#dcae6a')):
+            pele(lambda u,v:(lambda q,f:(c[0]+r*e[0]*(1+.07*math.sin(3*q+c[0]*9)+.05*math.sin(5*f))*math.sin(f)*math.cos(q),c[1]+r*e[1]*math.sin(f)*math.sin(q),c[2]+r*e[2]*(1+.05*math.sin(2*q+c[2]*7))*math.cos(f)))(2*pi*u,.001+pi*.998*v),44,26,mat(h,0,.62,.6,20,.5,coat=.12),fecha=True)
+            for i in range(7): q=i*2.4; u=(math.cos(q)*.75,-.62,math.sin(q)*.6); bola((c[0]+u[0]*r*e[0]*.92,c[1]+u[1]*r*e[1]*1.05,c[2]+u[2]*r*e[2]*.95),.026,mat('#7a4e22',0,.8,.3,10,.3))
+        [s.folha((.10+.06*d,-.10,.66),(d,-.1,.8),(0,-1,.2),.34,'#5aa03a') for d in (-.9,0,.9)]; return dict(incl=14,giro=-8,folga=1.06)
+    if k=='cenoura-frio':
+        def um(h):
+            torno(suave([(0,-.98),(.05,-.86),(.15,-.40),(.24,.10),(.27,.34),(.20,.46),(0,.47)],44),mat(h,0,.42,.5,14,.4,coat=.35),n=36); [s.tubo([((.07+.19*((z+.9)/1.2))*math.cos(q),(.07+.19*((z+.9)/1.2))*math.sin(q),z) for q in [a0+.18*i for i in range(7)]],.010,esc(h,.3),'pano') for z,a0 in ((-.6,-2.2),(-.34,-1.2),(-.12,-2.6),(.10,-1.7),(.26,-2.4))]
+            for i in range(7): q=i*.9; P=suave([(.04*math.cos(q),.04*math.sin(q),.44),(.14*math.cos(q),.14*math.sin(q),.72),(.34*math.cos(q),.30*math.sin(q),.98)],12); s.tubo(P,.020,'#5a9a34','osso'); [s.folha(P[j],(math.cos(q+sg),math.sin(q+sg)*.6,.6),(0,-1,.3),.20,'#58a838') for j in (6,8,11) for sg in (-.8,.8)]
+        L=novos(lambda:um('#ec7a22')); grupo(L,Mt((.16,.10,0),ry=math.radians(-20))); L=novos(lambda:um('#f58c30')); grupo(L,Mt((-.14,-.20,-.06),ry=math.radians(22),e=.96)); return dict(incl=8,giro=0,folga=1.03)
+    if k=='repolho-alto':
+        bola((0,0,0),.52,mat('#b8e088',0,.5,.4,12,.4,coat=.2))
+        for n_,r,el,t,q0 in ((5,.56,.55,'#b0dc80',.3),(6,.66,.12,'#8cc862',0),(7,.76,-.32,'#5ea04a',.5)):
+            for i in range(n_):
+                q=q0+2*pi*i/n_; L=novos(lambda:(pele(lambda u,v:(lambda a,b:(r*math.sin(a)*math.cos(b),-r*math.cos(a)*math.cos(b)-(.10*v**3 if n_==7 else .03*v**3),r*math.sin(b)+.025*math.sin(u*22)*v))((u*2-1)*(.72*math.sin(pi*(.22+.70*v))**.7),-.62+1.50*v),22,20,mat(t,0,.5,.4,12,.5,coat=.15),esp=.02),[s.tubo([(r*1.01*math.sin(a*(.2+.8*w_)*1.0),-r*1.02*math.cos(a*(.2+.8*w_))*math.cos(-.5+1.2*w_),r*1.02*math.sin(-.5+1.2*w_)) for w_ in [j/8 for j in range(9)]],.014,cla(t,.45),'osso') for a in (-.42,-.2,0,.2,.42)])); grupo(L,Matrix.Rotation(q,4,'Z')@Matrix.Rotation(-el*.5,4,'X'))
+        return dict(incl=26,giro=-10,folga=1.05)
+    if k=='abobora-topo':
+        for i in range(10): q=2*pi*i/10; L=novos(lambda:bola((0,0,0),.40,mat('#e87a1c' if i%2 else '#f08a28',0,.38,.5,14,.35,coat=.45))); grupo(L,Matrix.Translation((.40*math.cos(q),.40*math.sin(q),0))@Matrix.Diagonal((1.0,1.0,1.32,1)))
+        s.tubo(suave([(0,0,.42),(.02,0,.62),(.10,-.02,.80),(.24,-.04,.88)],18),.095,'#6a7a30','madeira',R=lambda u:1.25-.5*u); s.tubo([(.05+.34*u+.07*math.sin(u*22),-.18-.10*u,.56-.16*u+.07*math.cos(u*22)) for u in [i/50 for i in range(51)]],.018,'#6aa83a','osso'); s.folha((-.05,-.10,.54),(-1,-.5,.15),(0,-.5,1),.56,'#5a9a34'); s.folha((.02,-.02,.56),(-.3,-1,.0),(0,-.6,1),.36,'#78b848'); return dict(incl=22,giro=-12,folga=1.05)
+    if k=='farinha-cru': # saco aberto, a farinha em monte e uma espiga
+        pr=suave([(0,-.78),(.44,-.76),(.60,-.50),(.58,-.05),(.50,.22)],40); N=len(pr)-1; pele(lambda u,v:(lambda rz,q:(rz[0]*(1+.035*math.sin(q*7)*v)*math.cos(q),rz[0]*(1+.035*math.sin(q*7)*v)*.86*math.sin(q),rz[1]))(pr[min(N,round(v*N))],2*pi*u),90,40,mat('#c8a870',0,.85,.7,26,.7),fecha=True,esp=.03)
+        s.tubo([(.53*math.cos(q)*(1+.04*math.sin(q*7)),.46*math.sin(q)*(1+.04*math.sin(q*7)),.24+.02*math.sin(q*5)) for q in [2*pi*i/60 for i in range(60)]],.070,'#dcc08a','pano',fecha=True); pele(lambda u,v:(.50*v*math.cos(2*pi*u),.43*v*math.sin(2*pi*u),.52-.34*v**1.5+.02*math.sin(v*9+u*19)),50,16,mat('#fbf6ea',0,.9,.3,30,.35),fecha=True)
+        [bola((x,y,-.76),r,mat('#fbf6ea',0,.9,.3,30,.35)) for x,y,r in ((.62,-.42,.13),(.44,-.58,.09),(.78,-.22,.07))]; b=V((-.16,-.53,-.52)); s.tubo([(-.16,-.54,-.60),(-.10,-.56,-.10)],.020,'#b8862c','osso'); [rocha(s,(-.14+.01*i+sg*.06,-.57,-.38+.085*i),.065,'#e8b43c',mat('#e0a428',0,.45,.4,12,.3,coat=.3),8,(.8,.6,1.3),(.86,1)) for i in range(6) for sg in (-1,1)]; return dict(incl=20,giro=-12,folga=1.06)
+    if k=='sopao': s.d=dict(m=''); r=tigela(s,'#b0643a','#f0b04a','medio'); [rocha(s,(.40*math.cos(q),.40*math.sin(q),.28),.13,'#f0d890',mat('#f4dc94',0,.5,.5,12,.4,coat=.4),10,(1,1,.8),(.8,1)) for q in (.4,2.3,4.4)]; [torno([(0,0),(.10,0),(.10,.06),(0,.06)],mat('#f08a2a',0,.4,.4,12,.3,coat=.4)).__setattr__('matrix_world',Mt((.26*math.cos(q),.26*math.sin(q),.30),rx=.5)) for q in (1.3,3.4,5.6)]; [s.folha((0,0,.34),(math.cos(q),math.sin(q),.2),(0,0,1),.22,'#4f9a34') for q in (.2,2.3,4.3)]; return r
+    if k=='empadao': # forma de barro, tampa de massa com folha em relevo, e uma fatia tirada
+        ma='#e0a044'; torno(suave([(0,-.34),(.58,-.34),(.70,-.20),(.80,.12)],24)+[(.86,.16),(.84,.20),(.77,.18)],mat('#a8583a',0,.4,.5,16,.3,coat=.4),n=72); torno([(0,.14),(.74,.14),(.74,-.1)],mat('#d8702c',0,.3,.4,10,.5,coat=.6),n=60); L=novos(lambda:pele(lambda u,v:(.78*v*math.cos(.62+u*(2*pi-.95)),.78*v*math.sin(.62+u*(2*pi-.95)),.32-.09*v**3+.012*math.sin(v*13+u*30)),80,16,mat(ma,0,.6,.6,16,.5,coat=.3),esp=.08)); grupo(L,Matrix.Rotation(-pi/2-.14,4,'Z'))
+        for i in range(24): q=-pi/2-.14+.62+(2*pi-.95)*(i+.5)/24; bola((.78*math.cos(q),.78*math.sin(q),.25),.082,mat(cla(ma,.14),0,.6,.5,16,.4,coat=.2))
+        [s.folha((.02,.16,.36),(math.cos(q),math.sin(q),.03),(0,0,1),.34,'#c8822c') for q in (.9,2.2,3.5,5.9)]; bola((.02,.16,.38),.07,mat('#c8822c',0,.5,.5,16,.3)); [rocha(s,(x,y,.18),.085,c,mat(c,0,.4,.4,12,.3,coat=.5),9,(1,1,.8),(.8,1)) for x,y,c in ((.06,-.42,'#f0c040'),(.20,-.54,'#5aa03a'),(-.02,-.60,'#f08a2a'),(.14,-.30,'#f0d890'))]; return dict(incl=36,giro=-8,folga=1.05)
+    if k=='massa': # prato fundo de macarrão, molho, folha e queijo
+        torno(suave([(0,-.22),(.40,-.22),(.66,-.06),(.92,.06)],26)+[(.95,.09),(.91,.11),(.62,.0)],mat('#3a62a8',0,.3,.3,16,.15,coat=.6),n=72); s.tubo([(.93*math.cos(q),.93*math.sin(q),.095) for q in [2*pi*i/70 for i in range(70)]],.026,OURO_,'metal',fecha=True)
+        for i in range(34): a0=R.random()*6.28; r0=.16+.40*R.random(); z0=.06+.34*(1-r0/.6)*R.random(); cx,cy=.10*math.cos(i),.10*math.sin(i*1.7); s.tubo([(cx+(r0+.03*math.sin(j*.8+i))*math.cos(a0+j*.24),cy+(r0+.03*math.sin(j*.8+i))*.95*math.sin(a0+j*.24),z0+.05*math.sin(j*.5+i)) for j in range(16)],.036,['#f2d484','#ecc66c','#f8e0a0'][i%3],'pano')
+        rocha(s,(0,0,.38),.30,'#c8341c',mat('#c8341c',0,.25,.6,12,.8,coat=.8),16,(1.15,1.05,.45),(.8,1)); [rocha(s,(.17*math.cos(q),.17*math.sin(q),.47),.075,'#e85a2c',mat('#e0502a',0,.3,.5,12,.5,coat=.7),9) for q in (.5,2.4,4.2)]; [s.folha((0,0,.52),(math.cos(q),math.sin(q),.25),(0,0,1),.26,'#4f9a34') for q in (.2,2.2,4.4)]; [rocha(s,(.42*R.random()-.21,.42*R.random()-.21,.55),.030,'#fff4d0','osso',6) for _ in range(9)]; return dict(incl=36,giro=-10,folga=1.05)
+    if k=='pao': # pão redondo com o talho, uma fatia, e o pano xadrez
+        cr='#c07a30'; rocha(s,(-.08,.06,.02),.66,cr,mat(cr,0,.6,.7,18,.6,coat=.15),34,(1.18,.96,.70),(.92,1.04)); [pele(lambda u,v:(x+(u*2-1)*(.055*math.sin(pi*v)+.01),.06-.42+.84*v,.02+.66*.70*math.sqrt(max(0,1-((x+.08)/.80)**2-((-.42+.84*v)/.66)**2))+.016),5,22,mat('#f6dca4',0,.8,.5,18,.5)) for x in (-.42,-.08,.26)]
+        L=novos(lambda:(torno([(0,-.05),(.34,-.05),(.38,0),(.34,.05),(0,.05)],mat(cr,0,.6,.6,18,.4),n=40),torno([(0,-.058),(.325,-.058)],mat('#f8e6bc',0,.8,.6,24,.7),n=40))); grupo(L,Mt((.52,-.58,-.02),rx=math.radians(66),rz=.3)); [s.tubo([(-1.0,-.50+.0*i,-.44),(1.0,-.50,-.44)],.001,'#ffffff') for i in range(0)]
+        pele(lambda u,v:(-1.02+2.04*u,-.80+1.30*v,-.44+.03*math.sin(u*14)*math.sin(v*11)),40,26,mat('#c8404a',0,.85,.5,26,.4),esp=.02); [s.tubo([(-1.0,y,-.395),(1.0,y,-.395)],.030,'#f4ead8','pano') for y in (-.68,-.44)]; [s.tubo([(x,-.79,-.395),(x,-.30,-.395)],.030,'#f4ead8','pano') for x in (-.8,-.45,-.1,.25,.6,.92)]; return dict(incl=26,giro=-10,folga=1.05)
+    return None
 def outro(s,id):
+    r_=horta(s,id)
+    if r_: return r_
     p=id.split('-'); nv=p[-1] if p[-1] in('baixo','medio','alto') else ''; k='-'.join(p[:-1]) if nv else id; M=lambda a,b,c:T3(nv,a,b,c)
     if k.startswith('gravacao'): return runa(s,p[1],nv)
     if k=='essencia':

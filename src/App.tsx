@@ -162,7 +162,7 @@ function Play({ data, rede, onExit }: { data: CharacterData; rede?: Rede; onExit
   }, []);
   // o terreno próprio: a mesma janela pra plantar, construir, cozinhar e abrir o baú. Saiu de perto do terreno, ela fecha
   const [telaT, setTelaT] = useState<TelaT>("ida");
-  useEffect(() => { const f = (e: Event) => { const t = (e as CustomEvent).detail as TelaT; sfx.open(), setSel(null), setTelaT(t), setOpen((o) => (mode() === "desk" ? [...o.filter((q) => q !== "terreno" && q !== "mochila"), ...(t === "bau" ? ["mochila" as const] : []), "terreno"] : ["terreno"])); }; window.addEventListener("aurem-terra", f); return () => window.removeEventListener("aurem-terra", f); }, []);
+  useEffect(() => { const f = (e: Event) => { const t = (e as CustomEvent).detail as TelaT | "fecha"; if (t === "fecha") return setOpen((o) => o.filter((q) => q !== "terreno")); sfx.open(), setSel(null), setTelaT(t), setOpen((o) => (mode() === "desk" ? [...o.filter((q) => q !== "terreno" && q !== "mochila"), ...(t === "bau" ? ["mochila" as const] : []), "terreno"] : ["terreno"])); }; window.addEventListener("aurem-terra", f); return () => window.removeEventListener("aurem-terra", f); }, []);
   const naMasmorra = !!hud?.social.dentro;
   useEffect(() => { if (naMasmorra) setOpen((o) => o.filter((q) => q === "conversa")); }, [naMasmorra]); // o portal abriu: nada na frente da sala
   useEffect(() => { window.addEventListener("aurem-masmorras", masmorras); return () => window.removeEventListener("aurem-masmorras", masmorras); }, [masmorras]);

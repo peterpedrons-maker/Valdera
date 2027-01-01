@@ -70,7 +70,7 @@ for (const [f, nomes, efs, mais, entra] of DA_HORTA) G.forEach((g, i) => {
     const c = efs.map(([e, v]): [Efeito, number] => [e, Math.round(v[i] * m.k * 10) / 10]);
     PRATOS.push({ id: comMao(id, q), name: nomes[i] + (m.nome ? ` ${m.nome}` : ""), price: PRECO[i] * (1 + q), icon: f, ...(q && { ver: q }), comida: { ...Object.fromEntries(c), dur: m.min * 60 }, desc: `${c.map(([e, n]) => DIZ[e](br(n))).join(" e ")} por ${m.min} minutos. ${REGRA}` });
   });
-  RECEITAS_C.push({ id, of: "cozinha", em: "cozinha", nivel: N[i] + mais, grupo: "Da horta", sai: [id, 5], entra: entra(g, HORTA[i]), ouro: PRECO[i] * 6, xp: Math.round(XP[i] * 1.1), fino: true });
+  RECEITAS_C.push({ id, of: "cozinha", em: "cozinha", nivel: N[i] + mais, grupo: "Da horta", sai: [id, 5], entra: entra(g, HORTA[i]), ouro: PRECO[i] * 11, xp: Math.round(XP[i] * 1.1), fino: true });
 });
 // ---- petiscos: três tamanhos, 10 minutos
 const PET = [0, 2, 4], ERVA = { flor: ["Trevo", "Malva", "Lanterna", "Flor de Sal", "Flor-de-gelo", "Flor-do-vento"], raiz: ["Raiz Miúda", "Raiz Doce", "Raiz Amarga", "Raiz de Pedra", "Raiz Fria", "Raiz de Sol"] };
@@ -91,7 +91,7 @@ for (const [f, nome, ef, v, mais, entra, diz] of PETISCOS) PET.forEach((i, k) =>
 ([[0, "Pão Caseiro", 40, 10, [["farinha-cru", 4], ["lenha-cru", 1]]], [2, "Pão de Batata", 70, 18, [["farinha-cru", 4], ["batata-medio", 2]]], [4, "Pão Recheado de Repolho", 100, 26, [["farinha-cru", 5], ["repolho-alto", 2]]]] as [number, string, number, number, [string, number][]][]).forEach(([i, name, hp, mp, entra]) => {
   const id = `pao-${SUF[i]}`;
   PRATOS.push({ id, name, price: Math.max(1, Math.round(PRECO[i] * 0.7)), icon: "pao", petisco: { hpRegen: hp, mpRegen: mp, dur: 600 }, desc: `+${hp}% de recuperação de vida e +${mp}% de mana por 10 minutos. Petisco: soma com o prato, e um toma o lugar do outro.` });
-  RECEITAS_C.push({ id, of: "cozinha", em: "cozinha", nivel: N[i] + 1, grupo: "Da horta", sai: [id, 5], entra, ouro: PRECO[i] * 5, xp: Math.round(XP[i] * 0.8) });
+  RECEITAS_C.push({ id, of: "cozinha", em: "cozinha", nivel: N[i] + 1, grupo: "Da horta", sai: [id, 5], entra, ouro: PRECO[i] * 8, xp: Math.round(XP[i] * 0.8) });
 });
 // ---- banquete: um só, serve o grupo inteiro que está perto
 ([[2, "Banquete da Vila", { hpMax: 7, atk: 5, def: 8 }], [4, "Banquete do Castelo", { hpMax: 10, atk: 7, def: 12 }], [5, "Banquete de Aurem", { hpMax: 12, atk: 8.5, def: 14 }]] as [number, string, Omit<Comida, "dur">][]).forEach(([i, name, c]) => {
