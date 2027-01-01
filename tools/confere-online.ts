@@ -404,7 +404,7 @@ try {
   await ok("Guerreiro sem mana: habilidade se paga com Ímpeto, defesa é de graça, e poção de mana não enche nada", async () => {
     const ch = J(G).ch, W = J(G).W; assert.equal(ch.stats.mpMax, 100); await dorme(1600); ch.d.mp = 0; W.cds = {}; W.gcd = 0; quer(G, { k: "cast", id: "giro" }); await dorme(200); assert.equal(W.cds.giro, undefined, "girou sem Ímpeto");
     ch.pickUp({ uid: ch.uid(), tpl: "pocao-mana-p", qty: 1 }); const tinha = ch.count("pocao-mana-p"); quer(G, { k: "pocao", id: "pocao-mana-p" }); await dorme(200); assert.equal(ch.count("pocao-mana-p"), tinha); assert.equal(ch.d.mp, 0);
-    ch.d.mp = 30; quer(G, { k: "cast", id: "giro" }); await dorme(200); assert.ok(W.cds.giro > 0, "não girou"); assert.ok(ch.d.mp <= 15 && ch.d.mp >= 0); W.gcd = 0; ch.d.mp = 0; quer(G, { k: "cast", id: "grito" }); await dorme(200); assert.ok(W.buffs.some((b) => b.id === "grito"), "o grito devia ser de graça");
+    ch.d.skills.giro ??= 1, (ch.d.skills.grito ??= 1); ch.d.mp = 30; quer(G, { k: "cast", id: "giro" }); await dorme(200); assert.ok(W.cds.giro > 0, "não girou"); assert.ok(ch.d.mp <= 15 && ch.d.mp >= 0); W.gcd = 0; ch.d.mp = 0; quer(G, { k: "cast", id: "grito" }); await dorme(200); assert.ok(W.buffs.some((b) => b.id === "grito"), "o grito devia ser de graça");
   });
   await ok("ESC larga o alvo: apanhando ou não, ele não volta a bater nem a correr atrás sozinho", async () => {
     const W = J(G).W, ch = J(G).ch, vivo = () => (ch.d.hp = ch.stats.hpMax), m = L().A.mobs.find((q) => q.sim.tpl.id === "javali" && q.sim.state !== "dead")!; m.sim.hp = m.sim.stats.hpMax = 1e6; await poe(G, m.x + 1, m.z); quer(G, { k: "alvo", id: m.id }); await G.ate(() => (vivo(), J(G).golpes > 0 && m.angry), "começar a briga", 8000);
