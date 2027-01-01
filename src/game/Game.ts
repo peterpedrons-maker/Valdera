@@ -1,3 +1,6 @@
+import { lendaDe as peixeLenda } from "@/sim/data/peixes";
+import { DISPUTA } from "@/sim/pvp";
+import type { Patio } from "@/sim/rede/espelho";
 import { DOM } from "@/sim/data/talentos";
 import type { TonicoId } from "../sim/data/cozinha";
 import { type Bolsinha, CONQUISTAS, NOME_B, abateu, cumpriu, pegou, semeia, tituloDe } from "../sim/conquistas";
@@ -127,7 +130,7 @@ export interface LogLine {
   de?: string; // quem falou: clicar no nome abre o menu dele
 }
 export const ANUNCIO = 9; // segundos que um anúncio fica na tela
-const COR_TONICO: Record<TonicoId, string> = { limpeza: "#e8f6ff", regen: "#7fe08a", pele: "#c9b28a", vento: "#a8ecff", furia: "#ff7a4a", sombra: "#a88cff" };
+const COR_TONICO: Record<TonicoId, string> = { limpeza: "#e8f6ff", regen: "#7fe08a", pele: "#c9b28a", vento: "#a8ecff", furia: "#ff7a4a", sombra: "#a88cff", olho: "#ffe24a", carrasco: "#e03a4a", pressa: "#ffa83a", fura: "#c8d4e4", gigante: "#e0905a", veu: "#ffe8b0", espelho: "#8ab8ff", sanguessuga: "#c8284a", mente: "#5a8aff", foco: "#8ae8d8" };
 export interface Hud {
   name: string;
   cls: string;
@@ -167,6 +170,7 @@ export interface Hud {
   mec: { cls: ClassId; n: number; postura?: Postura; cheia: boolean } | null; // a mecânica da classe, quando ela mora em quem luta
   toasts: { id: number; icon: string; sheet: "itens" | "golpes"; text: string; color: string; t: number }[];
   corpse: { id: number; name: string; n: number; gold: number; items: ItemInstance[] } | null;
+  arena: (Patio & { resta: number }) | null; // a luta da arena em que se está
   duelo: string | null; // com quem você está duelando
   lista: { x: number; y: number; itens: Opcao[] } | null; // várias coisas no mesmo lugar: escolha uma
   perto: (Opcao & { n: number }) | null; // o que o botão de agir faz agora (celular)
@@ -739,7 +743,7 @@ export class Game {
   private vultoDe(id: string) { return this.world.mobs.find((m) => m.quem === id) ?? null; }
   private rival(id: string) {
     const o = this.social.quem(id), m = o && this.vultoDe(id);
-    return m && (o.nome === this.duelo || this.social.relacao(o) === "inimigo" || (o.rep ?? 0) >= 2 || this.world.target === m) ? m : null;
+    return m && (!!this.espelho?.arena || o.nome === this.duelo || this.social.relacao(o) === "inimigo" || (o.rep ?? 0) >= 2 || this.world.target === m) ? m : null;
   }
   // o servidor ainda é o de antes das facções
   get semGuerra() { return !!this.linha && !this.linha.l.faccoes; }
@@ -849,7 +853,7 @@ export class Game {
   // a janela da fila das masmorras de grupo. Do portal da cidade, chega-se perto antes
   // quanto falta pra beber de novo, e o total, pro relógio do ícone
   private recarga(id: string): { cd: number; max: number } {
-    const W = this.world, t = tpl(id), g = goleDe(t.heal), cheia = g ? esperaPocao(g, !!this.espelho?.masm || W.pvpT > 0 || !!this.duelo) : 0, falta = g ? Math.min(cheia, W.cds[g] ?? 0) : 0;
+    const W = this.world, t = tpl(id), g = goleDe(t.heal), cheia = g ? esperaPocao(g, !!this.espelho?.masm || !!this.espelho?.arena || W.pvpT > 0 || !!this.duelo) : 0, falta = g ? Math.min(cheia, W.cds[g] ?? 0) : 0;
     if (t.tonico) return { cd: Math.max(W.potCd, W.tonCd), max: W.tonCd > 0 ? t.tonico.espera : 1 };
     return falta > W.potCd ? { cd: falta, max: cheia } : { cd: W.potCd, max: 1 };
   }
@@ -1172,6 +1176,12 @@ export class Game {
     if (e.xp) this.overlay.damage(this.head(this.pos, 2.3), `+${e.xp} XP`, "xp");
     this.toast(e.id, q.nome + (e.n > 1 ? ` ×${e.n}` : ""), e.achado ? "#ffd84a" : undefined);
     if (p.of === "pesca") this.colheita.fisga(p, e.id), sfx.fisga(p), (this.pesca = { fase: "puxa", t: 0, ponto: p });
+    if (e.carne) { const c = RECURSO[`carne-${p.tier}`].nome; this.say(`E ${c.toLowerCase()}${e.carne > 1 ? ` ×${e.carne}` : ""}.`, "#cfe8ff"), this.toast(`carne-${p.tier}`, c + (e.carne > 1 ? ` ×${e.carne}` : "")); }
+    if (e.peixe) {
+      const l = peixeLenda(e.peixe.id), nome = l?.nome ?? RECURSO[e.peixe.id].nome;
+      if (l) this.show(nome, `Peixe lendário, ${e.peixe.cm} centímetros`), this.say(`${nome}, ${e.peixe.cm} cm! ${l.fala} Você tirou a medida e soltou: está no seu álbum.`, "#ffd84a"), vinheta("raro"), this.vfx.pillar(new THREE.Vector3(p.x, 0, p.z), "#8ad8ff", 1.6, 0.4, 0.9);
+      else if (e.peixe.novo) this.say(`${nome} de ${e.peixe.cm} cm: espécie nova no seu álbum.`, "#bfe89a"); else if (e.peixe.recorde) this.say(`${nome} de ${e.peixe.cm} cm: o seu maior até agora.`, "#bfe89a");
+    }
     if (e.bau) {
       this.say(`Um baú enroscado na linha! +${e.bau} de ouro.`, "#ffd84a");
       this.show("Um baú!", `${e.bau.toLocaleString("pt-BR")} de ouro no fundo d'água`);
@@ -1432,6 +1442,12 @@ export class Game {
       else if (e.fase === "venceu") this.show("Você venceu!", `Duelo com ${e.com}. É a sua ${e.n}ª vitória`), vinheta("nivel"), this.vfx.pillar(this.pos.clone(), "#ffe28a", 1.2, 0.9), this.hero.gesto("nivel", 0.1);
       else if (e.fase === "perdeu") this.show("Você perdeu", `${e.com} venceu o duelo`), sfx.errou();
       else this.show("Empate", `O duelo com ${e.com} passou do tempo`);
+    } else if (e.k === "arena") {
+      const [a, b] = e.placar;
+      if (e.fase === "conta") { if (e.n === DISPUTA.conta) this.social.escolhe(null), (this.dead = null); this.show(String(e.n), a || b ? `Rodada seguinte, ${a} a ${b}` : "Melhor de três"), sfx.click(); }
+      else if (e.fase === "vale") this.show("Lutem!", `Rodada ${e.n}`), sfx.forge();
+      else if (e.fase === "rodada") this.show(e.venceu === null ? "Rodada empatada" : e.venceu ? "A rodada é sua" : "A rodada é deles", `${a} a ${b}`), e.venceu ? sfx.treino() : sfx.errou();
+      else { const dp = e.dp ?? 0; this.show(e.venceu === null ? "Empate" : e.venceu ? "Vitória!" : "Derrota", [`${a} a ${b}`, dp ? `${dp > 0 ? "+" : "−"}${Math.abs(dp)} pontos` : "sem pontos", e.marcas ? `${e.marcas} Marcas` : ""].filter(Boolean).join(" · ")); if (e.venceu) vinheta("nivel"), this.vfx.pillar(this.pos.clone(), "#ffe28a", 1.2, 0.9), this.hero.gesto("nivel", 0.1); else sfx.errou(); this.say(`Arena: ${e.venceu === null ? "empate" : e.venceu ? "vitória" : "derrota"} por ${a} a ${b}.${dp ? ` ${dp > 0 ? "Ganhou" : "Perdeu"} ${Math.abs(dp)} pontos e tem ${e.p}.` : " Sem pontos desta vez."}`, "#ffd84a"); }
     } else if (e.k === "guerra") {
       const rep = e.rep ?? 0, pat = patenteDe(this.ch.d.honra);
       if (e.ajuda) this.say(`O grupo derrubou ${e.com}: ${e.honra} de honra.`, "#ffd84a");
@@ -1609,7 +1625,7 @@ export class Game {
       this.dead = { by: e.by, loss: e.loss, gente: e.gente, itens: e.itens };
       this.hero.die();
       this.corpse = this.talk = null;
-      this.say(e.gente ? `${e.by} derrubou você. Pra outro jogador não se perde experiência.${e.itens ? ` Pelo nome sujo, ${e.itens === 1 ? "caiu 1 coisa sua" : `caíram ${e.itens} coisas suas`} no chão.` : ""}` : `Você foi morto por ${e.by}. Perdeu ${e.loss} de experiência.`, "#ff6a5a");
+      this.say(e.arena ? `${e.by} derrubou você.` : e.gente ? `${e.by} derrubou você. Pra outro jogador não se perde experiência.${e.itens ? ` Pelo nome sujo, ${e.itens === 1 ? "caiu 1 coisa sua" : `caíram ${e.itens} coisas suas`} no chão.` : ""}` : `Você foi morto por ${e.by}. Perdeu ${e.loss} de experiência.`, "#ff6a5a");
       sfx.baque(1.2, 0.6), falaHeroi(this.ch.d.cls, "morte", this.ch.d.ap?.fem), vinheta("morte");
     }
   }
@@ -2606,7 +2622,7 @@ export class Game {
       cast: W.montando ? { id: "montar", name: W.montando.m.nome, k: W.montando.t / TEMPO_MONTAR } : W.chan && { id: W.chan.id, name: W.chan.ponto ? OFICIOS[W.chan.ponto.of].verbo : SKILL[W.chan.id].name, k: W.chan.max ? W.chan.t / W.chan.max : -1 },
       buffs: [...W.buffs.map((b) => ({ id: b.id, name: b.name, left: b.t, max: b.max, n: b.id === "laminas-inquietas" ? W.guardadas() : DOM[b.id] ? b.n : undefined })), ...W.apoios.l.filter((r) => !W.buff(r.id)).map((r) => ({ id: r.id, name: SKILL[r.id].name, left: r.t, max: r.max, de: r.de }))],
       ills: ills(W),
-      mesa: [d.comida, d.petisco, W.ton && { id: `tonico-${W.ton.id}`, t: W.ton.t }].flatMap((q) => (q ? [{ ...q }] : [])),
+      mesa: [d.comida, d.petisco, W.ton && { id: W.ton.tpl ?? `tonico-${W.ton.id}`, t: W.ton.t }].flatMap((q) => (q ? [{ ...q }] : [])),
       battle: near.sort((a, b) => cheb(a.x, a.z, me.x, me.z) - cheb(b.x, b.z, me.x, me.z) || a.id - b.id).slice(0, 8).map((m) => ({ id: m.id, kind: faceOf(m.sim.tpl), name: m.sim.tpl.name, level: m.sim.level, frac: m.sim.hp / m.sim.stats.hpMax, target: W.target === m, d: cheb(m.x, m.z, me.x, me.z) })),
       grupo: this.social.companheiros(this.cave ? floorAt(me.x, me.z) : null, this.region),
       dots: [...W.jaz.pontos.filter((q) => cheb(q.x, q.z, me.x, me.z) < 42).map((q) => ({ x: q.x, z: q.z, k: q.of })), ...W.mobs.filter((m: Mob) => !m.sim.hide && cheb(m.x, m.z, me.x, me.z) < 42).map((m) => ({ x: m.pos.x, z: m.pos.z, k: (m.angry ? "angry" : "mob") as "mob" })), ...this.npcs.spots().map((n) => {
@@ -2615,7 +2631,7 @@ export class Game {
       }), ...this.social.outros.map((o) => ({ x: o.x, z: o.z, k: (o.grupo ? "grupo" : "outro") as "grupo" }))],
       target: W.target && { id: W.target.id, kind: faceOf(W.target.sim.tpl), name: W.target.sim.tpl.name, level: W.target.sim.level, hp: Math.max(0, Math.ceil(W.target.sim.hp)), hpMax: W.target.sim.stats.hpMax, boss: !!W.target.sim.tpl.boss, rare: !!W.target.sim.tpl.rare, how: W.target.sim.tpl.how ?? "", brechas: this.noAlvo(W.target), elem: W.target.elem ?? null, males: malesDe(W.target), em: this.batendo(W.target) },
       toasts: [...this.toasts],
-      duelo: this.duelo,
+      duelo: this.duelo, arena: this.espelho?.arena ? { ...this.espelho.arena, resta: Math.max(0, this.espelho.arena.ate - W.time) } : null,
       lista: this.lista && { x: this.lista.x, y: this.lista.y, itens: this.lista.l.map(({ of, icone, nome, sub }) => ({ of, icone, nome, sub })) },
       perto: this.toque ? ((l) => l[0] ? { of: l[0].of, icone: l[0].icone, nome: l.length > 1 ? "Escolher" : l[0].nome, sub: l[0].sub, n: l.length } : null)(this.aoAlcance()) : null,
       corpse: this.corpse && this.sacola(this.corpse),

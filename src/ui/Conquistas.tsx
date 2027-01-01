@@ -1,3 +1,5 @@
+import { tituloArena } from "@/sim/social/arena";
+import { tituloDe } from "@/sim/conquistas";
 import { useState } from "react";
 import { sfx } from "@/game/audio";
 import { CATS, CONQUISTAS, OURO_C, NOME_B, andou, cumpriu, pegou, type CatC, type Conquista } from "@/sim/conquistas";
@@ -15,7 +17,7 @@ export function Conquistas({ game, hud }: P) {
     <div className="conquistas">
       <header>
         <div className="total" role="img" aria-label={`${feitas.length} de ${CONQUISTAS.length}`}><i style={{ transform: `scaleX(${feitas.length / CONQUISTAS.length})` }} /><span>{feitas.length} de {CONQUISTAS.length}</span></div>
-        <p>{d.titulo && meus.some((c) => c.id === d.titulo) ? <>Seu nome aparece assim: <b>{hud.name}</b> <em>{meus.find((c) => c.id === d.titulo)!.titulo}</em></> : meus.length ? "Você tem título pra usar. Escolha em Títulos." : "Algumas conquistas dão um título, que aparece junto do seu nome."}</p>
+        <p>{d.titulo && (meus.some((c) => c.id === d.titulo) || d.arTits?.includes(d.titulo)) ? <>Seu nome aparece assim: <b>{hud.name}</b> <em>{tituloDe(d)}</em></> : meus.length ? "Você tem título pra usar. Escolha em Títulos." : "Algumas conquistas dão um título, que aparece junto do seu nome."}</p>
       </header>
       <nav className="tabs">
         {CATS.map(([k, t]) => { const n = CONQUISTAS.filter((c) => c.cat === k && pronto(c)).length; return <button key={k} className={cat === k ? "on" : ""} aria-pressed={cat === k} onClick={() => (sfx.click(), setCat(k))}>{t}{n > 0 && <b>{n}</b>}</button>; })}
@@ -24,6 +26,7 @@ export function Conquistas({ game, hud }: P) {
       {cat === "titulos" ? (
         <ul className="titulos">
           <li><button className={d.titulo ? "" : "on"} aria-pressed={!d.titulo} onClick={() => game.escolheTitulo(null)}><b>Sem título</b><small>Só o nome</small></button></li>
+          {(d.arTits ?? []).map((id) => <li key={id}><button className={d.titulo === id ? "on" : ""} aria-pressed={d.titulo === id} onClick={() => game.escolheTitulo(id)}><b>{tituloArena(id)}</b><small>Arena de PvP</small></button></li>)}
           {[...meus, ...titulos.filter((c) => !meus.includes(c))].map((c) => { const tem = meus.includes(c); return <li key={c.id}><button className={d.titulo === c.id ? "on" : ""} disabled={!tem} aria-pressed={d.titulo === c.id} onClick={() => game.escolheTitulo(c.id)}><b>{c.titulo}</b><small>{tem ? c.nome : c.desc}</small></button></li>; })}
         </ul>
       ) : (

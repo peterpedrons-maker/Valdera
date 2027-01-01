@@ -87,7 +87,7 @@ export const ACOES: Record<string, (q: Quem, ...a: unknown[]) => Resposta> = {
   },
   // ---- conquistas
   premio: ({ ch }, id) => (txt(id) ? (premia(ch, id) as unknown as Resposta) : nao("")),
-  titulo: ({ ch }, id) => { if (id === null || id === undefined) return delete ch.d.titulo, sim(); const c = txt(id) ? CONQ.get(id) : null; return c?.titulo && cumpriu(ch.d, c) ? ((ch.d.titulo = c.id), sim()) : nao("Esse título ainda não é seu."); },
+  titulo: ({ ch }, id) => { if (id === null || id === undefined) return delete ch.d.titulo, sim(); if (txt(id) && ch.d.arTits?.includes(id)) return (ch.d.titulo = id), sim(); const c = txt(id) ? CONQ.get(id) : null; return c?.titulo && cumpriu(ch.d, c) ? ((ch.d.titulo = c.id), sim()) : nao("Esse título ainda não é seu."); },
   abre: (q, uid) => (txt(uid) && !q.W.me.dead ? (abre(q.ch, uid, q.rng) as unknown as Resposta) : nao("")),
   // ---- balcão
   compra: ({ ch, perto }, npc, id, n) => {

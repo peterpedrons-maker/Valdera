@@ -1,6 +1,7 @@
 // O que cada morador diz, vende e pede (ids iguais aos de game/npcs.ts)
 import { type Poleiro, poleiroDe, PRECO_VOO } from "./voo";
 import { MEIO } from "./faixas";
+import { FERREIROS, MERCADO } from "./mercado";
 import { xpToNext } from "../progression";
 import type { OficioId, Oficina } from "./oficios";
 // onde a carroça do Vale para (números à mão: gravados em vale.ts, que o jogo inteiro importa)
@@ -63,6 +64,8 @@ export interface Person {
 const DIRETO: Partial<Record<Poleiro["mapa"], number>> = { estrada: 12 };
 const voa = (...l: Poleiro["mapa"][]): Viagem[] => l.map((to) => ({ to, nome: poleiroDe(to)!.nome, cost: PRECO_VOO[to]!, visto: to === "vale" || DIRETO[to] ? undefined : to, nv: DIRETO[to], voo: true }));
 const XPL = (n: number) => Math.round(xpToNext(n) * 0.1); // lição: um décimo do nível
+const JOIAS = ["anel-combatente", "anel-arcano", "anel-muralha", "anel-critico", "anel-mira", "colar-vida", "colar-fonte", "brinco-sabio", "brinco-raposa", "bracelete-furia", "bracelete-pedra", "capa-guardiao", "capa-andarilho", "capa-arcanista"];
+const RUNAS_V = ["essencia-baixo", "gravacao-atk-baixo", "gravacao-hpMax-baixo", "gravacao-def-baixo", "essencia-medio", "gravacao-atk-medio", "gravacao-hpMax-medio", "gravacao-def-medio", "essencia-alto", "gravacao-atk-alto", "gravacao-hpMax-alto", "gravacao-def-alto"];
 export const PEOPLE: Record<string, Person> = {
   berta: { hello: "Bom dia, freguês! Vermelha fecha a ferida, azul limpa a cabeça. Traga erva fresca, que eu cozinho pra você.",
     quest: { id: "aprende-ervas", title: "Mão na terra", monster: "", n: 4, nv: 2, xp: XPL(2), gold: 20, faz: { oque: "colhe", of: "ervas", txt: "Colher ervas", ferr: "ervas" }, item: ["pocao-vida-p", 5], ask: "Poção não nasce em frasco. Leve esta foice, é sua: fica no cinto e não gasta. Saindo pelo norte, no campo, tem erva-mansa de folha clara. Clique nela e espere. Traga quatro colheitas, que eu ensino o resto.", wait: "A erva fica no campo ao norte do portão. No mapa, ligue Coleta que aparece onde.", thanks: "Está vendo? O que você colhe vai pra aba Recursos da mochila e não ocupa espaço. Agora vem a parte boa." },
@@ -91,7 +94,7 @@ export const PEOPLE: Record<string, Person> = {
     quest: { id: "aprende-leilao", title: "Quem dá mais", monster: "", n: 1, nv: 4, xp: XPL(4), gold: 60, faz: { oque: "leilao", txt: "Abrir o leilão com a Valéria" }, item: ["pocao-vida-p", 8], ask: "O que não serve pra você serve pra alguém. No meu livro, todo mundo da cidade vende pra todo mundo, mesmo fora do jogo. Aceite e fale comigo de novo pra dar uma olhada.", wait: "Fale comigo e abra o livro do leilão.", thanks: "Pra vender: aba Vender, escolha o item e diga o preço. O ouro fica comigo até você voltar." } },
   iolanda: {
     hello: "Pode olhar de perto. Anel bom muda uma luta inteira.",
-    sells: ["anel-combatente", "anel-arcano", "anel-muralha", "anel-critico", "anel-mira", "colar-vida", "colar-fonte", "brinco-sabio", "brinco-raposa", "bracelete-furia", "bracelete-pedra", "capa-guardiao", "capa-andarilho", "capa-arcanista"],
+    sells: JOIAS,
   },
   vasco: {
     hello: "Runa se risca em pedra lisa, com tinta de erva. Traga o material, que do encaixe cuido eu.",
@@ -99,7 +102,7 @@ export const PEOPLE: Record<string, Person> = {
     quest: { id: "aprende-runa", title: "Risco na pedra", monster: "", n: 1, nv: 3, xp: XPL(3), gold: 40, faz: { oque: "grava", txt: "Pôr uma runa num encaixe", da: [["hands-enferrujado", 1], ["gravacao-acc-baixo", 2], ["essencia-baixo", 20]], ouro: 220 }, item: ["essencia-baixo", 5], ask: "Está vendo o quadradinho vazio nesta luva? É um encaixe. Runa entra ali e dá um atributo a mais. Leve a luva, a runa e a essência que prende uma na outra. Aceite, fale comigo de novo, escolha a luva e grave com dez essências: quanto mais, menor a chance de trincar.", wait: "Fale comigo, aba Gravar. Escolha a luva, o encaixe e a runa.", thanks: "Runa é assim: cai de monstro ou se faz aqui. As mais fortes pedem Relíquia, aquele pedaço de disco quebrado que chefe guarda. Não jogue fora." },
     service: "gravacao",
     oficina: "runas",
-    sells: ["essencia-baixo", "gravacao-atk-baixo", "gravacao-hpMax-baixo", "gravacao-def-baixo", "essencia-medio", "gravacao-atk-medio", "gravacao-hpMax-medio", "gravacao-def-medio", "essencia-alto", "gravacao-atk-alto", "gravacao-hpMax-alto", "gravacao-def-alto"],
+    sells: RUNAS_V,
   },
   olivia: { hello: "O que entra aqui, fica aqui. Até você voltar.", service: "armazem" },
   g1: {
@@ -246,7 +249,7 @@ export const PEOPLE: Record<string, Person> = {
     ],
   },
   matilde: { hello: "Poção, atadura e conselho. O conselho é de graça: volte antes de precisar.", sells: ["pocao-vida-r", "pocao-mana-r", "pocao-vida-m", "pocao-mana-m", "pocao-vida-p", "pocao-mana-p"], buys: true },
-  bento: { hello: "Agora tem telhado, e o braço é o mesmo. Conserto e reforço, eu faço. Arma nova é com o Nilo, em Tresvias.", service: "refino", sells: ["martelo-desmanche", "pedra-refino-medio", "pedra-refino-baixo"], buys: true },
+  bento: { hello: "Agora tem telhado, e o braço é o mesmo. Conserto, reforço e arma nova, tudo aqui.", service: "refino", sells: ["martelo-desmanche", "pedra-refino-medio", "pedra-refino-baixo"], buys: true },
   jonas: { hello: "Tresvias, Canteiros, Baixada: é só escolher o lado. Onde você nunca pisou eu não levo, que é má sorte.", viagem: [{ to: "estrada", nome: "Légua Sete", cost: 45, chega: LEGUA_V, visto: "legua7" }, { to: "vale", nome: "Tresvias", cost: 60 }, { to: "morro", nome: "Pouso dos Canteiros", cost: 150, visto: "morro" }, { to: "baixada", nome: "Porteira da Baixada", cost: 170, visto: "baixada" }] },
   // ---- Meia Encosta: vilarejo do Morro
   hilario: {
@@ -1043,6 +1046,11 @@ export const PEOPLE: Record<string, Person> = {
   nico: { hello: "O Seu Januário não é mau. Ele me ensinou a mergulhar. Não conta pra minha mãe." },
   eloi: { hello: "Mestre Abílio disse que se eu acertar cem blocos no esquadro eu viro oficial. Acertei quatro. Um era pequeno." },
 };
+// o mercado das outras cidades (mercado.ts): joalheria, runas, leilão, e o ferreiro que também fabrica e vende arma
+for (const m of MERCADO) PEOPLE[m.id] = m.ramo === "joias" ? { hello: m.hello, sells: JOIAS, buys: true } : m.ramo === "runas" ? { hello: m.hello, service: "gravacao", oficina: "runas", sells: RUNAS_V, buys: true } : { hello: m.hello, service: "leilao" };
+const ARMAS_V = PEOPLE.nilo.sells!.filter((id) => id.endsWith("-enferrujado") && !/^(head|chest|shoulders|hands|legs|feet)-/.test(id)).map((id) => id.slice(0, id.lastIndexOf("-")));
+for (const [id, faixas] of Object.entries(FERREIROS)) { const p = PEOPLE[id]; (p.oficina ??= "forja"), (p.sells = [...p.sells!, ...faixas.flatMap((f) => ARMAS_V.map((a) => `${a}-${f}`))]); }
+
 // UMA MISSÃO POR MASMORRA. Era uma por chefe, e cada uma mandava a pessoa de volta à cidade. Agora quem pede (o `de`) pede todos os chefes de uma vez, e o
 // prêmio é a soma. As missões antigas viram as `partes`: o id delas continua na ficha de quem já entregou, e o que já foi pago não se paga de novo.
 // `mais`: chefe da masmorra que não tinha missão nenhuma [quem, nível, XP, ouro]

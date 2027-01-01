@@ -9,6 +9,7 @@ const { chromium } = createRequire(process.env.PW_HOME ?? import.meta.url)("play
 const raiz = path.resolve(import.meta.dirname, ".."), saida = process.env.SAIDA ?? path.join(raiz, "servidor/chao.gz"), TODOS = ["vale", "estrada", "morro", "baixada", "breu", "brejo", "altamonte", "ferrovale", "floresta", "salinas", "passo", "garganta", "masmorras"];
 const quer = process.argv.slice(2).length ? process.argv.slice(2) : TODOS, velho = fs.existsSync(saida) ? JSON.parse(gunzipSync(fs.readFileSync(saida)).toString()) : { mapas: {}, andares: {}, gente: [] };
 const b = await chromium.launch({ args: ["--no-sandbox", "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--mute-audio"] }), p = await b.newPage({ viewport: { width: 240, height: 160 } });
+await p.routeWebSocket(/.*/, () => {}); // mexer num arquivo enquanto isto roda não recarrega a página
 p.setDefaultTimeout(240000), p.on("pageerror", (e) => console.log("ERRO", e.message));
 await p.addInitScript(() => localStorage.setItem("valdera-graficos", JSON.stringify({ modo: 3, auto: 3, v: 3 })));
 await p.goto(process.env.URL ?? "http://127.0.0.1:8085/");

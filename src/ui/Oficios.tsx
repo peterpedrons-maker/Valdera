@@ -66,7 +66,7 @@ function Meus({ game }: P) {
       })}
       </div>
       <p>O que você coleta e as suas ferramentas ficam na <b>Mochila</b> (tecla B), na aba Recursos.</p>
-      <p className="dim">Leve o material a Tresvias: o Nilo forja ferramenta, arma e armadura, o Gaspar costura roupa de couro, pele e pano, o Vasco faz tinta, runas e pergaminhos de refino, a Berta faz poções e a Zilda cozinha. Coletar e fabricar também dão experiência ao personagem.</p>
+      <p className="dim">Leve o material a Tresvias: o Nilo forja ferramenta, arma e armadura, o Gaspar costura roupa de couro, pele e pano, o Vasco faz tinta, runas e pergaminhos de refino, a Berta faz poções e a Zilda cozinha. Coletar e fabricar também dão experiência ao personagem. Nas outras cidades, o ferreiro e o gravador de lá fazem o mesmo que o Nilo e o Vasco.</p>
     </div>
   );
 }

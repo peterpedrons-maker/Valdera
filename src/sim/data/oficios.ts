@@ -48,12 +48,13 @@ export interface Recurso {
   peso: number; // chance em 100 de sair numa coleta; 0 = achado ou feito no balcão
   achado?: boolean;
   feito?: boolean;
+  junto?: boolean; // vem com outra coisa, e não no sorteio
   serve: string;
 }
 export const RECURSO: Record<string, Recurso> = {};
-type L = [string, [string, string, string, string, string, string], number, string, ("achado" | "feito")?];
+type L = [string, [string, string, string, string, string, string], number, string, ("achado" | "feito" | "junto")?];
 const poe = (of: OficioId, l: L[]) => {
-  for (const [k, nomes, peso, serve, q] of l) for (const [tier, nome] of GRAUS.map((g, i): [Grau, string] => [g, nomes[i]])) RECURSO[`${k}-${tier}`] = { id: `${k}-${tier}`, nome, tier, of, peso, serve, achado: q === "achado", feito: q === "feito" };
+  for (const [k, nomes, peso, serve, q] of l) for (const [tier, nome] of GRAUS.map((g, i): [Grau, string] => [g, nomes[i]])) RECURSO[`${k}-${tier}`] = { id: `${k}-${tier}`, nome, tier, of, peso, serve, achado: q === "achado", feito: q === "feito", ...(q === "junto" && { junto: true }) };
 };
 poe("mineracao", [
   ["minerio", ["Cobre bruto", "Ferro bruto", "Prata bruta", "Ferro-frio bruto", "Aço negro bruto", "Ferro-estrela bruto"], 62, "Pedra de Refino, runa de ataque e ferramentas."],
@@ -83,10 +84,14 @@ poe("couro", [
   ["garra", ["Unha", "Garra", "Garra curva", "Garra rija", "Garra de fera", "Garra anciã"], 23, "Runa de precisão."],
   ["tendao", ["Tendão fino", "Tendão", "Tendão grosso", "Tendão rijo", "Tendão de fera", "Tendão ancião"], 17, "Runa de velocidade de movimento e linha de pesca."],
   ["tendao-raro", ["Tendão claro", "Tendão prateado", "Tendão negro", "Tendão rubro", "Tendão azulado", "Tendão dourado"], 0, "Achado raro. Pergaminho de Bênção, Runa do Punho, uma Faca melhor e as melhores roupas de couro.", "achado"],
+  ["carne", ["Carne de lebre", "Carne de javali", "Carne de cervo", "Carne de urso", "Carne de alce", "Carne de fera antiga"], 0, "Sai do corpo da fera, junto do couro. Vira assado, guisado e carne seca.", "junto"],
   ["curtido", ["Couro fino curtido", "Couro curtido", "Couro curtido grosso", "Couro rijo curtido", "Couro de fera curtido", "Couro ancião curtido"], 0, "Couro que não apodrece: roupa, forro e cinta de arma.", "feito"],
 ]);
 poe("pesca", [
-  ["peixe", ["Piaba", "Lambari", "Dourado", "Surubim", "Pirarucu", "Jaú"], 58, "A Zilda cozinha: comida que deixa mais forte por um tempo."],
+  ["peixe", ["Piaba", "Lambari", "Dourado", "Surubim", "Pirarucu", "Jaú"], 30, "A Zilda cozinha: comida que deixa mais forte por um tempo."],
+  ["peixeb", ["Barrigudinho", "Traíra", "Piau", "Tucunaré", "Tambaqui", "Piraíba"], 16, "Vale o mesmo que os outros peixes da faixa dele, em qualquer prato."],
+  ["peixec", ["Cascudo", "Mandi", "Corvina", "Pacu", "Pirarara", "Enguia"], 12, "Vale o mesmo que os outros peixes da faixa dele, em qualquer prato."],
+  ["peixer", ["Piaba Dourada", "Traíra Negra", "Dourado Real", "Tucunaré Azul", "Pirarucu Vermelho", "Jaú Branco"], 2.5, "Peixe raro. Entra na Caldeirada e nos banquetes de rei."],
   ["oleo", ["Óleo ralo", "Óleo de peixe", "Óleo grosso", "Óleo escuro", "Óleo de fundo", "Óleo dourado"], 24, "Óleo de têmpera, que ajuda no refino."],
   ["concha", ["Conchinha", "Concha de rio", "Concha azul", "Concha verde", "Concha negra", "Concha dourada"], 18, "Runa de bloqueio."],
   ["perola", ["Pérola fosca", "Pérola de rio", "Pérola negra", "Pérola verde", "Pérola azul", "Pérola dourada"], 0, "Achado raro. Melhora a Vara.", "achado"],

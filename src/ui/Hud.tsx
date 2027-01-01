@@ -409,7 +409,7 @@ export function CastBar({ hud }: { hud: Hud }) {
 }
 
 export const MENU: [WinId, string, string, string][] = [
-  ["personagem", "personagem", "Personagem", "C"], ["habilidades", "batalha", "Habilidades", "K"], ["mochila", "mochila", "Mochila", "B"], ["oficios", "oficios", "Ofícios", "O"], ["montarias", "montarias", "Montarias", "J"], ["conquistas", "conquistas", "Conquistas", "U"], ["faccao", "faccao", "Facção", "Y"], ["social", "social", "Social", "P"], ["masmorras", "masmorras", "Masmorras", "N"], ["missoes", "missoes", "Missões", "L"], ["mapa", "mapa", "Mapa", "M"], ["opcoes", "opcoes", "Opções", "Esc"],
+  ["personagem", "personagem", "Personagem", "C"], ["habilidades", "batalha", "Habilidades", "K"], ["mochila", "mochila", "Mochila", "B"], ["oficios", "oficios", "Ofícios", "O"], ["montarias", "montarias", "Montarias", "J"], ["conquistas", "conquistas", "Conquistas", "U"], ["faccao", "faccao", "Facção", "Y"], ["social", "social", "Social", "P"], ["masmorras", "masmorras", "Masmorras", "N"], ["arena", "arena", "Arena", "V"], ["missoes", "missoes", "Missões", "L"], ["mapa", "mapa", "Mapa", "M"], ["opcoes", "opcoes", "Opções", "Esc"],
 ];
 export function Menu({ hud, open, toggle }: { hud: Hud; open: WinId[]; toggle: (w: WinId) => void }) {
   const ready = hud.quests.some((q) => q.ready), left: Partial<Record<WinId, number>> = { personagem: hud.points, habilidades: hud.sp };

@@ -76,7 +76,10 @@ export type ObraPedreira =
 // as do Aqueduto Afogado (aqueduto.ts, desenhadas em game/aqueduto.ts)
 export type ObraAqueduto =
   | "piso-roda" | "lume-dagua" | "balde-fila" | "placa-canal" | "jarro-canal" | "pilar-limo" | "cano-bronze" | "nenufar" | "mesa-planta" | "corrente-teto" | "registro-roda" | "estatua-agua" | "barco-canal" | "cama-turno" | "comporta-mor";
+// as do Pátio das Armas, a arena (patio.ts, desenhadas em game/patio.ts)
+export type ObraPatio = "areia-patio" | "coluna-patio" | "portao-patio" | "bandeira-patio" | "tocha-patio" | "arquibancada" | "armas-patio";
 export type ObraK =
+  | ObraPatio
   | ObraAqueduto
   | ObraPedreira
   | ObraForte

@@ -1,3 +1,4 @@
+import { Arena, ChamadaArena, NaFilaArena, PlacarArena } from "./ui/Arena";
 import { linkaItem } from "@/ui/citar";
 import { atalhoDe } from "@/ui/atalhos";
 import { Acoes, Direcional, Escolhe, FalasToque, MenuToque } from "@/ui/Toque";
@@ -36,8 +37,8 @@ export default function App() {
 
 type Mode = "desk" | "port" | "land";
 const mode = (): Mode => (innerWidth >= 980 && innerHeight >= 560 ? "desk" : innerWidth > innerHeight ? "land" : "port");
-const KEY: Record<string, WinId> = { KeyC: "personagem", KeyK: "habilidades", KeyB: "mochila", KeyI: "mochila", KeyO: "oficios", KeyJ: "montarias", KeyU: "conquistas", KeyP: "social", KeyN: "masmorras", KeyY: "faccao", KeyL: "missoes", KeyM: "mapa", KeyH: "ajuda" };
-const TITLE: Record<WinId, string> = { personagem: "Personagem", habilidades: "Habilidades", mochila: "Mochila", oficios: "Ofícios", montarias: "Montarias", conquistas: "Conquistas", faccao: "Facção", social: "Social", masmorras: "Masmorras de grupo", missoes: "Missões", mapa: "Mapa", opcoes: "Opções", conversa: "Conversa", ajuda: "Como jogar", prova: "Campo de Prova" };
+const KEY: Record<string, WinId> = { KeyC: "personagem", KeyK: "habilidades", KeyB: "mochila", KeyI: "mochila", KeyO: "oficios", KeyJ: "montarias", KeyU: "conquistas", KeyP: "social", KeyN: "masmorras", KeyV: "arena", KeyY: "faccao", KeyL: "missoes", KeyM: "mapa", KeyH: "ajuda" };
+const TITLE: Record<WinId, string> = { personagem: "Personagem", habilidades: "Habilidades", mochila: "Mochila", oficios: "Ofícios", montarias: "Montarias", conquistas: "Conquistas", faccao: "Facção", social: "Social", masmorras: "Masmorras de grupo", arena: "Arena", missoes: "Missões", mapa: "Mapa", opcoes: "Opções", conversa: "Conversa", ajuda: "Como jogar", prova: "Campo de Prova" };
 
 // a ligação com o servidor, por cima do jogo: caiu e está voltando, ou acabou de vez
 function Ligacao({ l, sai }: { l: Linha; sai: () => void }) {
@@ -212,6 +213,7 @@ function Play({ data, rede, onExit }: { data: CharacterData; rede?: Rede; onExit
     if (w === "oficios") return <Oficios {...p} />;
     if (w === "social") return <Social {...p} abreMasmorras={masmorras} />;
     if (w === "masmorras") return <Masmorras {...p} />;
+    if (w === "arena") return <Arena {...p} />;
     if (w === "montarias") return <Montarias {...p} start={startRef} place={place} />;
     if (w === "conquistas") return <Conquistas {...p} />;
     if (w === "faccao") return <Faccao {...p} />;
@@ -240,6 +242,9 @@ function Play({ data, rede, onExit }: { data: CharacterData; rede?: Rede; onExit
           <Chamados {...ui} />
           <Chamada {...ui} />
           <NaFila hud={hud!} abre={masmorras} />
+          <NaFilaArena hud={hud!} abre={() => !open.includes("arena") && toggle("arena")} />
+          <ChamadaArena game={game!} hud={hud!} />
+          <PlacarArena game={game!} hud={hud!} />
           <div className="right">
             <MiniMap {...ui} size={m === "desk" ? 158 : 84} onMap={() => toggle("mapa")} />
             {!data.prova && m === "desk" && <><SpotBox hud={hud!} /><Tracker {...ui} open={() => toggle("missoes")} /><PrimeiraVez {...ui} /><div className="tracker"><ReceitaFixa game={ui.game} abre={() => toggle("oficios")} /></div></>}
@@ -292,7 +297,7 @@ function Play({ data, rede, onExit }: { data: CharacterData; rede?: Rede; onExit
           ) : (
             <Win id="fala" title="Conversa" paper onClose={() => game!.closeTalk()} z={11}><Talk {...ui} montarias={() => !open.includes("montarias") && toggle("montarias")} /></Win>
           ))}
-          {hud!.dead && (
+          {hud!.dead && !hud!.arena && (
             <div className="modal">
               <Win id="morte" title="Você caiu" paper>
                 <p>{hud!.dead.by} {hud!.dead.gente ? "derrubou você." : "foi forte demais."} {hud!.dead.gente ? `Pra outro jogador não se perde experiência.${hud!.dead.itens ? ` Pelo nome sujo, ${hud!.dead.itens === 1 ? "caiu 1 coisa sua" : `caíram ${hud!.dead.itens} coisas suas`} no chão.` : " Você continua com tudo que carregava."}` : data.prova ? "Aqui não se perde nada: tente de novo." : `Você perdeu ${hud!.dead.loss.toLocaleString("pt-BR")} de experiência, mas continua com tudo que carregava.`}</p>

@@ -16,6 +16,7 @@ import { ESCONDERIJO_ANDARES, ESCONDERIJO_ENTRADA } from "./esconderijo";
 import { FORTIM_ANDARES, FORTIM_ENTRADA, FORTIM_SAIDA } from "./fortim";
 import { PORAO_ANDARES, PORAO_ENTRADA } from "./porao";
 import { AQUEDUTO, AQUEDUTO_ANDARES } from "./aqueduto";
+import { PATIO, PATIO_ANDARES } from "./patio";
 import { MOINHO_ANDARES, MOINHO_ENTRADA } from "./moinho";
 import { SERRARIA_ANDARES, SERRARIA_ENTRADA } from "./serraria";
 import { MINA_ANDARES, MINA_ENTRADA, zonaDaMina, type AndarMina, type Sala, type Nota, type Obra } from "./mina";
@@ -302,7 +303,7 @@ function deGrupo(id0: string, name: string, col: number, andares: (() => AndarMi
   andares.forEach((mk, fi) => {
     const a = mk(), id = FLOORS.length, ox = CAVE_X + col, oz = -100 + fi * 70, W = (q: [number, number]): [number, number] => [ox + q[0], oz + q[1]];
     const props: Prop[] = a.props.map((p, i) => ({ k: p.k, x: ox + p.x, z: oz + p.z, s: (i * 0.37 + 0.21) % 1 }));
-    FLOORS.push({ id: `${id0}-${fi + 1}`, name, sub: a.sub, depth: -(fi + 1), levels: a.levels, style: styles[fi], ox, oz, open: a.open, up: W(a.up), down: a.down && W(a.down), props, zones: [], povo: zonaDaMina(a, ox, oz), salas: a.salas, obras: a.obras, trilhos: a.trilhos, notas: a.notas, degraus: a.degraus, agua: a.agua, claro: claro[fi] });
+    FLOORS.push({ id: `${id0}-${fi + 1}`, name, sub: a.sub, depth: -(fi + 1), levels: a.levels, style: styles[fi], ox, oz, open: a.open, up: W(a.up), down: a.down && W(a.down), props, zones: [], povo: zonaDaMina(a, ox, oz), salas: a.salas, obras: a.obras, trilhos: a.trilhos, notas: a.notas, degraus: a.degraus, agua: a.agua, ceu: a.ceu, claro: claro[fi] });
     if (!fi) return;
     const me = FLOORS[id], cima = FLOORS[id - 1], lado = (q: [number, number], f: Floor): [number, number] => { for (const [i, j] of [[0, 1], [0, 2], [1, 1], [-1, 1], [1, 0], [-1, 0], [0, -1]]) if (f.open[at(q[0] + i - f.ox, q[1] + j - f.oz)] === 1) return [q[0] + i, q[1] + j]; return q; };
     PORTALS.push({ x: cima.down![0], z: cima.down![1], to: lado(me.up, me), dir: "down", floor: id }, { x: me.up[0], z: me.up[1], to: lado(cima.down!, cima), dir: "up", floor: id - 1 });
@@ -320,6 +321,8 @@ export const PROVA = FLOORS.length;
   FLOORS.push({ id: "prova", name: "Campo de Prova", sub: "Aqui ninguém perde nada", depth: 0, levels: [1, 100], style: "cripta", ox, oz, open, up: [ox + 2, oz + 2], down: null, props, zones: [] });
 }
 export const PROVA_AT: [number, number] = [CAVE_X + 24, 200 + 29];
+// a arena de PvP: um chão só de luta entre gente, sempre em cópia (servidor/luta.ts). Por último, pra não mudar o número dos outros andares
+deGrupo("patio", PATIO, 1190, PATIO_ANDARES, ["forte"], [1]);
 // o que foi limpo continua limpo: enquanto o jogador está na masmorra, em qualquer andar, nenhum bando nem chefe volta
 for (const f of FLOORS) for (const z of f.zones) z.dentro = f.name;
 export function floorAt(x: number, z: number): number {

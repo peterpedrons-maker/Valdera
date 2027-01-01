@@ -1,3 +1,4 @@
+import type { ArenaVista } from "@/sim/social/arena";
 import { tituloDe } from "../sim/conquistas";
 import { acende, apagaAura } from "./reforco-fx";
 import type { ItemInstance } from "../sim/types";
@@ -82,6 +83,7 @@ class Outro {
 export class Social {
   C: Olhar;
   pregao: Pregao | null = null; // o que o leiloeiro mostrou da última vez
+  arena: ArenaVista | null = null; // pontos, ranking e prêmios da arena, da última vez que se abriu a janela
   guerra: GuerraVista | null = null; // a guerra das facções, como o servidor contou da última vez
   ensaio: Ensaio;
   rede: Rede | null = null;
@@ -136,6 +138,7 @@ export class Social {
     if (a.t === "bolsa") return this.g.bolsa();
     if (a.t === "leilao") return void (this.pregao = a.p);
     if (a.t === "guerra") return void (this.guerra = a.g);
+    if (a.t === "arena") return void (this.arena = a.a);
     if (a.t === "toque") return sfx.social(a.som);
     const pre = a.canal === "grupo" ? "[Grupo] " : a.canal === "guilda" ? "[Guilda] " : a.canal === "faccao" ? "[Facção] " : a.canal === "comercio" ? "[Comércio] " : a.canal === "local" ? "[Perto] " : "";
     if (a.grande) this.g.anuncia(a.texto);

@@ -4,7 +4,7 @@ import { andarDe, casaEm, type Andar } from "../src/sim/data/casas";
 import { LIDER_A_CADA, RENDA } from "../src/sim/data/spots";
 import { REGIOES } from "../src/sim/data/oficios";
 import type { PontoVisto } from "../src/sim/coleta";
-import { GUERRA, PVP, hostil, reagiu, regraAqui, rivalDe } from "../src/sim/pvp";
+import { DISPUTA, GUERRA, PVP, type Disputa, hostil, reagiu, regraAqui, rivalDe } from "../src/sim/pvp";
 import { DOMINIO } from "../src/sim/faccoes";
 import { SKILL } from "../src/sim/data/skills";
 import { FLOORS, floorAt, PORTALS } from "../src/sim/data/caves";
@@ -14,6 +14,7 @@ import { mapaDe, type Mapa } from "../src/sim/data/passagens";
 import { Rng } from "../src/sim/rng";
 import { comecaSalas, chaveSala, type Masmorra } from "../src/sim/salas";
 import { pedraDe } from "../src/sim/data/pedras";
+import { PATIO, PATIO_PONTAS } from "../src/sim/data/patio";
 import { Arena, TileWorld, cheb, key as chaveDe, type Aliado, type Ev, type EstadoOutro, type Mob } from "../src/sim/tiles";
 import { bicho, corpo, jeito, passoBicho, soDados, vaiEv, type Jeito, type Quadro, type Quer } from "../src/sim/rede/foto";
 import { VISTA } from "../src/sim/rede/protocolo";
@@ -23,13 +24,14 @@ import type { Tipo } from "./cerca";
 // A LUTA NO SERVIDOR. Uma Arena com o mundo inteiro dentro (mapas e masmorras com entrada no mapa), vinte passos por segundo. O jogo de cada um manda
 // só vontades: pisei ali, quero bater nesse, usei isto. Quem anda depressa demais, atravessa parede ou diz que acertou não tem como: a conta é daqui.
 export const PASSO_LUTA = 0.05;
+const vidaDe = (ch: Character) => Math.max(0, ch.d.hp) / Math.max(1, ch.stats.hpMax);
 const FILA = 8, DORME = 90e3; // passos que se aceita receber adiantado
 const V = () => ({ x: 0, y: 0, z: 0 }) as never;
 // o que os outros também veem. O resto é só de quem fez ou sofreu
 const DE_OUTRO = new Set<Ev["k"]>(["spell", "shot", "burst", "pulso", "anjo", "apoio"]); // o que os outros veem um jogador fazer
 const DE_TODOS = new Set<Ev["k"]>(["mark", "unmark", "golpe", "special", "slam", "bite", "mend", "cry", "morph", "phase", "boss", "summon", "nasce", "lider", "despawn", "apaga", "mecboss", "trap"]);
 // cópia de masmorra: `gente` guarda pra onde cada um volta e, se caiu a internet, onde estava lá dentro
-export interface Copia { n: number; nome: string; A: Arena; gente: Map<string, { volta: [number, number, number]; onde?: [number, number] }>; boca: [number, number]; vazia: number; gente0: number; caiu: number; fim: number }
+export interface Copia { n: number; nome: string; A: Arena; gente: Map<string, { volta: [number, number, number]; onde?: [number, number] }>; boca: [number, number]; disputa?: Disputa; antes?: Map<string, { hp: number; mp: number; cds: Record<string, number> }>; espera?: number; vazia: number; gente0: number; caiu: number; fim: number }
 const COPIAS_MAX = 30, COPIA_VAZIA = 10 * 60e3, CAIU_TODO = 6e3, FIM_VOLTA = 3 * 60e3;
 interface Jog {
   id: string; W: TileWorld; ch: Character; andar: Andar; fila: [number, number][]; epoca: number; poe: Quadro["poe"] | null; onde: [number, number];
@@ -69,11 +71,12 @@ export class Luta {
     const J: Jog = { id, ch, W: null!, andar: (volta?.[2] ?? 0) as Andar, fila: [], epoca: 1, poe: null, onde, ve: new Map(), eu: {}, d: {}, corpos: "", pontos: "", dT: 0, golpes: 0, terra: "", dorme: 0, ev: [], viu: new Map(), quer: [] }, m = this.chao.para(() => J.andar), parede = m.blocked;
     m.blocked = (x, z) => parede(x, z) || (!!J.W && J.W.A.fechado.size > 0 && J.W.A.fechado.has(chaveDe(x, z))); // portão de sala que ainda não abriu
     const W = (J.W = new TileWorld(ch, m, this.rng, [], onde, V(), V, m.morador, this.A));
-    W.eu = id, W.companheiro = (o) => this.grupoDe(id).includes(o.eu), W.guiado = () => this.anda(J), W.follow = false;
+    W.eu = id, W.companheiro = (o) => this.turma(id).includes(o.eu), W.guiado = () => this.anda(J), W.follow = false;
     W.reparte = (xp, nv) => { let meu = xp; for (const q of this.reparte(id, xp, nv)) if (q.id === id) meu = q.xp; else this.jog.get(q.id)?.ch.gainXp(q.xp); return meu; };
     this.jog.set(id, J);
     const c = this.copiaDe(id); if (c) this.troca(J, c.A, ...(c.gente.get(id)!.onde ?? c.boca)); // voltou a tempo: a cópia do grupo ainda está aberta
-    else if (ch.d.hp <= 0) W.respawn(...acorda(mapa, ...onde)); // saiu do jogo caído: volta de pé na cidade
+    if (c?.disputa) { this.poeNoPatio(J, c.disputa); if (c.disputa.fase !== "conta") (ch.d.hp = 0), (W.me.dead = true); } // entra de pé na próxima rodada
+    else if (!c && ch.d.hp <= 0) W.respawn(...acorda(mapa, ...onde)); // saiu do jogo caído: volta de pé na cidade
     J.onde = [W.me.x, W.me.z], (J.poe = [J.epoca, W.me.x, W.me.z, 0]);
     this.teto(J);
     this.cochila(J);
@@ -96,7 +99,8 @@ export class Luta {
     if (!this.fechando) J.W.foge(); // saiu no meio da briga com gente: caiu
     this.ondeParou(id);
     J.ch.d.mapa = this.mapa(id)!;
-    const c = this.copiaDe(id); if (c) c.gente.get(id)!.onde = J.W.me.dead ? undefined : [J.W.me.x, J.W.me.z]; // caiu a internet: a cópia guarda o lugar
+    const c = this.copiaDe(id), era = c?.antes?.get(id); if (era) (J.ch.patio = false), J.ch.recompute(), (J.ch.d.hp = Math.min(J.ch.stats.hpMax, Math.max(1, era.hp))), (J.ch.d.mp = Math.min(J.ch.stats.mpMax, era.mp)); // da arena só se leva o que se trouxe
+    if (c) c.gente.get(id)!.onde = J.W.me.dead || c.disputa ? undefined : [J.W.me.x, J.W.me.z]; // caiu a internet: a cópia guarda o lugar
     J.W.A.sai(J.W), this.jog.delete(id), this.grupos();
   }
   // o mapa em que está (dentro de masmorra, o da entrada dela)
@@ -146,9 +150,89 @@ export class Luta {
     for (const J of l) c.gente.set(J.id, { volta: [J.W.me.x, J.W.me.z, J.andar] }), this.troca(J, A, ...c.boca);
     return c;
   }
+  // ------------------------------------------------------------------ arena (ARENA-PVP.md): uma cópia do pátio pra cada luta. A Central junta os times e faz as contas; aqui corre a hora
+  acabouArena: (modo: Disputa["modo"], times: Disputa["times"], venceu: -1 | 0 | 1, placar: [number, number]) => Map<string, { dp: number; p: number; marcas: number }> = () => new Map();
+  podeArena(id: string): string | void {
+    const J = this.jog.get(id); if (!J) return "Você não está no mundo.";
+    if (J.W.me.dead) return "Levante antes.";
+    if (this.copiaDe(id)) return "Saia da masmorra antes.";
+    if (J.W.duelo || J.W.pvpT > 0) return "Termine a briga antes.";
+  }
+  abreArena(modo: Disputa["modo"], times: Disputa["times"]): string | void {
+    const ids = times.flat(), f = FLOORS.find((q) => q.name === PATIO)!;
+    for (const id of ids) { const por = this.podeArena(id); if (por) return `${this.jog.get(id)?.ch.d.name ?? "Alguém"} não pôde entrar agora.`; }
+    if (this.copias.length >= COPIAS_MAX + 10) return "O pátio está cheio agora.";
+    const A = new Arena(true, true), m = this.chao.para(() => 0), d: Disputa = { modo, times, fase: "conta", t: DISPUTA.conta, rodada: 1, placar: [0, 0], ultimo: null };
+    A.time = this.A.time;
+    const Z = new TileWorld(new Character(newCharacter("Zelador", "guerreiro")), m, this.rng, [], [1, 466], V(), V, m.morador, A); A.sai(Z);
+    const c: Copia = { n: this.copiaN++, nome: PATIO, A, gente: new Map(), boca: [f.ox + 24, f.oz + 24], vazia: 0, gente0: ids.length, caiu: 0, fim: 0, disputa: d, antes: new Map(), espera: 0 };
+    this.copias.push(c);
+    for (const id of ids) { const J = this.jog.get(id)!, W = J.W; c.gente.set(id, { volta: [W.me.x, W.me.z, J.andar] }), c.antes!.set(id, { hp: J.ch.d.hp, mp: J.ch.d.mp, cds: { ...W.cds } }); this.troca(J, A, ...this.ponta(c, id)), this.poeNoPatio(J, d); }
+    this.grupos(); // daqui pra frente aliado é quem está no seu time
+    this.rodadaNova(c);
+  }
+  private poeNoPatio(J: Jog, d: Disputa) { (J.W.disputa = d), (J.ch.patio = true), J.ch.recompute(); }
+  private ponta(c: Copia, id: string): [number, number] { const f = FLOORS.find((q) => q.name === PATIO)!, t = c.disputa!.times, i = t[0].includes(id) ? 0 : 1, [x, z] = PATIO_PONTAS[i][t[0].length === 1 ? 0 : t[i].indexOf(id)]; return [f.ox + x + (t[0].length === 1 ? (i ? -1 : 1) : 0), f.oz + z]; }
+  private noPatio(c: Copia, time: number): Jog[] { return c.disputa!.times[time].flatMap((id) => { const J = this.jog.get(id); return J && c.gente.has(id) && J.W.A === c.A ? [J] : []; }); }
+  private rodadaNova(c: Copia) {
+    const d = c.disputa!; (d.fase = "conta"), (d.t = DISPUTA.conta);
+    for (const J of [0, 1].flatMap((i) => this.noPatio(c, i))) { const p = this.ponta(c, J.id); J.W.rodada(...p), (J.W.me.facing = d.times[0].includes(J.id) ? Math.PI : 0), (J.fila = []), (J.onde = [J.W.me.x, J.W.me.z]), (J.poe = [++J.epoca, J.W.me.x, J.W.me.z, 0]); J.W.st.root = DISPUTA.conta; }
+    this.contaTodos(c, { k: "arena", fase: "conta", n: DISPUTA.conta, placar: d.placar });
+  }
+  private contaTodos(c: Copia, e: Extract<Ev, { k: "arena" }>, por?: (id: string, time: 0 | 1) => Partial<Extract<Ev, { k: "arena" }>>) {
+    for (const i of [0, 1] as const) for (const J of this.noPatio(c, i)) J.W.events.push({ ...e, placar: i ? [e.placar[1], e.placar[0]] : [e.placar[0], e.placar[1]], ...por?.(J.id, i) });
+  }
+  private passaArena(c: Copia, dt: number) {
+    const d = c.disputa!, l = [this.noPatio(c, 0), this.noPatio(c, 1)], ficou = d.times.map((t) => t.some((id) => c.gente.has(id)));
+    if (d.fase === "fim") { if ((d.t -= dt) <= 0) this.fechaArena(c); return; }
+    if (!ficou[0] || !ficou[1]) return this.fimArena(c, ficou[0] ? 0 : ficou[1] ? 1 : -1); // desistiu
+    const antes = Math.ceil(d.t); d.t -= dt;
+    if (d.fase === "conta") {
+      // um time inteiro sem internet: espera um pouco antes de dar a luta pro outro
+      if (!l[0].length || !l[1].length) { (c.espera! += dt), (d.t = Math.max(d.t, 1)); if (c.espera! > DISPUTA.espera) this.fimArena(c, l[0].length ? 0 : l[1].length ? 1 : -1); return; }
+      if (l.flat().some((J) => J.dorme) && (c.espera! += dt) < DISPUTA.espera) return void (d.t = DISPUTA.conta); // ainda carregando o pátio
+      const n = Math.max(0, Math.ceil(d.t));
+      if (n < antes && n > 0) this.contaTodos(c, { k: "arena", fase: "conta", n, placar: d.placar });
+      if (d.t <= 0) { (d.fase = "luta"), (d.t = DISPUTA.dura); for (const J of l.flat()) delete J.W.st.root, (J.W.target ??= J.W.rivais[0] ?? null); this.contaTodos(c, { k: "arena", fase: "vale", n: d.rodada, placar: d.placar }); }
+      return;
+    }
+    if (d.fase === "entre") { if (d.t <= 0) d.rodada++, this.rodadaNova(c); return; }
+    const pe = l.map((q) => q.filter((J) => !J.W.me.dead));
+    if (pe[0].length && pe[1].length && d.t > 0) return;
+    // acabou o tempo: leva quem perdeu menos vida, em porcentagem
+    const resta = pe.map((q, i) => q.reduce((s, J) => s + vidaDe(J.ch), 0) / d.times[i].length), dif = Math.abs(resta[0] - resta[1]) < 0.01 ? 0 : resta[0] - resta[1], quem: -1 | 0 | 1 = dif > 0 ? 0 : dif < 0 ? 1 : -1;
+    if (quem === 0 || quem === 1) d.placar[quem]++;
+    d.ultimo = quem;
+    const venceu = d.placar[0] >= DISPUTA.vence ? 0 : d.placar[1] >= DISPUTA.vence ? 1 : d.rodada >= DISPUTA.rodadas ? (d.placar[0] > d.placar[1] ? 0 : d.placar[1] > d.placar[0] ? 1 : -1) : null;
+    if (venceu !== null) return this.fimArena(c, venceu);
+    (d.fase = "entre"), (d.t = DISPUTA.entre);
+    for (const J of l.flat()) J.W.calm(), J.W.soltaAlvo();
+    this.contaTodos(c, { k: "arena", fase: "rodada", n: d.rodada, placar: d.placar }, (_id, i) => ({ venceu: quem < 0 ? null : quem === i }));
+  }
+  private fimArena(c: Copia, venceu: -1 | 0 | 1) {
+    const d = c.disputa!; (d.fase = "fim"), (d.t = DISPUTA.fim), (d.ultimo = venceu);
+    const r = this.acabouArena(d.modo, d.times, venceu, d.placar);
+    for (const J of [0, 1].flatMap((i) => this.noPatio(c, i))) J.W.calm(), J.W.soltaAlvo();
+    this.contaTodos(c, { k: "arena", fase: "fim", n: d.rodada, placar: d.placar }, (id, i) => ({ venceu: venceu < 0 ? null : venceu === i, ...r.get(id) }));
+  }
+  private fechaArena(c: Copia) { for (const id of [...c.gente.keys()]) this.saiDoPatio(c, id); this.copias = this.copias.filter((q) => q !== c); }
+  // de volta pro lugar exato, com a vida e as recargas de antes
+  private saiDoPatio(c: Copia, id: string) {
+    const v = c.gente.get(id)?.volta, a = c.antes!.get(id), J = this.jog.get(id); c.gente.delete(id); if (!v || !J) return;
+    J.W.rodada(...c.boca), (J.W.disputa = null), (J.ch.patio = false), J.ch.recompute();
+    (J.andar = v[2] as Andar), this.troca(J, this.A, v[0], v[1]), (J.W.protT = GUERRA.chega);
+    if (a) Object.assign(J.W.cds, a.cds), (J.ch.d.hp = Math.min(J.ch.stats.hpMax, Math.max(1, a.hp))), (J.ch.d.mp = Math.min(J.ch.stats.mpMax, a.mp));
+    this.grupos();
+  }
+  private placarDe(J: Jog) {
+    const d = J.W.disputa; if (!d || !this.copiaDe(J.id)) return null;
+    const i = d.times[0].includes(J.id) ? 0 : 1, um = (id: string) => { const o = this.jog.get(id), c = this.copiaDe(id); return { id, nome: o?.ch.d.name ?? "fora", cls: o?.ch.d.cls ?? "guerreiro", hp: o && c ? Math.max(0, Math.round(vidaDe(o.ch) * 100)) : 0, caiu: !o || !c || o.W.me.dead }; };
+    return { modo: d.modo, fase: d.fase, ate: Math.round((J.W.A.time + d.t) * 10) / 10, rodada: d.rodada, placar: i ? [d.placar[1], d.placar[0]] : d.placar, nos: d.times[i].map(um), eles: d.times[1 - i].map(um) };
+  }
   // sai da cópia e volta pra onde estava quando o portal abriu
   deixa(id: string) {
     const c = this.copiaDe(id), J = this.jog.get(id); if (!c) return;
+    if (c.disputa) return this.saiDoPatio(c, id); // desistiu: a próxima volta do relógio dá a luta pro outro lado
     const v = c.gente.get(id)!.volta;
     c.gente.delete(id);
     if (!J) return;
@@ -166,6 +250,7 @@ export class Luta {
   // cópia sem ninguém dentro fecha depois de um tempo; nela nada renasce; e quem saiu pela porta volta pro mundo de todos
   private cuida() {
     for (const c of [...this.copias]) {
+      if (c.disputa) continue; // a arena tem o relógio dela
       c.A.respawns.length = 0;
       for (const id of [...c.gente.keys()]) { const J = this.jog.get(id); if (J && floorAt(J.W.me.x, J.W.me.z) < 0) c.gente.delete(id), this.troca(J, this.A, J.W.me.x, J.W.me.z); }
       // pisou no portal do fim: volta pra onde estava quando ele abriu
@@ -231,16 +316,18 @@ export class Luta {
         if (nao) return W.events.push({ k: "warn", text: nao }), true;
         (W.combatT = 0), (W.target = null), W.colheAqui(p); return true; }
       case "tudo": return true;
-      case "acorda": if (W.me.dead) this.copiaDe(J.id) ? this.deixa(J.id) : W.respawn(...this.acordaEm(J)), (W.protT = GUERRA.chega); return true; // dentro da cópia, desistir é sair dela
-      case "levanta": W.reviver(this.perdeu.get(J.id) ?? 0); return true;
+      case "acorda": if (W.disputa) return true; if (W.me.dead) this.copiaDe(J.id) ? this.deixa(J.id) : W.respawn(...this.acordaEm(J)), (W.protT = GUERRA.chega); return true; // dentro da cópia, desistir é sair dela
+      case "levanta": if (!W.disputa) W.reviver(this.perdeu.get(J.id) ?? 0); return true;
     }
   }
   private perdeu = new Map<string, number>();
   // caiu dentro de gruta: conta onde fica a boca dela
   private acordaEm(J: Jog): [number, number] { const i = floorAt(J.W.me.x, J.W.me.z), f = FLOORS[i], p = f && PORTALS.find((q) => q.dir === "down" && q.floor === i + f.depth + 1); return acorda(this.mapa(J.id)!, p?.x ?? J.W.me.x, p?.z ?? J.W.me.z); }
   // ------------------------------------------------------------------ grupo: o amigo do lado, visto pela regra
+  // na arena, o time manda: quem é do seu grupo e caiu do outro lado é rival
+  private turma(id: string): string[] { const d = this.copiaDe(id)?.disputa; return d ? (d.times[0].includes(id) ? d.times[0] : d.times[1]) : this.grupoDe(id); }
   grupos() {
-    for (const J of this.jog.values()) J.W.aliados = this.grupoDe(J.id).filter((k) => k !== J.id).flatMap((k) => { const o = this.jog.get(k); return o ? [this.aliado(o)] : []; });
+    for (const J of this.jog.values()) J.W.aliados = this.turma(J.id).filter((k) => k !== J.id).flatMap((k) => { const o = this.jog.get(k); return o ? [this.aliado(o)] : []; });
   }
   private aliado(o: Jog): Aliado {
     const W = o.W, ch = o.ch;
@@ -261,6 +348,7 @@ export class Luta {
     const hora = this.A.time, todos = this.chaos();
     for (const A of todos) (A.time = hora), A.passa(dt);
     if (this.jog.size) for (const A of todos) A.time = hora + dt;
+    for (const c of [...this.copias]) if (c.disputa) this.passaArena(c, dt);
     this.cuida();
     for (const J of this.jog.values()) {
       const m = J.W.me;
@@ -366,15 +454,15 @@ export class Luta {
     const W = J.W, r = (n: number) => Math.round(n * 10) / 10, v = W.mecBoss, s = W.spotAt(W.me.x, W.me.z);
     return {
       spot: s && { name: s.name, lv: s.zone.levels, renda: RENDA[s.renda].nome, dica: s.dica, kills: s.due ? LIDER_A_CADA : s.kills, need: LIDER_A_CADA, lider: s.lider, vivo: !!s.boss },
-      alvo: W.target?.id ?? null, cds: Object.fromEntries(Object.entries(W.cds).map(([k, t]) => [k, r(W.A.time + t)])), gcd: r(W.gcd > 0 ? W.A.time + W.gcd : 0), pot: r(W.potCd > 0 ? W.A.time + W.potCd : 0), tonCd: r(W.tonCd > 0 ? W.A.time + W.tonCd : 0), ton: W.ton && { id: W.ton.id, max: W.ton.max, ate: r(W.A.time + W.ton.t) }, luta: W.combatT > 0, prot: regraAqui(W.me.x, W.me.z) !== "seguro" && W.protT > 0 ? r(W.A.time + W.protT) : 0, pvp: W.pvpT > 0 ? r(W.A.time + W.pvpT) : 0,
+      alvo: W.target?.id ?? null, cds: Object.fromEntries(Object.entries(W.cds).map(([k, t]) => [k, r(W.A.time + t)])), gcd: r(W.gcd > 0 ? W.A.time + W.gcd : 0), pot: r(W.potCd > 0 ? W.A.time + W.potCd : 0), tonCd: r(W.tonCd > 0 ? W.A.time + W.tonCd : 0), ton: W.ton && { id: W.ton.id, v: W.ton.v, tpl: W.ton.tpl, max: W.ton.max, ate: r(W.A.time + W.ton.t) }, luta: W.combatT > 0, prot: regraAqui(W.me.x, W.me.z) !== "seguro" && W.protT > 0 ? r(W.A.time + W.protT) : 0, pvp: W.pvpT > 0 ? r(W.A.time + W.pvpT) : 0,
       buffs: W.buffs.map((b) => ({ ...b, t: b.max >= 1e6 ? b.t : r(W.A.time + b.t), tick: undefined, pool: b.pool && Math.ceil(b.pool) })), apoios: W.apoios.l.map((q) => ({ ...q, t: r(W.A.time + q.t) })),
       st: Object.fromEntries(Object.entries(W.st).map(([k, t]) => [k, r(W.A.time + t!)])), stMax: W.stMax, lento: W.slowT > 0 ? r(W.A.time + W.slowT) : 0, sangra: W.bleed.map((b) => ({ ...b, t: r(W.A.time + b.t), tick: 1 })), pocas: W.pools.map((p) => ({ ...p, t: r(W.A.time + p.t), tick: 1 })),
       chan: W.chan && { id: W.chan.id, max: W.chan.max, de: r(W.A.time - W.chan.t), ponto: W.chan.ponto?.id }, montado: W.montado?.id ?? null, montando: W.montando && { id: W.montando.m.id, de: r(W.A.time - W.montando.t) },
-      masm: this.masmorra(J), mec: soDados(W.mec), morto: W.me.dead, props: W.props.map((p) => ({ ...p, t: r(W.A.time + p.t), age: 0, de: r(W.A.time - p.age), tick: 0 })), vel: r(W.vel * 10) / 10, hpPct: J.ch.hpPct,
+      arena: this.placarDe(J), masm: this.masmorra(J), mec: soDados(W.mec), morto: W.me.dead, props: W.props.map((p) => ({ ...p, t: r(W.A.time + p.t), age: 0, de: r(W.A.time - p.age), tick: 0 })), vel: r(W.vel * 10) / 10, hpPct: J.ch.hpPct,
       furia: v && { m: v.m.id, d: v.d, dur: v.dur, de: r(W.A.time - v.t), esc: Math.ceil(v.esc), escMax: Math.ceil(v.escMax), raio: v.raio, passo: v.passo },
     };
   }
   // o que a tela precisa pra fechar os mesmos portões e acender o portal
-  private masmorra(J: Jog): Masmorra | null { const c = this.copiaDe(J.id); return c && { nome: c.nome, limpas: c.A.salas.filter((v) => v.limpa).map((v) => chaveSala(v.f, v.s)), saida: c.A.saida }; }
+  private masmorra(J: Jog): Masmorra | null { const c = this.copiaDe(J.id); return c && !c.disputa ? { nome: c.nome, limpas: c.A.salas.filter((v) => v.limpa).map((v) => chaveSala(v.f, v.s)), saida: c.A.saida } : null; }
   get hora() { return this.A.time; }
 }

@@ -1,3 +1,4 @@
+import type { TonicoId } from "./data/cozinha";
 import type { Postura } from "./data/mecanicas";
 import type { Lado } from "./faccoes";
 import { juntaMissoes, type Feitas } from "./data/people";
@@ -48,6 +49,8 @@ export interface CharacterData {
   ap?: Aparencia; // corpo, rosto e cabelo escolhidos; sem isto, a cara de sempre da classe
   cont?: Record<string, number>; // conquistas: quanto já andou em cada uma (sim/conquistas.ts)
   conq?: string[]; // conquistas de que já pegou o prêmio
+  peixes?: Record<string, number>; // álbum do pescador: o maior de cada espécie, em centímetros (data/peixes.ts)
+  arTits?: string[]; // títulos ganhos na arena (social/arena.ts)
   titulo?: string; // a conquista cujo título leva junto do nome
   vendidos?: { it: ItemInstance; preco: number }[]; // o que vendeu por último, do mais novo pro mais velho: dá pra recomprar pelo que recebeu (acoes.ts)
   cofre?: Vault; // armazém, só no online (fora dele é da conta deste navegador: vault.ts)
@@ -127,6 +130,7 @@ export const ROUPA: Record<ClassId, string> = { guerreiro: "armadura", paladino:
 
 // quanto a habilidade de longe do Bardo ganha ao sair de perto, com as maracas
 const MARACAS = 1.3;
+const DISPUTA_REFORCO = 6;
 export class Character {
   d: CharacterData;
   stats: Stats = emptyStats();
@@ -155,26 +159,33 @@ export class Character {
     return { vit: b.vit + a.vit, int: b.int + a.int, for: b.for + a.for, des: b.des + a.des };
   }
 
+  patio = false; // dentro da arena: comida e petisco não contam, e o reforço conta só até +6 (pvp.ts, DISPUTA)
+  private get vestido() { return this.patio ? (Object.fromEntries(Object.entries(this.d.equip).map(([k, it]) => [k, it && (it.refine ?? 0) > DISPUTA_REFORCO ? { ...it, refine: DISPUTA_REFORCO } : it])) as CharacterData["equip"]) : this.d.equip; }
   recompute() {
     // a passiva que melhora a roupa de cada classe: só conta com a peça do peito vestida
     const id = ROUPA[this.d.cls], on = !!this.d.equip.chest && this.passive(id), v = on ? skillVal(SKILL[id], this.trainLv(id)) : 0;
     const train = { weapon: this.trainLv(this.weaponTrain), armor: id === "couro-leve" || id === "casaco-estrada" || id === "couro-silencioso" || id === "tecido-runico" ? 0 : v, eva: id === "couro-leve" || id === "casaco-estrada" || id === "couro-silencioso" ? v : 0, mres: id === "tecido-runico" ? v : 0, shield: this.trainLv("escudo"), crit: this.passive("olho") ? skillVal(SKILL.olho, this.trainLv("olho")) : 0, hp: this.hpPct };
-    const r = computeStats(this.d.cls, this.d.level, this.prim, this.d.equip, train);
+    const r = computeStats(this.d.cls, this.d.level, this.prim, this.vestido, train);
     this.stats = r.stats;
-    const prato = this.d.comida && ITEM_TPL[this.d.comida.id]?.comida, s = this.stats;
+    const prato = !this.patio && this.d.comida && ITEM_TPL[this.d.comida.id]?.comida, s = this.stats;
     if (prato) {
       if (prato.hpMax) s.hpMax = Math.round(s.hpMax * (1 + prato.hpMax / 100));
       if (prato.atk) (s.atk *= 1 + prato.atk / 100), (s.matk *= 1 + prato.atk / 100);
       if (prato.def) (s.def *= 1 + prato.def / 100), (s.mres *= 1 + prato.def / 100);
       if (prato.mpRegen) s.mpRegen *= 1 + prato.mpRegen / 100;
+      if (prato.hpRegen) s.hpRegen *= 1 + prato.hpRegen / 100;
+      if (prato.cura) s.buffPow += prato.cura;
       if (prato.critRate) s.critRate = Math.min(Math.max(CAPS.critRate!, s.critRate), s.critRate + prato.critRate);
       if (prato.atkSpd) s.atkSpd = Math.min(Math.max(CAPS.atkSpd!, s.atkSpd), s.atkSpd + prato.atkSpd);
     }
-    const pet = this.petisco;
+    const pet = this.patio ? null : this.petisco;
     if (pet?.moveSpd) s.moveSpd = Math.min(Math.max(CAPS.moveSpd!, s.moveSpd), s.moveSpd + pet.moveSpd);
     if (pet?.hpRegen) s.hpRegen *= 1 + pet.hpRegen / 100;
+    if (pet?.mpRegen) s.mpRegen *= 1 + pet.mpRegen / 100;
+    if (pet?.def) (s.def *= 1 + pet.def / 100), (s.mres *= 1 + pet.def / 100);
     if (this.d.dons) { const vida = this.dom("couro-bicho"), crit = this.dom("ponta-aco") + this.dom("lamina-fria"); if (vida) s.hpMax = Math.round(s.hpMax * (1 + vida / 100)); s.critDmg += crit; }
-    if (this.furor) (s.atk *= 1 + this.furor), (s.matk *= 1 + this.furor);
+    const g = this.gole; // o tônico de agora
+    if (g) { const k = 1 + g.v / 100; if (g.id === "furia") (s.atk *= k), (s.matk *= k); else if (g.id === "olho") s.critRate += g.v; else if (g.id === "carrasco") s.critDmg += g.v; else if (g.id === "pressa") s.atkSpd += g.v; else if (g.id === "fura") s.pen += g.v; else if (g.id === "gigante") s.hpMax = Math.round(s.hpMax * k); else if (g.id === "espelho") s.mres *= k; }
     this.inactive = r.inactive;
     const arma = this.d.equip.weapon;
     this.poder = arma && (arma.desp ?? 0) >= DESPERTAR_MAX && !r.inactive.includes("weapon") ? arma.tpl.slice(arma.tpl.lastIndexOf("-") + 1) : "";
@@ -474,7 +485,7 @@ export class Character {
   get petisco() { return this.d.petisco ? ITEM_TPL[this.d.petisco.id]?.petisco : undefined; }
   // quanto do dano a comida segura (0 a 1)
   get casca() { return (this.d.comida ? ITEM_TPL[this.d.comida.id]?.comida?.menos ?? 0 : 0) / 100; }
-  furor = 0; // Tônico da Fúria: ataque a mais enquanto dura
+  gole: { id: TonicoId; v: number } | null = null; // tônico que mexe nos atributos, enquanto dura
   // o tempo do prato e do petisco passa; devolve o que acabou agora
   digere(dt: number): string[] {
     const foi: string[] = [];

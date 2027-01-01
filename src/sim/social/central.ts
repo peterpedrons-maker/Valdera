@@ -11,6 +11,7 @@ import {
 import { RECURSO, SACO_MAX } from "../data/oficios";
 import { LEILAO, liquido, taxaLeilao } from "./regras";
 import { especial } from "../data/especiais";
+import { ArenaFila, type ArenaGuardada, type ModoArena } from "./arena";
 import { CHAMA_S, Fila, daChamada, type Turma } from "./fila";
 import { LADOS, NV_FACCAO, OUTRO, TROCA_LADO_DIAS, ehLado, type Lado as Faccao } from "../faccoes";
 import { Guerra, type GuerraGuardada, type Lutador } from "./guerra";
@@ -20,7 +21,7 @@ import type { Anuncio, Aviso, Banca, Bolsa, Convite, Ficha, Gaveta, Grupo, Guild
 // teclado, não confia em quem pede, e é a peça que no online sai do jogo e vai morar no servidor. `pede` recebe um pedido, `visao` diz o que
 // aquele jogador enxerga, e os avisos saem por `avisa`. O relógio (`agora`) vem de fora, pra o teste poder andar com ele.
 interface Conta { f: Ficha; bolsa: Bolsa | null; amigos: Map<string, string>; ignora: Set<string>; guilda: string | null; falas: number[] }
-export interface Guardado { contas: { f: Ficha; amigos: [string, string][]; ignora: string[]; guilda: string | null }[]; guildas: Guilda[]; seq: number; leilao?: { lotes: Lote[]; gavetas: [string, Gaveta][]; cofre?: number }; guerra?: GuerraGuardada }
+export interface Guardado { contas: { f: Ficha; amigos: [string, string][]; ignora: string[]; guilda: string | null }[]; guildas: Guilda[]; seq: number; leilao?: { lotes: Lote[]; gavetas: [string, Gaveta][]; cofre?: number }; guerra?: GuerraGuardada; arena?: ArenaGuardada }
 
 export class Central {
   contas = new Map<string, Conta>();
@@ -47,6 +48,10 @@ export class Central {
   deixaEspecial: ((id: string) => void) | null = null;
   naEspecial: (id: string) => string | null = () => null;
   fila = new Fila((qual, turmas) => this.portal(qual, turmas), (id, texto) => this.diz(id, texto));
+  // arena de PvP: abrir o pátio e dizer quem pode ir é com o mundo
+  abreArena: ((modo: ModoArena, times: [string[], string[]]) => string | void) | null = null;
+  podeArena: (id: string) => string | void = () => undefined;
+  arena = new ArenaFila((id) => this.f(id), (modo, times) => (this.abreArena ? this.abreArena(modo, times) : "A arena só existe no mundo online."), (id, texto) => this.diz(id, texto), (id) => this.avisa(id, { t: "toque", som: "convite" }));
   constructor(private avisa: (para: string, a: Aviso) => void, private dado: () => number = Math.random) {}
 
   // ------------------------------------------------------------------ quem está no mundo
@@ -62,6 +67,7 @@ export class Central {
     const c = this.contas.get(id);
     if (!c?.f.online) return;
     this.fila.sai(id, `${c.f.nome} saiu do mundo, e o grupo saiu da fila.`);
+    this.arena.sai(id, `${c.f.nome} saiu do mundo, e vocês saíram da fila da arena.`);
     this.cancelaTroca(id), this.fechaBanca(id, true), this.saiGrupo(id);
     this.convites = this.convites.filter((q) => q.de !== id && q.para !== id);
     c.f.online = false, c.f.visto = this.agora, c.bolsa = null;
@@ -85,7 +91,7 @@ export class Central {
   // personagem apagado: some daqui também, senão o nome dele fica preso a um fantasma quando alguém usa de novo
   esquece(id: string) {
     if (!this.contas.has(id) || this.contas.get(id)!.f.online) return;
-    this.contas.delete(id), this.gavetas.delete(id), this.guerra.esquece(id);
+    this.contas.delete(id), this.gavetas.delete(id), this.guerra.esquece(id), this.arena.esquece(id);
     for (const c of this.contas.values()) c.amigos.delete(id), c.ignora.delete(id);
     this.convites = this.convites.filter((q) => q.de !== id && q.para !== id), this.muda();
   }
@@ -107,6 +113,7 @@ export class Central {
       this.muda();
     }
     if (this.fila.passa(agora)) { for (const c of this.fila.chamadas) for (const id of daChamada(c)) if (c.ate === agora + CHAMA_S * 1000) this.avisa(id, { t: "toque", som: "convite" }); this.muda(); }
+    if (this.arena.passa(agora)) this.muda();
     if (agora >= this.guerraT || agora < this.guerraT - 60e3) {
       this.guerraT = agora + 20e3, this.contaLados();
       const pagou = this.guerra.vira(agora, this.cofreLeilao, (k) => this.f(k));
@@ -240,6 +247,18 @@ export class Central {
       case "fila.sai": return this.fila.de(id) ? this.fila.sai(id, `${eu.f.nome} tirou o grupo da fila.`) : undefined;
       case "fila.responde": return this.fila.responde(id, !!p.sim);
       case "masmorra.sai": return this.naEspecial(id) ? void this.deixaEspecial?.(id) : "Você não está numa masmorra de grupo.";
+      // ---- arena
+      case "arena.ve": return void this.avisa(id, { t: "arena", a: this.arena.vista(id, this.agora) });
+      case "arena.entra": {
+        const outro = p.dupla ? g?.membros.filter((k) => k !== id) ?? [] : [];
+        if (p.dupla && outro.length !== 1) return "Pra entrar em dupla, o grupo tem que ter só vocês dois.";
+        for (const k of [id, ...outro]) { const por = this.podeArena(k); if (por) return k === id ? por : `${this.nome(k)} não pode entrar agora.`; }
+        return this.arena.entra(id, [id, ...outro], p.modo, this.agora);
+      }
+      case "arena.sai": return this.arena.sai(id, `${eu.f.nome} tirou vocês da fila da arena.`);
+      case "arena.responde": { const por = p.sim && this.podeArena(id); return por ? por : this.arena.responde(id, !!p.sim, this.agora); }
+      case "arena.desiste": return void this.deixaEspecial?.(id);
+      case "arena.compra": { const r = this.arena.compra(id, String(p.id)); if (!r) this.avisa(id, { t: "toque", som: "moeda" }), this.avisa(id, { t: "arena", a: this.arena.vista(id, this.agora) }); return r; }
       // ---- amigos
       case "amigo.pede": {
         const o = this.alvo(id, p.nome);
@@ -777,18 +796,19 @@ export class Central {
       troca: t ? { com: this.f(t.a === id ? t.b : t.a)!, meu: t.lados[id], dele: t.lados[t.a === id ? t.b : t.a], espera: Math.max(0, TROCA_PAUSA - (this.agora - t.mexeu) / 1000) } : null,
       banca: this.bancas.get(id) ?? null,
       sorteios: this.sorteios.filter((s) => s.entre.includes(id) && !s.votos[id]),
-      ...this.daFila(id), dentro: this.naEspecial(id),
+      ...this.daFila(id), dentro: this.naEspecial(id), arena: this.arena.aqui(id, this.agora),
     };
   }
 
   // ------------------------------------------------------------------ guardar e abrir
   guarda(): Guardado {
-    return { contas: [...this.contas.values()].map((c) => ({ f: { ...c.f, equip: {} }, amigos: [...c.amigos], ignora: [...c.ignora], guilda: c.guilda })), guildas: [...this.guildas.values()], seq: this.seq, guerra: this.guerra.guarda(), leilao: { cofre: this.cofreLeilao, lotes: this.lotes, gavetas: [...this.gavetas].filter(([k]) => this.cheia(k) || this.gavetas.get(k)!.livro.length) } };
+    return { contas: [...this.contas.values()].map((c) => ({ f: { ...c.f, equip: {} }, amigos: [...c.amigos], ignora: [...c.ignora], guilda: c.guilda })), guildas: [...this.guildas.values()], seq: this.seq, guerra: this.guerra.guarda(), arena: this.arena.guarda(), leilao: { cofre: this.cofreLeilao, lotes: this.lotes, gavetas: [...this.gavetas].filter(([k]) => this.cheia(k) || this.gavetas.get(k)!.livro.length) } };
   }
   abre(g: Guardado) {
     for (const c of g.contas) this.contas.set(c.f.id, { f: { ...c.f, online: false }, bolsa: null, amigos: new Map(c.amigos), ignora: new Set(c.ignora), guilda: c.guilda, falas: [] });
     for (const q of g.guildas) this.guildas.set(q.id, q);
     if (g.guerra) this.guerra.abre(g.guerra);
+    if (g.arena) this.arena.abreDe(g.arena);
     this.seq = Math.max(this.seq, g.seq);
     if (g.leilao) (this.lotes = g.leilao.lotes.map((q) => { const { ate: _prazo, ...l } = q as Lote & { ate?: number }; return l; })) /* os de antes tinham prazo */, (this.cofreLeilao = g.leilao.cofre ?? 0), (this.gavetas = new Map(g.leilao.gavetas)), (this.seq = Math.max(this.seq, 1, ...this.lotes.map((q) => q.id + 1)));
     for (const q of this.lotes) if (q.item) trocaArma(q.item); // peça anunciada antes de as armas mudarem

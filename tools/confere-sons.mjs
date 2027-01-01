@@ -116,7 +116,7 @@ const conta = {};
   const at = JSON.parse(fs.readFileSync("src/atlas.json", "utf8")), rosto = (t) => (t.body?.startsWith("eco-") ? "eco-imperio" : t.rare && !t.lider ? t.id : t.body ?? t.id);
   for (const t of Object.values(MONSTERS)) rosto(t) in at.retratos.map || rosto(t) in at.bichos.map || diz(`monstro "${t.id}" sem rosto: rode \`node tools/icones.mjs bichos\` com o \`npm run dev\` no ar`);
   // e todo morador tem retrato: trinta já ficaram sem, com o quadro vazio na conversa
-  for (const [, id] of fs.readFileSync("src/game/npcs.ts", "utf8").matchAll(/\{ id: "([\w-]+)", name: "[^"]+", role: "/g)) id in at.retratos.map || diz(`morador "${id}" sem retrato: rode \`node tools/icones.mjs retratos\` com o \`npm run dev\` no ar`);
+  for (const [, id] of [...fs.readFileSync("src/game/npcs.ts", "utf8").matchAll(/\{ id: "([\w-]+)", name: "[^"]+", role: "/g), ...fs.readFileSync("src/sim/data/mercado.ts", "utf8").matchAll(/^  [A-Z]\("([\w-]+)", "/gm)]) id in at.retratos.map || diz(`morador "${id}" sem retrato: rode \`node tools/icones.mjs retratos\` com o \`npm run dev\` no ar`);
   // toda gravação usada tem página de origem e autor em CREDITOS.md
   const R = JSON.parse(fs.readFileSync("tools/sons.json", "utf8")), cred = fs.readFileSync("CREDITOS.md", "utf8"), fontes = new Set();
   for (const v of Object.values(R.sons)) for (const c of v[3]) for (const l of c) fontes.add(l[0]);

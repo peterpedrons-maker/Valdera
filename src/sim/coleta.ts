@@ -1,6 +1,7 @@
 import { aprendeu } from "./data/people";
 import { chanceMao, comMao } from "./data/cozinha";
 import { soma } from "./conquistas";
+import { CHANCE_LENDA, COMUNS_P, LENDAS_P, ehPeixe, medida } from "./data/peixes";
 import type { Character } from "./character";
 import { ITEM_TPL } from "./data/items";
 import { BAU, CHANCE_BAU, FERRAMENTA, NIVEL_T, NOME_F, OFICIOS, OFICIO_MAX, GRAUS, RECURSO, REGIOES, SACO_MAX, XP_T, chanceAchado, recursosDe, tempoColeta, esforco, xpOficio, type OficioId, type Receita, type Regiao } from "./data/oficios";
@@ -33,7 +34,7 @@ export function escada(id: string): string[] {
   let l = escadas.get(id);
   if (!l) {
     const k = id.lastIndexOf("-"), base = id.slice(0, k), fim = id.slice(k + 1), g = RECURSO[id] ? (GRAUS as string[]) : NIVEIS, i = g.indexOf(fim);
-    escadas.set(id, (l = i < 0 ? [id] : g.slice(i).map((q) => `${base}-${q}`).filter((q) => (RECURSO[id] ? RECURSO[q] : ITEM_TPL[q]))));
+    escadas.set(id, (l = i < 0 ? [id] : g.slice(i).flatMap((q) => (base === "peixe" ? COMUNS_P.map((f) => `${f}-${q}`) : [`${base}-${q}`])).filter((q) => (RECURSO[id] ? RECURSO[q] : ITEM_TPL[q]))));
   }
   return l;
 }
@@ -144,6 +145,14 @@ export function pegaFerr(ch: Character, of: OficioId): { ok: boolean; text: stri
   return { ok: true, text: `${p.nome} no cinto.` };
 }
 
+// ------------------------------------------------------------------ álbum do pescador: o maior de cada espécie
+export interface Pescado { id: string; cm: number; novo: boolean; recorde: boolean }
+export function anota(ch: Character, id: string, cm: number): Pescado {
+  const a = (ch.d.peixes ??= {}), era = a[id] ?? 0;
+  if (cm > era) a[id] = cm;
+  if (!era) soma(ch.d, "album-12"), soma(ch.d, "album-24"), id.startsWith("lenda-") && (soma(ch.d, "lenda-1"), soma(ch.d, "lenda-6"));
+  return { id, cm, novo: !era, recorde: !!era && cm > era };
+}
 // ------------------------------------------------------------------ pontos no mundo
 export type PontoVisto = [id: number, reg: number, x: number, z: number, resta: number, seed: number]; // `reg`: posição em REGIOES
 export interface Ponto {
@@ -206,7 +215,7 @@ export class Jazidas {
   tempo(ch: Character, p: Ponto) {
     return tempoColeta(oficioLv(ch, p.of), ferrLv(ch, p.of)) / (1 + (ch.petisco?.colhe ?? 0) / 100);
   }
-  colhe(ch: Character, p: Ponto): { id: string; n: number; achado: boolean; subiu: number; cheio: boolean; fim: boolean; bau: number; xp: number } {
+  colhe(ch: Character, p: Ponto): { id: string; n: number; achado: boolean; subiu: number; cheio: boolean; fim: boolean; bau: number; xp: number; carne?: number; peixe?: Pescado } {
     const lv = oficioLv(ch, p.of), l = recursosDe(p.of, p.tier), achado = this.rng.chance(chanceAchado(lv, ferrLv(ch, p.of)));
     let id = l.find((q) => q.achado)!.id;
     if (!achado) {
@@ -226,6 +235,10 @@ export class Jazidas {
     ch.gainXp(xp);
     if (pos) aprendeu(ch.d, "colhe", p.of);
     if (pos) soma(ch.d, "colhe-300"), soma(ch.d, "colhe-3000");
-    return { id, xp, n: pos, achado, subiu: aprende(ch, p.of, XP_T[p.tier] * (achado ? 4 : 1) * (p.of === "couro" ? 2 : 1)), cheio: !pos, fim, bau };
+    // da fera sai carne junto do couro; do peixe se tira a medida, e de vez em quando aparece um que todo mundo conta e ninguém viu
+    const carne = p.of === "couro" ? poeSaco(ch, `carne-${p.tier}`, this.rng.int(1, 2)) : 0;
+    let peixe: Pescado | undefined;
+    if (p.of === "pesca" && pos) { const lenda = this.rng.chance(CHANCE_LENDA) ? LENDAS_P.find((q) => q.tier === p.tier)!.id : null, qual = lenda ?? (ehPeixe(id) ? id : null); if (qual) { peixe = anota(ch, qual, medida(qual, () => this.rng.next())); if (lenda) ch.gainXp(xpColeta(ch.d.level, p.tier, true) * 5); } }
+    return { ...(carne && { carne }), ...(peixe && { peixe }), id, xp, n: pos, achado, subiu: aprende(ch, p.of, XP_T[p.tier] * (achado ? 4 : 1) * (p.of === "couro" ? 2 : 1)), cheio: !pos, fim, bau };
   }
 }

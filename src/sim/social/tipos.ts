@@ -1,6 +1,7 @@
 import type { ModoMasmorra } from "../data/grupo";
 import type { Aparencia } from "../data/aparencia";
 import type { Lado as Faccao } from "../faccoes";
+import type { ArenaAqui, ArenaVista, ModoArena } from "./arena";
 import type { GuerraVista } from "./guerra";
 import type { ClassId, EquipSlot, InvEntry, ItemInstance } from "../types";
 
@@ -56,6 +57,7 @@ export type Pedido =
   | { t: "anuncio.poe"; alvo: string; nota: string; quer: Record<Papel, number> } | { t: "anuncio.tira" } | { t: "anuncio.pede"; id: number }
   | { t: "convite"; id: number; sim: boolean }
   | { t: "fila.entra"; quais: string[]; completa?: boolean } | { t: "fila.sai" } | { t: "fila.responde"; sim: boolean } | { t: "masmorra.sai" } // masmorra de grupo (fila.ts)
+  | { t: "arena.ve" } | { t: "arena.entra"; modo: ModoArena; dupla?: boolean } | { t: "arena.sai" } | { t: "arena.responde"; sim: boolean } | { t: "arena.desiste" } | { t: "arena.compra"; id: string } // arena de PvP (arena.ts). `dupla`: com a outra pessoa do grupo
   | { t: "amigo.pede"; nome: string } | { t: "amigo.tira"; id: string } | { t: "amigo.nota"; id: string; nota: string } | { t: "ignora"; nome: string; sim: boolean }
   | { t: "guilda.cria"; nome: string; sigla: string; brasao: Brasao } | { t: "guilda.convida"; nome: string } | { t: "guilda.sai" } | { t: "guilda.dissolve" }
   | { t: "guilda.expulsa"; id: string } | { t: "guilda.cargo"; id: string; cargo: Cargo } | { t: "guilda.recado"; texto: string } | { t: "guilda.brasao"; brasao: Brasao } | { t: "guilda.doa"; pct: number }
@@ -72,6 +74,7 @@ export type Aviso =
   | { t: "erro"; texto: string }
   | { t: "leilao"; p: Pregao }
   | { t: "guerra"; g: GuerraVista }
+  | { t: "arena"; a: ArenaVista }
   | { t: "bolsa" } // o ouro ou a mochila mudaram
   | { t: "toque"; som: "convite" | "entrou" | "saiu" | "moeda" | "fecha" | "dado" | "carta" };
 
@@ -91,4 +94,5 @@ export interface Visao {
   fila: { quais: string[]; desde: number; junto: number; completa?: boolean; tem: Record<Papel, number> } | null;
   chamada: { n: number; qual: string; ate: number; total: number; respondi: boolean; quem: { papel: Papel; sim: boolean }[] } | null;
   dentro: string | null;
+  arena?: ArenaAqui; // a fila da arena e a chamada. Servidor de antes não manda
 }

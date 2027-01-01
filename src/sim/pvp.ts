@@ -24,6 +24,11 @@ export const PVP = {
 };
 export interface Duelo { a: TileWorld; b: TileWorld; x: number; z: number; conta: number; t: number }
 export const forcaPvp = (cls: string, nv: number) => { const [a, b] = PVP.classe[cls]; return PVP.dano * (a + (b - a) * Math.min(1, Math.max(0, (nv - 20) / 20))); };
+// ARENA (ARENA-PVP.md): dois times, rodadas, e ninguém perde nada. Quem marca a hora é o servidor (luta.ts); aqui está quem pode bater em quem e o que cada um leva pra dentro
+export const DISPUTA = { conta: 5, entre: 4, dura: 120, vence: 2, rodadas: 5, fim: 7, espera: 30 }; // o teto do reforço (+6) está em character.ts
+export interface Disputa { modo: "1v1" | "2v2"; times: [string[], string[]]; fase: "conta" | "luta" | "entre" | "fim"; t: number; rodada: number; placar: [number, number]; ultimo: -1 | 0 | 1 | null }
+export const timeDe = (W: TileWorld): -1 | 0 | 1 => (!W.disputa ? -1 : W.disputa.times[0].includes(W.eu) ? 0 : 1);
+const naDisputa = (a: TileWorld, b: TileWorld) => !!a.disputa && a.disputa === b.disputa && timeDe(a) !== timeDe(b);
 export const rivalDe = (W: TileWorld): TileWorld | null => (W.duelo ? (W.duelo.a === W ? W.duelo.b : W.duelo.a) : null);
 export const GUERRA = {
   briga: 8, // segundos em que ainda se está em briga com gente: cura menos, poção espera, e sair do jogo conta como cair
@@ -50,9 +55,9 @@ export function guerra(a: TileWorld, b: TileWorld): boolean {
   return regra === "aberto" || doOutroLado(a, b) || (procurado && !!a.ch.d.fac);
 }
 export const emDuelo = (a: TileWorld, b: TileWorld) => !!a.duelo && a.duelo === b.duelo;
-export const hostil = (a: TileWorld, b: TileWorld) => a !== b && !a.me.dead && !b.me.dead && (emDuelo(a, b) ? a.duelo!.conta <= 0 : guerra(a, b));
+export const hostil = (a: TileWorld, b: TileWorld) => a !== b && !a.me.dead && !b.me.dead && (a.disputa || b.disputa ? naDisputa(a, b) && a.disputa!.fase === "luta" : emDuelo(a, b) ? a.duelo!.conta <= 0 : guerra(a, b));
 // golpe em área pega quem é inimigo de fato: o outro lado, o procurado, quem está brigando com você ou quem você mirou. Quem só está passando num mapa aberto, não
-export const naMira = (a: TileWorld, b: TileWorld) => emDuelo(a, b) || doOutroLado(a, b) || cacado(b.ch.d.rep) || a.target?.gente === b || bateuEmMim(a, b, GUERRA.reage) || a.time - (a.bateuEm.get(b.eu) ?? -1e9) < GUERRA.reage;
+export const naMira = (a: TileWorld, b: TileWorld) => emDuelo(a, b) || naDisputa(a, b) || doOutroLado(a, b) || cacado(b.ch.d.rep) || a.target?.gente === b || bateuEmMim(a, b, GUERRA.reage) || a.time - (a.bateuEm.get(b.eu) ?? -1e9) < GUERRA.reage;
 
 let seq = 0;
 export function vultoDe(W: TileWorld): Mob {

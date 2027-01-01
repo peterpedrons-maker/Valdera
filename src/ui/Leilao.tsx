@@ -30,7 +30,7 @@ export function Leilao({ game, hud }: P) {
   const [aba, setAba] = useState<"comprar" | "vender" | "meus">("comprar"), [uid, setUid] = useState<string | null>(null), pr = game.social.pregao, eu = hud.social.eu.id;
   useEffect(() => { const ve = () => game.pedeSocial({ t: "leilao.ve", rev: game.social.pregao?.rev ?? 0 }); (game.social.pregao = null), ve(); const t = setInterval(ve, 4000); return () => clearInterval(t); }, [game]);
   useEffect(() => { noBalcao.poe = (u) => (sfx.click(), setAba("vender"), setUid("i:" + u)); return () => { noBalcao.poe = null; }; }, []);
-  if (!pr) return <p className="vazio">Valéria está abrindo o livro…</p>;
+  if (!pr) return <p className="vazio">Abrindo o livro de anúncios…</p>;
   const meus = pr.lotes.filter((q) => q.dono === eu), g = pr.gaveta, guardado = g.ouro > 0 || g.itens.length > 0 || Object.keys(g.rec).length > 0;
   return (
     <div className="leilao">

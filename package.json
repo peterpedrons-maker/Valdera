@@ -20,6 +20,7 @@
     "armas": "JUNTA=nada node tools/mede-armas.mjs",
     "dons": "JUNTA=nada node tools/mede-dons.mjs",
     "arena": "node tools/confere-arena.mjs",
+    "patio": "node tools/confere-patio.mjs",
     "guerra": "node tools/confere-guerra.mjs",
     "copias": "node tools/confere-copias.mjs",
     "especiais": "node tools/confere-especiais.mjs",

@@ -52,7 +52,9 @@ export class Mundo {
     this.C.desiste = (id) => this.L?.desiste(id);
     this.C.abreEspecial = (nome, quem) => { const r = this.L ? this.L.abre(nome, quem) : "Masmorra de grupo só no mundo online."; return typeof r === "string" ? r : undefined; };
     this.C.deixaEspecial = (id) => this.L?.deixa(id);
-    this.C.naEspecial = (id) => this.L?.copiaDe(id)?.nome ?? null;
+    this.C.naEspecial = (id) => { const c = this.L?.copiaDe(id); return c && !c.disputa ? c.nome : null; };
+    this.C.abreArena = (modo, times) => (this.L ? this.L.abreArena(modo, times) : "A arena só existe no mundo online.");
+    this.C.podeArena = (id) => this.L?.podeArena(id);
     this.C.leiloeiro = (id) => { const w = this.L?.jog.get(id)?.W.me; return !this.L || (!!w && !w.dead && this.chao!.gente.some(([k, x, z, , anda]) => PEOPLE[k]?.service === "leilao" && Math.max(Math.abs(x - w.x), Math.abs(z - w.z)) <= 8 + (anda ?? 0))); };
     this.cerca = new Cerca(b, (t, certeza) => { const texto = `${certeza ? "Trapaça" : "Suspeita"}: ${t}`; this.alerta(texto), this.proDono(texto); });
     const g = b.social(); if (g) this.C.abre(g);
@@ -62,6 +64,7 @@ export class Mundo {
       const L = (this.L = new Luta(chao));
       L.nota = (id, tipo, d) => this.nota(id, tipo, d), L.matou = (id) => { const q = this.quem(id); if (q) this.cerca.matou(q); };
       L.grupoDe = (id) => this.C.grupoDe(id)?.membros ?? [];
+      L.acabouArena = (modo, times, venceu, placar) => { const r = this.C.arena.resultado(modo, times, venceu, placar, this.C.agora); this.C.versao++; this.pressa = true; return r; };
       L.reparte = (id, xp, nv) => this.C.reparte(id, xp, nv);
       L.abate = (q, c, reagiu, mapa, ajuda) => this.C.abate(q, c, reagiu, mapa, ajuda);
       L.pontua = (id, mapa, n) => { const e = this.dentro.get(id); if (e) this.C.guerra.soma({ id, d: e.ch.d }, mapa, n); };
@@ -128,7 +131,7 @@ export class Mundo {
     linha.manda({ t: "dentro", eu: id, rev: e.rev, d, hora: Date.now() });
     if (this.reabre > Date.now()) linha.manda({ t: "reinicio", em: (this.reabre - Date.now()) / 1000 });
     this.C.entra(f, { d, uid: () => ch.uid() }), (e.f = this.C.contas.get(id)!.f);
-    if (this.L) { d.cofre ??= { inv: [], gold: 0, seq: 1 }; const J = this.L.entra(id, ch); (J.W.sorteia = (it) => this.C.sorteia(id, it)), (J.W.sorteiaEntre = (l, it) => this.C.sorteiaEntre(l, it)), (J.W.livre = () => this.C.saqueDe(id) === "livre"); const c = this.L.copiaDe(id); if (c) this.C.volta(id, [...c.gente.keys()]); this.situa(e); }
+    if (this.L) { d.cofre ??= { inv: [], gold: 0, seq: 1 }; const J = this.L.entra(id, ch); (J.W.sorteia = (it) => this.C.sorteia(id, it)), (J.W.sorteiaEntre = (l, it) => this.C.sorteiaEntre(l, it)), (J.W.livre = () => this.C.saqueDe(id) === "livre"); const c = this.L.copiaDe(id); if (c && !c.disputa) this.C.volta(id, [...c.gente.keys()]); this.situa(e); }
     if (this.b.donos().has(conta)) { const l = this.b.alertas(true); if (l.length) this.diz(e, `${l.length === 1 ? "Há um aviso novo" : `Há ${l.length} avisos novos`} da cerca. O último: ${frase(l[0])} Escreva /avisos pra ver.`); }
     return null;
   }
@@ -177,6 +180,7 @@ export class Mundo {
     const c = `${mapa}:${Math.floor(x / CELA)}:${Math.floor(z / CELA)}`;
     if (c !== e.foi) this.tiraDaCasa(e), (e.foi = c), (this.casas.get(c) ?? this.casas.set(c, new Set()).get(c)!).add(e);
     this.C.atualiza(e.id, { mapa, x, z, hp: Math.ceil(d.hp), hpMax: s.hpMax, mp: Math.floor(d.mp), mpMax: s.mpMax, nv: d.level, titulo: tituloDe(d), fac: d.fac ?? null, pat: patenteDe(d.honra), rep: repDe(d.rep), cls: d.cls, ap: d.ap, equip: d.equip, cidade: mapa !== "masmorra" && this.chao!.gente.filter(([, a, b]) => Math.abs(a - w.x) < 30 && Math.abs(b - w.z) < 30).length >= 3 });
+    { const t = this.C.arena.tem.get(e.id); if (t && t.length !== (d.arTits?.length ?? 0)) (d.arTits = [...t]), (e.sujo = true); } // título da arena: quem guarda é a Central, e a ficha leva junto
     J.W.guildaId = this.C.contas.get(e.id)?.guilda ?? null;
     J.W.tanque = !!this.C.grupoDe(e.id) && e.f.papel === "tanque";
   }

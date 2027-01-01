@@ -1,5 +1,6 @@
+import type { ClassId } from "../types";
 import type { Postura } from "../data/mecanicas";
-import type { TonicoId } from "../data/cozinha";
+import { GOLE, type TonicoId } from "../data/cozinha";
 import { Apoios } from "../apoio";
 import type { Character } from "../character";
 import { MONSTERS, type MonsterTpl } from "../data/monsters";
@@ -21,13 +22,16 @@ import { ESTADOS, poeJeito, voltaEv, type Bicho, type Jeito, type Quadro, type Q
 // Por dentro, só o SEU passo é decidido aqui, na hora, pra andar não ter atraso; cada quadrado pisado é contado ao servidor, que confere. Alvo, golpe,
 // poção e saque viram pedido. Monstro, vida, recarga e saque chegam de lá.
 export interface Fio { pisa(epoca: number, l: [number, number][]): void; quer(q: Quer): void }
+export interface Lutador { id: string; nome: string; cls: ClassId; hp: number; caiu: boolean }
+export interface Patio { modo: "1v1" | "2v2"; fase: "conta" | "luta" | "entre" | "fim"; ate: number; rodada: number; placar: [number, number]; nos: Lutador[]; eles: Lutador[] }
 export class Espelho extends TileWorld {
+  arena: Patio | null = null; // a luta da arena em que se está (servidor/luta.ts, placarDe)
   masm: Masmorra | null = null; // a cópia de masmorra de grupo em que se está
   fechado = new Set<number>(); // quadrados dos portões ainda fechados
   private epoca = 0;
   private porId = new Map<number, Mob>();
   private hora = 0; // a hora do servidor, seguindo sozinha entre um quadro e outro
-  private tonS: { id: TonicoId; max: number; ate: number } | null = null;
+  private tonS: { id: TonicoId; max: number; ate: number; v: number; tpl: string } | null = null;
   private prazos: { cds: Record<string, number>; gcd: number; pot: number; tonCd: number; lento: number; prot: number; pvp: number; st: Record<string, number> } = { prot: 0, pvp: 0, cds: {}, gcd: 0, pot: 0, tonCd: 0, lento: 0, st: {} };
   private relogios: (() => void)[] = [];
   private velS = 0;
@@ -132,6 +136,7 @@ export class Espelho extends TileWorld {
   private meu(e: Record<string, unknown>) {
     const tem = (k: string) => k in e, P = this.prazos;
     if (tem("masm")) (this.masm = e.masm as Masmorra | null), (this.fechado = fechados(this.masm));
+    if (tem("arena")) { const a = e.arena as Patio | null, era = !!this.arena; this.arena = a; if (!!a !== era) (this.ch.patio = !!a), this.ch.recompute(); }
     if (tem("spot")) this.spot = e.spot;
     if (tem("alvo")) this.target = e.alvo === null ? null : this.porId.get(e.alvo as number) ?? null;
     if (tem("cds")) P.cds = e.cds as Record<string, number>;
@@ -166,7 +171,8 @@ export class Espelho extends TileWorld {
     this.cds = {};
     for (const [k, f] of Object.entries(P.cds)) if (f > h) this.cds[k] = f - h;
     (this.protT = Math.max(0, P.prot - h)), (this.pvpT = Math.max(0, P.pvp - h));
-    (this.gcd = Math.max(0, P.gcd - h)), (this.potCd = Math.max(0, P.pot - h)), (this.tonCd = Math.max(0, P.tonCd - h)), (this.ton = this.tonS && this.tonS.ate > h ? { id: this.tonS.id, max: this.tonS.max, t: this.tonS.ate - h, tick: 1 } : null), (this.slowT = this.lento2 ? Math.max(0, P.lento - h) : 0), (this.combatT = this.emLuta ? 6 : 0);
+    (this.gcd = Math.max(0, P.gcd - h)), (this.potCd = Math.max(0, P.pot - h)), (this.tonCd = Math.max(0, P.tonCd - h)), (this.ton = this.tonS && this.tonS.ate > h ? { id: this.tonS.id, max: this.tonS.max, t: this.tonS.ate - h, tick: 1, v: this.tonS.v ?? 0, tpl: this.tonS.tpl ?? `tonico-${this.tonS.id}` } : null), (this.slowT = this.lento2 ? Math.max(0, P.lento - h) : 0), (this.combatT = this.emLuta ? 6 : 0);
+    { const g = this.ton && GOLE.has(this.ton.id) ? this.ton : null, era = this.ch.gole; if (g?.id !== era?.id || g?.v !== era?.v) (this.ch.gole = g && { id: g.id, v: g.v }), this.ch.recompute(); }
     this.st = {};
     for (const [k, f] of Object.entries(P.st)) if (f > h) this.st[k as "stun"] = f - h;
     fim(this.buffs), fim(this.apoios.l as never), fim(this.bleed), fim(this.pools), fim(this.props);

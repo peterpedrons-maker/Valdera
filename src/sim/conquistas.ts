@@ -1,3 +1,4 @@
+import { tituloArena } from "./social/arena";
 import type { Character, CharacterData } from "./character";
 import { INV_H, INV_W } from "./inventory";
 import { makeEquip } from "./loot";
@@ -72,6 +73,10 @@ const melhor = (d: CharacterData) => Math.max(0, ...Object.values(d.of ?? {}).ma
 conta("oficio", "of-10", "Calo na mão", "Chegue ao nível 10 em um ofício.", 10, "bronze", melhor);
 conta("oficio", "of-30", "Todo mundo procura", "Chegue ao nível 30 em um ofício.", 30, "prata", melhor, "Mão de Mestre");
 conta("oficio", "of-50", "Ninguém faz melhor", "Chegue ao nível 50 em um ofício.", 50, "ouro", melhor, "Obra-Prima");
+conta("oficio", "album-12", "Meia rede", "Pesque 12 espécies diferentes.", 12, "prata");
+conta("oficio", "album-24", "Álbum do pescador", "Pesque 24 espécies diferentes.", 24, "ouro", undefined, "Mestre do Anzol");
+conta("oficio", "lenda-1", "Ninguém vai acreditar", "Pesque um peixe lendário.", 1, "ouro", undefined, "Bom de História");
+conta("oficio", "lenda-6", "Agora acreditam", "Pesque os seis peixes lendários.", 6, "ouro", undefined, "Dono do Rio");
 conta("oficio", "colhe-300", "Bolso cheio de terra", "Colete 300 vezes: minério, madeira, erva, couro ou peixe.", 300, "bronze");
 conta("oficio", "colhe-3000", "Conhece cada pedra", "Colete 3.000 vezes.", 3000, "ouro", undefined, "Fruto da Terra");
 conta("oficio", "obra-1", "Tem o meu nome", "Faça uma peça com as suas mãos.", 1, "bronze");
@@ -97,7 +102,7 @@ for (const c of L) for (const m of c.mata ?? []) DE_QUEM.set(m, [...(DE_QUEM.get
 export const andou = (d: CharacterData, c: Conquista) => Math.min(c.meta, c.tem ? c.tem(d) : d.cont?.[c.id] ?? 0);
 export const cumpriu = (d: CharacterData, c: Conquista) => andou(d, c) >= c.meta;
 export const pegou = (d: CharacterData, c: Conquista) => !!d.conq?.includes(c.id);
-export const tituloDe = (d: Pick<CharacterData, "titulo">) => (d.titulo ? CONQ.get(d.titulo)?.titulo ?? null : null);
+export const tituloDe = (d: Pick<CharacterData, "titulo">) => (d.titulo ? CONQ.get(d.titulo)?.titulo ?? tituloArena(d.titulo) : null);
 // soma num contador; passou da meta, para (a ficha não cresce à toa)
 export function soma(d: CharacterData, id: string, n = 1) { const c = CONQ.get(id), k = (d.cont ??= {}); if (c && (k[id] ?? 0) < c.meta) k[id] = Math.min(c.meta, (k[id] ?? 0) + n); }
 export function abateu(d: CharacterData, monstro: string, sozinho: boolean, grupo: boolean) {

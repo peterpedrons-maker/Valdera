@@ -1,4 +1,6 @@
-# Arena de PvP (SÓ IDEIA: não criar até o dono mandar)
+# Arena de PvP
+
+Em construção desde 01/01/2027, com o ok do dono. **Por enquanto livre pra qualquer nível**, sem mínimo nem limite de diferença ("deixa livre qualquer level por enquanto, pra irmos testando"): `ARENA.nv` e `ARENA.dif` em `src/sim/social/arena.ts`.
 
 Pedidos do dono, 31/12/2026: "E a arena de pvp? Cria até mesmo com sistema de ranking e tals."; "PvP 1v1 e 2v2 com menu próprio e fila de onde o jogador estiver, tudo instanciado".
 

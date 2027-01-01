@@ -66,6 +66,7 @@ const FORMA: Record<Pedido["t"], Record<string, (v: unknown) => boolean>> = {
   "grupo.convida": { nome }, "grupo.sai": {}, "grupo.expulsa": { id }, "grupo.lider": { id }, "grupo.papel": { papel }, "grupo.saque": { saque: (v) => txt(v, 12) }, "grupo.modo": { modo: (v) => txt(v, 12) },
   "anuncio.poe": { alvo: (v) => txt(v, 80), nota: (v) => txt(v, 140), quer: (v) => obj(v) && ["tanque", "suporte", "atacante"].every((k) => num(v[k], 0, 9)) }, "anuncio.tira": {}, "anuncio.pede": { id: n },
   "fila.entra": { quais: (v) => Array.isArray(v) && v.length <= 20 && v.every((q) => txt(q, 24)) }, "fila.sai": {}, "fila.responde": { sim: bool }, "masmorra.sai": {},
+  "arena.ve": {}, "arena.entra": { modo: (v) => v === "1v1" || v === "2v2", dupla: talvez(bool) }, "arena.sai": {}, "arena.responde": { sim: bool }, "arena.desiste": {}, "arena.compra": { id: (v) => txt(v, 40) },
   convite: { id: n, sim: bool }, "amigo.pede": { nome }, "amigo.tira": { id }, "amigo.nota": { id, nota: (v) => txt(v, 200) }, ignora: { nome, sim: bool },
   "guilda.cria": { nome, sigla: (v) => txt(v, 8), brasao }, "guilda.convida": { nome }, "guilda.sai": {}, "guilda.dissolve": {}, "guilda.expulsa": { id }, "guilda.cargo": { id, cargo: (v) => txt(v, 12) }, "guilda.recado": { texto: (v) => txt(v, 400) }, "guilda.brasao": { brasao }, "guilda.doa": { pct: (v) => num(v, 0, 100) },
   "faccao.ve": {}, "faccao.jura": { lado: ehLado }, "faccao.soldo": {},
