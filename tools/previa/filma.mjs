@@ -1,7 +1,7 @@
 // node tools/previa/filma.mjs foto|video <classe> <saida>   (foto: TS="1,2,3")
 import { createRequire } from "node:module"; import { execFileSync } from "node:child_process"; import { mkdtempSync, rmSync, writeFileSync } from "node:fs"; import { tmpdir } from "node:os"; import { join } from "node:path";
 const require = createRequire(import.meta.url); let pw; try { pw = require("playwright"); } catch { pw = createRequire("/opt/node-tools/node_modules/x.js")("playwright"); }
-const [modo, cls, saida] = process.argv.slice(2), video = modo === "video", FPS = 30;
+const [modo, arq, saida] = process.argv.slice(2), cls = arq.replace(/^c-/, ""), GRUPO = { "c-clerigo": ["guerreiro", "mago", "ladino"], "c-bardo": ["guerreiro", "ladino", "mago"] }[arq] ?? [], video = modo === "video", FPS = 30;
 const b = await pw.chromium.launch({ args: ["--no-sandbox", "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--autoplay-policy=no-user-gesture-required"] });
 const p = await b.newPage({ viewport: video ? { width: 1280, height: 720 } : { width: 800, height: 450 } }); p.setDefaultTimeout(110000); p.on("pageerror", (e) => console.log("ERRO", e.message, (e.stack ?? "").split("\n")[1] ?? "")); p.on("console", (m) => m.type() === "error" && !/404|WebSocket/.test(m.text()) && console.log("console", m.text().slice(0, 300)));
 await p.addInitScript((q) => { localStorage.setItem("valdera-graficos", JSON.stringify({ modo: q, auto: q, v: 3 }));
@@ -9,18 +9,19 @@ await p.addInitScript((q) => { localStorage.setItem("valdera-graficos", JSON.str
   const st = (window.__toca = AudioBufferSourceNode.prototype.start), co = AudioNode.prototype.connect; AudioNode.prototype.connect = function (n, ...r) { if (this instanceof AudioBufferSourceNode) this.__g = n; return co.call(this, n, ...r); };
   AudioBufferSourceNode.prototype.start = function (w = 0, o = 0) { if (V.on && this.buffer.duration < 20) V.log.push([this.buffer, w, o, this.playbackRate.value, this.__g?.gain?.value ?? 1]); st.call(this, 0, o); }; }, 1);
 await p.routeWebSocket(/.*/, () => {}); await p.goto(`http://127.0.0.1:${process.env.PORTA ?? 8086}/`); await p.getByRole("button", { name: /Campo de Prova/ }).click(); await p.waitForFunction(() => window.__game?.world && !document.querySelector(".loading-screen"));
-const dur = await p.evaluate(async ([cls, video, veste]) => {
+const dur = await p.evaluate(async ([cls, video, veste, arq, GRUPO]) => {
   const G = window.__game, W = G.world, V = window.__v, A = await import("/src/game/audio.ts"), dorme = (ms) => new Promise((r) => setTimeout(r, ms)); cancelAnimationFrame(G.raf), (G.watchFps = G.save = () => {});
   const render = G.pr.render; let T = 1e5; const fr = (dt) => { (G.last = T), (T += dt * 1000), (G.pr.render = () => {}), G.frame(T), cancelAnimationFrame(G.raf), (G.pr.render = render); };
   A.unlockAudio(); let roupa = null; const so = G.hero.setOutfit.bind(G.hero); G.hero.setOutfit = (...a) => ((roupa = a), so(...a)); Object.assign(G.provaVeste, veste);
+  window.__roupas = {}; for (const g of GRUPO) { G.become(g, 50); for (let i = 0; i < 30; i++) fr(0.02), await dorme(10); window.__roupas[g] = roupa.map((q) => (q && typeof q === "object" ? structuredClone(q) : q)); }
   G.become(cls === "arqueiro" ? "cacador" : cls, 50); for (let i = 0; i < 400 && (i < 50 || !G.hero.ready); i++) fr(0.02), await dorme(15);
   for (const m of [...W.mobs]) W.remove(m); for (let i = 0; i < 10; i++) fr(0.02), await dorme(10);
-  const K = await import(`/tools/previa/${cls}.ts`), M = K.M; M.guardaRoupa(roupa); K.cena(); window.__P = M;
+  const K = await import(`/tools/previa/${arq}.ts`), M = K.M; M.guardaRoupa(roupa); K.cena(); window.__P = M;
   // esculpe e abre os sons antes: roda a cena de longe? não: só deixa os corpos ficarem prontos
   for (let i = 0; i < 60; i++) { const s = M.S.ritmo; M.S.ritmo = 0.0001; M.passo(1 / 30, false); M.S.ritmo = s; await dorme(25); }
   const { deixaPronto } = A; deixaPronto([...Object.values((await import("/src/sim/data/skills.ts")).SKILL)].filter((s) => s.cls === (cls === "arqueiro" ? "cacador" : cls)).map((s) => s.id), false); A.prepara(K.sons ?? []); A.prepara("vulto sopro gongo trovao pancada pancada-forte corte corte-forte cristal pano passo-corre ar ar-pesado explosao chao desaba tremor raio magia magia-grave magia-leve fogo fogo-sopra rugido sino-grande vidro-quebra racha gelo lamina-canta flechada arco ave asas".split(" ")); await dorme(1500);
   V.t = 0; V.log.length = 0; V.on = true; return K.dur;
-}, [cls, video, JSON.parse(process.env.VESTE ?? "{}")]);
+}, [cls, video, JSON.parse(process.env.VESTE ?? "{}"), arq, GRUPO]);
 if (!video) {
   const TS = (process.env.TS ?? "").split(",").map(Number); const im = await p.evaluate(async (TS) => { let t = 0; for (const q of TS.slice(0, 1)) while (t < q) window.__P.passo(1 / 30, false), (t += 1 / 30); return t; }, [0]); let t = 0; const dir = mkdtempSync(join(tmpdir(), "pv-")); let i = 0;
   for (const q of TS) { await p.evaluate(([t, q]) => { while (t < q - 1 / 30) window.__P.passo(1 / 30, false), (t += 1 / 30); window.__P.passo(1 / 30, true); }, [t, q]); t = q; await p.screenshot({ path: join(dir, `${i++}.png`) }); }

@@ -66,7 +66,7 @@ export const ataca = (e: Ini, d = 0.6) => { vira(e); e.m.sim.state = "windup"; e
 export const cam = (rows: number, d = 0.5, x = S.cx, z = S.cz) => { const [a, b, c] = [S.rows, S.cx, S.cz]; tw(d, (k) => { const q = mole(k); S.rows = a + (rows - a) * q; S.cx = b + (x - b) * q; S.cz = c + (z - c) * q; }); };
 export const apaga = (k: number, d = 0.25) => { const a = S.escuro; tw(d, (q) => (S.escuro = a + (k - a) * q)); };
 // ------------------------------------------------------------------ letreiros
-const st = document.createElement("style"); st.textContent = `.play>*:not(.canvas):not(#pv){display:none!important}.npc-tag,.me-tag,.nota-tag,.mlabel{display:none!important}
+const st = document.createElement("style"); st.textContent = `.play>*:not(.canvas):not(#pv):not(#kl){display:none!important}.npc-tag,.me-tag,.nota-tag,.mlabel{display:none!important}
 #pv{position:absolute;inset:0;z-index:60;pointer-events:none;font-family:var(--serif);color:#ffeccc;text-shadow:0 0 6px #000,0 2px 4px #000}
 #pv i{position:absolute;left:0;right:0;height:0;background:#000}#pv i.a{top:0}#pv i.b{bottom:0}
 #pv .cls{position:absolute;left:44px;top:34px;font:800 52px/1 var(--serif)}#pv .cls small{display:block;margin-top:8px;font:700 22px/1 var(--sans);color:#ffc864}
