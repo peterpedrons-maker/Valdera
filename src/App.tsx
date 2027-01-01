@@ -90,6 +90,9 @@ function Play({ data, rede, onExit }: { data: CharacterData; rede?: Rede; onExit
     };
   }, [data, rede]);
 
+  // a luta da arena começa com a tela livre: nenhuma janela aberta tapa o pátio
+  const naArena = !!hud?.arena;
+  useEffect(() => { if (naArena) hideTip(), setSel(null), setOpen([]); }, [naArena]);
   const close = useCallback((w: WinId) => (sfx.close(), hideTip(), setOpen((o) => o.filter((q) => q !== w))), []);
   const toggle = useCallback((w: WinId) => {
     setOpen((o) => {
@@ -128,7 +131,7 @@ function Play({ data, rede, onExit }: { data: CharacterData; rede?: Rede; onExit
   }, [close, toggle]);
 
   // chegou no nível da escolha: a janela da facção abre sozinha uma vez por dia, em hora calma, até a pessoa escolher
-  const chamaFaccao = !!hud?.faccao.chama && !hud.luta && !hud.dead && !hud.social.dentro && !hud.talk && !hud.target && !open.length;
+  const chamaFaccao = !!hud?.faccao.chama && !naArena && !hud.luta && !hud.dead && !hud.social.dentro && !hud.talk && !hud.target && !open.length;
   useEffect(() => {
     if (!chamaFaccao) return;
     const hoje = new Date().toDateString(), k = "valdera-faccao-viu"; let viu: string | null = hoje; try { viu = localStorage.getItem(k); } catch { /* sem armazenamento: fica só o aviso no menu */ }
@@ -231,7 +234,7 @@ function Play({ data, rede, onExit }: { data: CharacterData; rede?: Rede; onExit
       {rede && <Ligacao l={rede.l} sai={onExit} />}
       <div className="canvas" ref={host} />
       {ui && (
-        <div className={hud!.luta ? "hud chefe" : "hud"}>
+        <div className={hud!.luta ? "hud chefe" : naArena ? "hud no-patio" : "hud"}>
           {hud!.viagem && <div className={hud!.voando ? "viagem nuvem" : "viagem"}><strong>{hud!.viagem}</strong><span>{hud!.voando ? "Atravessando a nuvem" : "Viajando…"}</span></div>}
           {hud!.fade > 0 && <div className="fade" style={{ opacity: hud!.fade }} />}
           {hud!.hp / hud!.hpMax < 0.3 && !hud!.dead && <div className="danger" />}
@@ -269,7 +272,7 @@ function Play({ data, rede, onExit }: { data: CharacterData; rede?: Rede; onExit
           {!data.prova && m !== "desk" && <div className={`lado${hud!.target || hud!.luta ? " luta" : ""}`}><SpotBox hud={hud!} /><Tracker {...ui} open={() => toggle("missoes")} /><PrimeiraVez {...ui} /><div className="tracker"><ReceitaFixa game={ui.game} abre={() => toggle("oficios")} /></div></div>}
           <Escolhe {...ui} />
           {hud!.duelo && <div className="emduelo"><span>Duelo com <b>{hud!.duelo}</b></span><Btn small onClick={() => game!.pedeSocial({ t: "duelo.desiste" })}>Desistir</Btn></div>}
-          {(hud!.faccao.prot > 0 || hud!.faccao.briga > 0) && !hud!.duelo && <div className={`emduelo guerra${hud!.faccao.briga ? " briga" : ""}`} role="status">{hud!.faccao.briga ? <span>Em briga com jogador <b>{hud!.faccao.briga}</b></span> : <span>Protegido por <b>{hud!.faccao.prot} s</b>. Atacar tira a proteção</span>}</div>}
+          {(hud!.faccao.prot > 0 || hud!.faccao.briga > 0) && !hud!.duelo && !naArena && <div className={`emduelo guerra${hud!.faccao.briga ? " briga" : ""}`} role="status">{hud!.faccao.briga ? <span>Em briga com jogador <b>{hud!.faccao.briga}</b></span> : <span>Protegido por <b>{hud!.faccao.prot} s</b>. Atacar tira a proteção</span>}</div>}
           {m !== "desk" && !hud!.voando && <Direcional game={ui.game} />}
           <Toasts hud={hud!} />
           <div className="dock">

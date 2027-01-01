@@ -84,6 +84,14 @@ try {
       for (const c of T) await c.ate(() => c.vis?.dentro === "Aqueduto Afogado", "dentro de novo"); assert.ok(T.every((c) => L().copiaDe(c.eu) === L().copiaDe(A.eu)));
       for (const c of T) c.soc({ t: "grupo.sai" } as Pedido), c.fecha(); await dorme(200);
     });
+    await ok("quem está perto aparece mesmo se o aviso se perdeu no carregamento, e duas lutas da arena ao mesmo tempo não se veem", async () => {
+      const Y = await abre(op({ banco: join(pasta, "patio.db"), ensaio: false })), L = () => Y.m.L!; // servidor novo: há um limite de contas por lugar
+      const T: Cli[] = []; for (let i = 0; i < 4; i++) { const c = await new Cli(Y.porta).abre(); await c.joga(`patio.${"abcd"[i]}`, ["Ana", "Bia", "Caio", "Davi"][i], "guerreiro"); T.push(c); } const [A, B] = T;
+      await A.ate(() => T.every((c) => c === A || A.gente.has(c.eu)), "ver quem está perto"); await dorme(300); A.gente.clear(), (A.vis = null); await dorme(400); assert.ok(!A.gente.size, "repetiu à toa"); quer(A, { k: "tudo" }); await A.ate(() => A.gente.has(B.eu) && A.vis, "a tela pronta ouve tudo de novo");
+      for (const c of T) c.soc({ t: "arena.entra", modo: "1v1" } as Pedido); for (const c of T) { await c.ate(() => c.vis?.arena?.chamada, "chamada da arena", 9000); c.soc({ t: "arena.responde", sim: true } as Pedido); } for (const c of T) await c.ate(() => L().copiaDe(c.eu)?.disputa, "pátio", 9000); for (const c of T) quer(c, { k: "tudo" }); await dorme(700);
+      for (const c of T) { const q = L().copiaDe(c.eu)!, ve = [...c.gente.keys()].sort(), la = [...q.gente.keys()].filter((i) => i !== c.eu).sort(); assert.equal(la.length, 1); assert.deepEqual(ve, la, "no pátio se vê só o rival"); }
+      assert.notEqual(L().copiaDe(T[0].eu), L().copiaDe(T.find((c) => !L().copiaDe(T[0].eu)!.gente.has(c.eu))!.eu)); for (const c of T) c.fecha(); await dorme(200); await Y.fecha();
+    });
     await X.fecha(); if (process.env.SO) { console.log(`Servidor, só o grupo: ${n} prova.`); process.exit(0); }
   }
   await ok("ensaio não abre pra fora da máquina", async () => { await assert.rejects(abre(op({ host: "0.0.0.0", banco: join(pasta, "x.db") })), /127\.0\.0\.1/); });

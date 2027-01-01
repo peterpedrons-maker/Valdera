@@ -177,7 +177,7 @@ export class Mundo {
     const J = this.L!.jog.get(e.id); if (!J) return;
     const w = J.W.me, d = e.ch.d, s = e.ch.stats, mapa = w.x >= 1000 ? "masmorra" : this.L!.mapa(e.id)!, x = Math.round(w.pos.x * 100) / 100, z = Math.round(w.pos.z * 100) / 100;
     e.lado = w.facing, e.anda = w.t < 1, e.golpe = J.golpes, e.montaria = J.W.montado?.id ?? null;
-    const c = `${mapa}:${Math.floor(x / CELA)}:${Math.floor(z / CELA)}`;
+    const c = `${mapa}${this.L!.copiaDe(e.id)?.n ?? ""}:${Math.floor(x / CELA)}:${Math.floor(z / CELA)}`;
     if (c !== e.foi) this.tiraDaCasa(e), (e.foi = c), (this.casas.get(c) ?? this.casas.set(c, new Set()).get(c)!).add(e);
     this.C.atualiza(e.id, { mapa, x, z, hp: Math.ceil(d.hp), hpMax: s.hpMax, mp: Math.floor(d.mp), mpMax: s.mpMax, nv: d.level, titulo: tituloDe(d), fac: d.fac ?? null, pat: patenteDe(d.honra), rep: repDe(d.rep), cls: d.cls, ap: d.ap, equip: d.equip, cidade: mapa !== "masmorra" && this.chao!.gente.filter(([, a, b]) => Math.abs(a - w.x) < 30 && Math.abs(b - w.z) < 30).length >= 3 });
     { const t = this.C.arena.tem.get(e.id); if (t && t.length !== (d.arTits?.length ?? 0)) (d.arTits = [...t]), (e.sujo = true); } // título da arena: quem guarda é a Central, e a ficha leva junto
@@ -187,7 +187,11 @@ export class Mundo {
   // vinte vezes por segundo
   luta(dt?: number) { this.L?.passa(dt); }
   pisa(id: string, ep: number, l: [number, number][]) { this.L?.pisa(id, ep, l); }
-  quer(id: string, q: Quer) { this.L?.quer(id, q); }
+  quer(id: string, q: Quer) {
+    this.L?.quer(id, q);
+    // a tela acabou de ficar pronta: o que foi dito enquanto ela carregava se perdeu. Diz de novo quem está em volta, senão essa gente fica invisível (01/01/2027)
+    if (q.k === "tudo") { const e = this.dentro.get(id); if (e) { for (const k of e.ve.keys()) e.ve.set(k, ""); e.visao = -1; } }
+  }
   faz(id: string, a: string, args: unknown[]): Resposta {
     const e = this.dentro.get(id), J = this.L?.jog.get(id); if (!e || !J) return { ok: false, reason: "" };
     const w = J.W.me, r = J.W.me.dead ? { ok: false, reason: "" } : !SOLTAS.has(a) && this.C.trocando(id) ? { ok: false, reason: "Termine a troca antes." } : fazAcao({ ch: e.ch, W: J.W, cofre: e.ch.d.cofre!, rng: this.rng, onde: () => this.L!.mapa(id)!, perto: (npc) => this.chao!.gente.some(([k, x, z, an, anda]) => k === npc && an === J.andar && Math.max(Math.abs(x - w.x), Math.abs(z - w.z)) <= 6 + (anda ?? 0)) }, a, args);

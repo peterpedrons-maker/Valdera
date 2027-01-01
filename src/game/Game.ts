@@ -1829,6 +1829,8 @@ export class Game {
     this.fade = 1;
     sfx.escada();
     const f = FLOORS[i];
+    if (f?.id === "patio-1") return this.say("Você entrou no Pátio das Armas. No fim da luta, volta pra onde estava.", "#cfc4a8");
+    if (antes?.id === "patio-1") return this.say("Você voltou da arena.", "#cfc4a8");
     if (f?.salas && antes?.name !== f.name) return this.say(`Vocês entraram em ${f.name}, masmorra de grupo. Cada portão se abre quando a sala dele fica limpa.`, "#cfc4a8");
     if (antes?.salas && !f?.salas) return this.say("Você voltou pra onde estava antes da masmorra.", "#cfc4a8");
     if (f?.id === "fortim-1" && dir === "down") return this.say("Você entrou no Fortim Abandonado (masmorra de desafio, níveis 25 a 28). Cada chefe aparece uma vez por dia.", "#cfc4a8");
