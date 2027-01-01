@@ -1,3 +1,4 @@
+import { FE_AMIGO } from "./data/mecanicas";
 import { NOME_MAPA, NV_MAPA, entraEm, type Mapa } from "./data/passagens";
 import { GOLE, type Tonico, type TonicoId } from "./data/cozinha";
 import { GUERRA, PVP, emDuelo, forcaPvp, hostil, limpa, naMira, passaVulto, rivalDe, vultoDe, type Disputa, type Duelo } from "./pvp";
@@ -1872,6 +1873,8 @@ export class TileWorld {
   }
   private ultimo: Mob | null = null; // último inimigo com quem trocou golpe: é ele que ensina as passivas de cura
   private velaT = 3;
+  // cura que vem de outra pessoa: no Paladino com Fé no Escudo rende mais. Tanque se segura em quem cura, não em si mesmo (dono, 01/01/2027)
+  curado(k: number) { this.heal(k * (this.ch.passive("fe") ? 1 + FE_AMIGO : 1)); }
   heal(k: number, small = false) {
     if (this.emGente) k *= PVP.cura;
     if (this.ch.passive("devocao")) k *= 1 + skillVal(SKILL.devocao, this.ch.trainLv("devocao")) / 100;

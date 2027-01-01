@@ -48,7 +48,7 @@ export const DONS: Dom[] = [
     { id: "mao-justica", lv: 30, name: "Mão da Justiça", color: "#ffe28a", val: [2, 4, 6], desc: "Suas habilidades têm {v} a mais de chance de crítico." },
     { id: "fogo-sagrado", lv: 40, name: "Fogo Sagrado", color: "#ff9a4a", val: [3, 6, 9], desc: "Suas habilidades em área batem {v} mais forte.", mod: (s, v) => (s.power && (AREA.has(s.kind) || s.id === "brasa" || s.id === "martelo-orbital") ? mais(s, v) : null) }),
   ...arvore("paladino", "guardiao", maestria("paladino", "guardiao", "Maestria do Guardião", "#9fc8ff", { maca: "Maça e Escudo", lume: "Maça e Lanterna Sagrada" }),
-    { id: "juramento-sereno", lv: 20, name: "Juramento Sereno", color: "#b8ffd0", val: [0.8, 1.4, 2], desc: "A explosão do Juramento também recupera {v} da vida de quem é do grupo e está por perto." },
+    { id: "juramento-sereno", lv: 20, name: "Juramento Sereno", color: "#b8ffd0", val: [0.4, 0.7, 1], desc: "A explosão do Juramento também recupera {v} da vida de quem é do grupo e está por perto." },
     { id: "passo-firme", lv: 30, name: "Passo Firme", color: "#c8d8f0", val: [15, 30, 45], desc: "Você fica {v} menos tempo lento ou preso." },
     { id: "voz-comando", lv: 40, name: "Voz de Comando", color: "#ffd24a", val: [10, 20, 30], desc: "A Palavra Dura dura {v} a mais, e volta mais cedo na mesma medida.", mod: (s, v) => (s.id === "palavra-dura" && s.val ? { val: [s.val[0] * (1 + v / 100), s.val[1] * (1 + v / 100)], cd: s.cd * (1 - v / 100) } : null) }),
   ...arvore("cacador", "atirador", maestria("cacador", "atirador", "Maestria do Atirador", "#e8c86a", { arco: "Arco", besta: "Besta Pesada" }),

@@ -377,7 +377,7 @@ export class Luta {
     return {
       id: o.id, w: W.me, grupo: () => true, leva() { /* no servidor cada um leva no seu mundo: TileWorld.nosAliados */ },
       vida: () => ({ hp: ch.d.hp, max: ch.stats.hpMax, caido: W.me.dead }),
-      cura: (k) => { const a = ch.d.hp; W.heal(k); return Math.round(ch.d.hp - a); },
+      cura: (k) => { const a = ch.d.hp; W.curado(k); return Math.round(ch.d.hp - a); },
       recebe: (r) => W.recebe(r),
       anjo: (k) => void W.buffs.push({ id: "anjo", name: "Anjo da Guarda", t: 30, max: 30, v: k * 100 }),
       levanta: (k) => { if (!W.me.dead) return; W.me.dead = false; ch.d.hp = Math.round(ch.stats.hpMax * k); ch.d.xp += this.perdeu.get(o.id) ?? 0; W.moveTo(W.me.x, W.me.z); W.protT = GUERRA.levanta; W.buffs.push({ id: "veu", name: SKILL.veu.name, t: 6, max: 6, v: 0, pool: Math.round(ch.stats.hpMax * 0.25) }); }, // tempo de respirar

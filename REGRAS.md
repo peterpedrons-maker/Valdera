@@ -322,7 +322,7 @@ com ponto. O dano é o do nível 1 da habilidade. Regra de balanço: um caminho 
 | 30 | **Mão da Justiça** | Caminho do Cruzado | Suas habilidades têm 2 / 4 / 6% a mais de chance de crítico. |
 | 40 | **Fogo Sagrado** | Caminho do Cruzado | Suas habilidades em área batem 3 / 6 / 9% mais forte. |
 | 10 | **Maestria do Guardião** | Caminho do Guardião | Com Maça e Escudo ou Maça e Lanterna Sagrada na mão, as habilidades deste caminho ficam 4 / 7 / 10% mais fortes. |
-| 20 | **Juramento Sereno** | Caminho do Guardião | A explosão do Juramento também recupera 0,8 / 1,4 / 2% da vida de quem é do grupo e está por perto. |
+| 20 | **Juramento Sereno** | Caminho do Guardião | A explosão do Juramento também recupera 0,4 / 0,7 / 1% da vida de quem é do grupo e está por perto. |
 | 30 | **Passo Firme** | Caminho do Guardião | Você fica 15 / 30 / 45% menos tempo lento ou preso. |
 | 40 | **Voz de Comando** | Caminho do Guardião | A Palavra Dura dura 10 / 20 / 30% a mais, e volta mais cedo na mesma medida. |
 
@@ -485,7 +485,7 @@ de depender de aparar, bloquear ou estar com pouca vida. E enche por acerto, **n
 |---|---|---|---|
 | Guerreiro | **Posturas** | Uma de cada vez, desde o nível 1. Troca nos três botões embaixo da vida ou na tecla X, com 3 s entre trocas; fica guardada | **Ofensiva**: causa 15% a mais e recebe 10% a mais. **Defensiva**: recebe 15% menos, irrita 60% mais, causa 10% menos. **Oportunista**: em inimigo lento, preso ou atordoado causa 25% a mais, e 8% desse dano volta em vida; nos outros causa 10% menos |
 | Guerreiro | **Ímpeto** (energia) | 12 por golpe automático, 9 por habilidade que acerta e mais 1 por inimigo ou corte a mais, 15 na Investida, até 100. Some 5 por segundo fora de luta | **Fica no lugar da mana**: é com ele que se paga habilidade. A barra cheia não dá mais bônus de dano (era parecido demais com a Fúria); só o Abalo ainda aproveita |
-| Paladino | **Juramento** | 1 por ataque ou habilidade que acerta (área conta 1; Golpe Sagrado e Pancada de Escudo contam 2) | O quinto explode em luz: 65% de dano a mais no alvo, metade disso em quem estiver colado nele, e 1,2% da vida de volta |
+| Paladino | **Juramento** | 1 por ataque ou habilidade que acerta (área conta 1; Golpe Sagrado e Pancada de Escudo contam 2) | O quinto explode em luz: 65% de dano a mais no alvo, metade disso em quem estiver colado nele, e 0,4% da vida de volta |
 | Caçadora | **Mira** | 1 por ataque ou habilidade que acerta, em qualquer inimigo, até 5. Área conta 1. Fica na Caçadora, não no alvo, e só afrouxa depois de 30 s parada fora de luta | Com 5, o próximo ataque ou habilidade é crítico certo em todos que pegar, com 25 pontos a mais de dano crítico. Gasta quando acerta, não quando sai: flecha em bicho já caído não leva a mira |
 | Bárbaro | **Fúria** | 7 por acerto, 6 por golpe que leva, até 100 | Até 25% mais velocidade de ataque. Não se gasta: esfria 4 s depois que a luta para |
 | Mago | **Elementos** | Cada magia marca o alvo com o elemento dela, por 8 s. O ataque do cajado deixa a marca arcana em quem não tem marca, então uma magia só já reage, desde o nível 1 | Acertar com outro elemento reage (tabela abaixo), e a magia nova deixa a marca dela pra próxima. O mesmo alvo só reage de novo depois de 2 s |
