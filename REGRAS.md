@@ -286,12 +286,14 @@ As datas são as mesmas pra toda classe; os nomes abaixo são os do Guerreiro.
 
 ### O molde clássico (01/01/2027, em teste)
 
-Cada classe refeita (por enquanto **Ladino**, **Arqueiro**, **Guerreiro** e **Mago**; `src/sim/data/classico.ts`) tem uma **base** do nível 1 ao 14, com 8 habilidades e 2 passivas de treino, e no **15** escolhe **uma subclasse**, com mais 7 habilidades e 2 passivas que sobem sozinhas com o nível. Trocar de subclasse custa 100 de ouro por nível (a primeira é de graça) e devolve os pontos. A base sempre tem dano em área; uma subclasse aperta num inimigo só, a outra em área.
+As **oito classes** (`src/sim/data/classico.ts`) têm uma **base** do nível 1 ao 14, com 8 habilidades e 2 passivas de treino, e no **15** escolhe **uma subclasse**, com mais 7 habilidades e 2 passivas que sobem sozinhas com o nível. Trocar de subclasse custa 100 de ouro por nível (a primeira é de graça) e devolve os pontos. A base sempre tem dano em área; uma subclasse aperta num inimigo só, a outra em área.
 
 - **Ladino**: Assassino (um alvo) e Envenenador (área). **Arqueiro**: Atirador (um alvo) e Caçador (luta com um lobo e pega vários). O lobo luta 60 segundos e volta a cada 90; não segura inimigo, e ninguém o ataca.
 - **Guerreiro**: Gladiador (um alvo: sangra, corta em linha, execução) e Defensor (puxa todo mundo e aguenta). As posturas continuam. **Mago**: Elementalista (área e reações) e Arcanista (um alvo, com o familiar). O Mago ficou com as magias que já tinha, só arrumadas.
 - O golpe de perto pega também quem está colado no alvo, agora até no ataque comum (Bárbaro 80%, Guerreiro 60%, Paladino 50%, Ladino 45%). Execução continua num só.
-- **Lobo**: 10 minutos, morde o seu alvo a cada 1,5 s e segura cada inimigo novo por 4 s (chefe, não). Ele não apanha nem morre.
+- **Paladino**: Cruzado (fere de longe, em leque e em linha, execução) e Guardião (puxa, bloqueia, enfraquece e cura o grupo). **Bárbaro**: Berserker (um alvo: sangra, bebe vida, execução) e Xamã (totens, prende e atordoa em volta, aguenta mais).
+- **Clérigo**: Sacerdote (a maior cura) e Inquisidor (dano de luz, execução). **Bardo**: Arauto (hinos pro grupo) e Trovador (dano próprio, execução).
+- Medido com robô do mesmo nível: tanque e suporte derrubam um Feroz uns 20 a 30% mais devagar que quem só bate; contra bando de cinco, todos entre 8 e 15 segundos do nível 30 em diante.
 - Habilidade que ficou de fora do molde vira `velha`: continua na regra, ninguém aprende. Os pontos de antes ficam guardados em `antes` na ficha, pra dar pra voltar.
 
 ### Habilidades e passivas da reforma (01/01/2027)

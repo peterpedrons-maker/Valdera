@@ -97,7 +97,7 @@ else if (!process.env.JUNTA) {
   const SORTES = Array.from({ length: 12 }, (_, i) => i + 1); // com uma a três, a mesma conta passava ou não por acaso: o erro era de 5%, e com doze é de 1 a 3%
   for (const lv of [8, 20]) for (const n of [5, 10]) {
     const l = CLS.map((c) => [c, SORTES.reduce((t, sem) => t + caca(c, lv, n, 0, sem).porMin, 0) / SORTES.length] as const), o = l.filter(([c]) => c !== "mago").map(([, v]) => v).sort((a, b) => a - b), m = l.find(([c]) => c === "mago")![1], meio = o[Math.floor(o.length / 2)];
-    ok(`nível ${lv}, ${n} inimigos: o Mago e as outras limpam parecido`, m <= meio * 1.4 && m >= meio * (n > 5 ? 0.7 : 0.8) /* com dez, 0,7 por enquanto: metade das classes ainda não está no molde. Volta a 0,8 quando as oito estiverem */, `Mago ${m.toFixed(1)} por minuto, os outros ${meio.toFixed(1)}`);
+    ok(`nível ${lv}, ${n} inimigos: o Mago e as outras limpam parecido`, m <= meio * 1.4 && m >= meio * 0.8, `Mago ${m.toFixed(1)} por minuto, os outros ${meio.toFixed(1)}`);
   }
   // 31/12: "não tem problema ter os mobs seguindo, deixa eles apenas mais agressivos"
   const z = [...ESTRADA_ZONES, ...BREU_ZONES].filter((q) => q.spot && q.groups > 1), leva = z.map((q) => junta(q, 14)), media = (l: number[]) => l.reduce((a, b) => a + b, 0) / l.length;
