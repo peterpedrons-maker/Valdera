@@ -63,7 +63,7 @@ import { Arremessos, encena } from "./arremessos";
 import { Sacolinhas } from "./sacolinhas";
 import { SalasFx } from "./salas-fx";
 import { PedraRetorno } from "./pedra-retorno";
-import { PEDRAS, pedraDe, temPedra } from "../sim/data/pedras";
+import { PEDRAS, VIAGEM, pedraDe, pedraPerto, temPedra } from "../sim/data/pedras";
 import { PARES, WEAPON_INFO } from "./rig";
 import { acende, tinge } from "./reforco-fx";
 import { REGRA_MAPA, REGRA_TEXTO, regraAqui, type RegraPvp } from "../sim/pvp";
@@ -160,6 +160,7 @@ export interface Hud {
   manso: boolean; // o alvo está só marcado: sem golpe automático
   dead: { by: string; loss: number; reviver: number; gente?: boolean; itens?: number } | null; // reviver: segundos até poder; −1 se não sabe
   sp: number; // pontos de habilidade livres
+  pedra: string | null; // a pedra ao alcance: dá pra viajar pelo mapa
   golpe: { cd: number; max: number }; // a recarga do ataque básico
   bar: ({ ref: string; kind: "s" | "i"; id: string; name: string; mp: number; cd: number; max: number; n: number } | null)[];
   cast: { id: string; name: string; k: number } | null; // parado usando algo
@@ -292,6 +293,7 @@ export class Game {
   private voam!: Arremessos;
   private sacos!: Sacolinhas;
   private pedra!: PedraRetorno;
+  private pedraV!: PedraRetorno; // a Pedra de Viagem mais perto
   private salas!: SalasFx;
   private terreno!: Terreno;
   private abalou = 0; // a última vez que o golpe no grupo todo foi contado na conversa
@@ -448,7 +450,7 @@ export class Game {
     this.golpes.lotado = () => this.avisos.tem;
     this.aquecer.add(this.avisos.molde());
     this.cena = new GolpesHeroi(this.vfx, this.golpes, this.hero, (k) => (this.shake = Math.max(this.shake, k)));
-    (this.sacos = new Sacolinhas(this.scene, this.vfx)), (this.pedra = new PedraRetorno(this.scene, this.vfx)), (this.salas = new SalasFx(this.scene, this.vfx)), (this.terreno = new Terreno(this.scene, this.vfx)), this.salas.aquece((o) => this.aquecer.add(o));
+    (this.sacos = new Sacolinhas(this.scene, this.vfx)), (this.pedra = new PedraRetorno(this.scene, this.vfx)), (this.pedraV = new PedraRetorno(this.scene, this.vfx, true)), (this.salas = new SalasFx(this.scene, this.vfx)), (this.terreno = new Terreno(this.scene, this.vfx)), this.salas.aquece((o) => this.aquecer.add(o));
     this.voam = new Arremessos(this.scene, this.vfx, this.hero, this.pos);
     this.cena.aquece(this.ch.d.cls);
     daClasse([...classSkills(this.ch.d.cls).map((k) => k.id), "auto-" + this.hero.weapon], this.hero.weapon);
@@ -673,7 +675,7 @@ export class Game {
       if (s) test(s.x, s.z, 0.75, 0.5, "corpse", c.id, 0.1);
       if (c.gold || c.items.length || (!c.dono && this.world.daCouro(c))) test(c.x, c.z, 0.7, 0.6, "corpse", c.id, 0.25);
     }
-    if (this.pedra.perto) test(this.pedra.perto.x, this.pedra.perto.z, 3, 0.7, "pedra", this.pedra.perto.id, 0.1);
+    for (const { perto: p } of [this.pedra, this.pedraV]) if (p) test(p.x, p.z, 3, 0.7, "pedra", p.id, 0.1);
     for (const q of this.coisasT()) test(q.x, q.z, q.h, q.w, "terra", q.id, 0.05);
     if (this.salas.perto) test(this.salas.perto.x, this.salas.perto.z, 2.8, 1.1, "portal", "portal", 0.1);
     if (!this.casas.dentro) for (const q of this.world.jaz.pontos) if (Math.abs(q.x - me.x) < 16 && Math.abs(q.z - me.z) < 14) test(q.x, q.z, ALTURA[q.of] ?? 1, q.of === "lenhador" ? 0.6 : 0.68, "ponto", q.id, 0.12);
@@ -728,7 +730,7 @@ export class Game {
       return l;
     }
     if (q.kind === "npc") { const n = this.npcs.spots().find((k) => k.id === q.id); return n ? [{ of: "retratos", icone: n.id, nome: n.name, sub: n.role, faz: () => this.approach(n.id) }] : []; }
-    if (q.kind === "pedra") { const p = PEDRAS.find((k) => k.id === q.id)!; return [{ of: "itens", icone: "ferr-mineracao-1", nome: "Pedra de Retorno", sub: p.id === pedraDe(this.ch.d.lar).id ? "Ir pro meu terreno" : `Marcar ${p.nome}`, faz: () => this.vaiMarcar(p.id) }]; }
+    if (q.kind === "pedra") { const p = VIAGEM.find((k) => k.id === q.id)!, viaja = { of: "menu" as const, icone: "sv-pedra", nome: "Viajar", sub: "Escolher outra pedra deste mapa", faz: () => this.vaiViajar(p.id) }; return !PEDRAS.includes(p) ? [viaja] : [viaja, { of: "itens", icone: "ferr-mineracao-1", nome: "Pedra de Retorno", sub: p.id === pedraDe(this.ch.d.lar).id ? "Ir pro meu terreno" : `Marcar ${p.nome}`, faz: () => this.vaiMarcar(p.id) }]; }
     if (q.kind === "terra") { const c = this.coisasT().find((k) => k.id === q.id); return c ? [{ of: "itens", icone: "ferr-ervas-1", nome: c.nome, sub: c.sub, faz: () => this.vaiNaTerra(c.id) }] : []; }
     if (q.kind === "portal") return [{ of: "menu", icone: "masmorras", nome: "Portal das masmorras", sub: "Achar grupo e entrar", faz: () => this.abreMasmorras() }];
     if (q.kind === "outro") { const o = this.social.quem(q.id as string); const r = this.rival(q.id as string); return o ? [{ of: "classes", icone: o.d.cls, nome: o.nome, sub: r ? (this.duelo ? "Seu rival no duelo" : "Inimigo") : "Jogador", faz: () => (r ? w.attack(r) : this.social.escolhe(o.id)) }] : []; }
@@ -769,7 +771,7 @@ export class Game {
     for (const c of w.corpses) if (c.gold || c.items.length || (!c.dono && w.daCouro(c))) junto(c.x, c.z, 4.5, { kind: "corpse", id: c.id });
     if (w.combatT <= 0) {
       for (const n of this.npcs.spots()) if (this.mesmaCasa(n) && n.andar === this.casas.andar) junto(n.x, n.z, 3.2, { kind: "npc", id: n.id });
-      if (this.pedra.perto) junto(this.pedra.perto.x, this.pedra.perto.z, 3.5, { kind: "pedra", id: this.pedra.perto.id });
+      for (const { perto: p } of [this.pedra, this.pedraV]) if (p) junto(p.x, p.z, 3.5, { kind: "pedra", id: p.id });
       for (const q of this.coisasT()) junto(q.x, q.z, 2.6 + q.w, { kind: "terra", id: q.id });
       if (this.salas.perto) junto(this.salas.perto.x, this.salas.perto.z, 3.5, { kind: "portal", id: "portal" });
       if (!this.casas.dentro) for (const q of w.jaz.pontos) junto(q.x, q.z, 3.2, { kind: "ponto", id: q.id });
@@ -835,7 +837,7 @@ export class Game {
       return c.gold || c.items.length || !c.couro ? w.openCorpse(c) : w.coleta(c.couro);
     }
     if (hit?.kind === "npc") return this.approach(hit.id as string);
-    if (hit?.kind === "pedra") return this.vaiMarcar(hit.id as string);
+    if (hit?.kind === "pedra") return this.vaiViajar(hit.id as string);
     if (hit?.kind === "terra") return this.vaiNaTerra(hit.id as string);
     this.talk = null;
     if (hit?.kind === "outro") {
@@ -857,6 +859,21 @@ export class Game {
     return falta > W.potCd ? { cd: falta, max: cheia } : { cd: W.potCd, max: 1 };
   }
   abreMasmorras() { const p = this.salas.perto, abre = () => window.dispatchEvent(new CustomEvent("aurem-masmorras")); p ? this.vaiPara(p.x, p.z, 0, 3, abre) : abre(); }
+  // Pedra de Viagem: chega perto e o mapa abre, com todas acesas. Escolheu uma, já está lá (`teleporta`, em acoes.ts)
+  private vaiViajar(id: string) {
+    const p = VIAGEM.find((q) => q.id === id)!, w = this.world, abre = () => (w.combatT > 0 ? this.warn("Só fora de luta.") : void window.dispatchEvent(new CustomEvent("aurem-mapa")));
+    if (cheb(w.me.x, w.me.z, p.x, p.z) <= 3) return abre();
+    this.vaiPara(p.x, p.z, 0, 2, abre);
+  }
+  teleporta(id: string) {
+    const p = VIAGEM.find((q) => q.id === id); if (!p) return;
+    this.vfx.pillar(this.pos.clone(), "#8fd0ff", 1.4, 0.6);
+    this.age("teleporta", [id], (r) => {
+      if (!r.ok) return void (r.reason && this.warn(r.reason));
+      this.world.stop(), (this.world.target = null), toca("sagrado*.6 harpa@.1*.5"), (this.fade = 1);
+      this.show(p.nome, "Pedra de Viagem");
+    });
+  }
   // Pedra de Retorno: chega perto e marca
   private vaiMarcar(id: string) {
     const p = PEDRAS.find((q) => q.id === id)!, w = this.world, marca = () => {
@@ -2336,6 +2353,8 @@ export class Game {
       const minha = pedraDe(this.ch.d.lar).id === pr.id, id = "pedra-" + pr.id + (minha ? "+" : ""), [y, z] = headAt(pr.z, 3.75);
       vivos.add(id), this.overlay.tag(id, new THREE.Vector3(pr.x, y, z), minha ? "Pedra de Retorno (marcada)" : "Pedra de Retorno", "#bfe4ff", true, "nota-tag");
     }
+    const mc = this.pedraV.perto;
+    if (mc && Math.hypot(mc.x - p.x, mc.z - p.z) < 16) { const id = "marco-" + mc.id, [y, z] = headAt(mc.z, 3.6); vivos.add(id), this.overlay.tag(id, new THREE.Vector3(mc.x, y, z), `Pedra de Viagem: ${mc.nome}`, "#bfe4ff", true, "nota-tag"); }
     for (const id of this.lidos) if (!vivos.has(id)) this.overlay.tag(id, new THREE.Vector3(), "", "#fff", false, "nota-tag");
     this.lidos = vivos;
   }
@@ -2436,6 +2455,7 @@ export class Game {
     this.salas.update(dt, this.cave?.floor ?? null, this.espelho?.masm ?? null, p.x, p.z, !this.cave && !this.casas.dentro && !this.prova);
     this.terreno.update(dt, this.cave?.floor ?? null, this.terraV(), this.agoraT, p.x, p.z, !this.cave && !this.casas.dentro && !this.prova && this.region === "vale"), this.nomesT();
     this.pedra.update(dt, p.x, p.z, !this.cave && !this.casas.dentro && !this.prova, pedraDe(this.ch.d.lar).id);
+    this.pedraV.update(dt, p.x, p.z, !this.cave && !this.casas.dentro && !this.prova, "");
 
     this.shots.update(dt);
     this.ground.update(dt, p);
@@ -2691,6 +2711,7 @@ export class Game {
       name: d.name, cls: nomeClasse(d.cls, d.ap), classe: d.cls, level: d.level, xp: d.xp, xpNeed: c.xpNeed, hp: Math.ceil(d.hp), hpMax: c.stats.hpMax, mp: Math.floor(d.mp), mpMax: c.stats.mpMax, gold: d.gold, points: d.points,
       x: this.pos.x, z: this.pos.z, facing: this.hero.facing, area: this.area, ping: this.linha ? Math.round(this.linha.l.ping) : null, fps: graficos.fps ? Math.round(this.medidor.fps) : 0, clock: `${String(Math.floor(hr)).padStart(2, "0")}:${String(Math.floor((hr % 1) * 6) * 10).padStart(2, "0")}`, night: this.night, combat: W.combatT > 0, follow: W.follow, manso: W.manso, dead: this.dead && { ...this.dead, reviver: this.prova ? -1 : W.reviverEm() },
       sp: d.sp,
+      pedra: this.cave || this.casas.dentro || this.voo.ativo ? null : pedraPerto(me.x, me.z)?.id ?? null,
       golpe: { cd: me.atk, max: Math.max(W.golpeM || c.arm.time, me.atk) },
       bar: d.bar.map((ref) => {
         if (!ref) return null;

@@ -34,7 +34,7 @@ import { NV_MAPA, entraEm } from "@/sim/data/passagens";
 import { REGIOES_M, SAIDAS, TERRAS_M, VISTA_MUNDO, contornoM, meioDe, quadro, regiaoDe, type RegiaoM, type TerraId } from "@/sim/data/mundo";
 import { NIVEL_T, OFICIOS } from "@/sim/data/oficios";
 import type { Mapa } from "@/sim/data/passagens";
-import { PEDRAS, PORTAL_GRUPO } from "@/sim/data/pedras";
+import { MARCOS, PEDRAS, PORTAL_GRUPO, VIAGEM } from "@/sim/data/pedras";
 import { PORTAO_TERRA } from "@/sim/data/terreno";
 import { PEOPLE, QUESTS, alvosDe } from "@/sim/data/people";
 import { ferozVale, LIDER_A_CADA, MODO, RENDA, type SpawnZone } from "@/sim/data/spots";
@@ -279,9 +279,13 @@ function Regiao({ game, hud, m, viu, vai, avisa }: P & { m: Mapa; viu: (m: Mapa)
     [...servicos.map((q): Caixa => [...pct(q.X, q.Z), 1900 / W, 1900 / W]), ...servicos.filter((q) => q.longe).map((q): Caixa => { const [a, b] = pct(q.X, q.Z); return [a, b + (b > 100 * F - 9 ? -2900 : 2900) / W, (q.rot.length * 400) / W, 900 / W]; }), ...(ve.caca ? spots : []).map((z): Caixa => [...pct(z.x, z.z - c), meu(z) || !cheio ? 3.1 : 1, meu(z) || !cheio ? 1.6 : 1]), ...entradas.map((e): Caixa => [...pct(e[2][0], e[2][1] - c), 1.4, 1.4]), ...coletas.map(({ r, p }): Caixa => [...pct(r.x + p, r.z - c + p * 0.8), cheio ? 1.2 : 1.7, cheio ? 1.2 : 1.7]), ...saidas.map((q): Caixa => [...pct(q.x, q.z), (regiaoDe(q.to).nome.length + 2) * 0.6, 2])],
     nomes.map((n) => ({ t: n.t, x: n.p[0], y: n.p[1], d: n.d })), 100 * F,
   );
+  // PEDRAS DE VIAGEM: todas no mapa, sempre. Perto de uma, todas acendem e o clique já leva
+  const daqui = aqui ? VIAGEM.find((p) => p.id === hud.pedra) : undefined, destinos = daqui ? VIAGEM.filter((p) => p.mapa === m && p !== daqui) : [];
+  const viaja = (p: (typeof VIAGEM)[number]) => (setSel(null), hideTip(), game.teleporta(p.id));
   const anda = (x: number, z: number) => (aqui ? game.walk(Math.round(x), Math.round(z)) : avisa("Você não está nesta região: vá até ela primeiro, a pé, de carroça ou de grifo."));
   return (
     <>
+    {daqui && <div className="lugar viagens"><h5>{daqui.nome}: pra onde vamos?</h5><div>{destinos.map((p) => <Btn key={p.id} small onClick={() => viaja(p)}>{p.nome}</Btn>)}</div></div>}
     <Lupa nome={`r-${m}`} vista={vista} cam={cam} muda={setCam} max={max} largura={setW} onClick={aqui ? (x, z) => (sel ? setSel(null) : anda(x, z + c)) : undefined}>
       {(pos, vb) => (
         <>
@@ -311,6 +315,12 @@ function Regiao({ game, hud, m, viu, vai, avisa }: P & { m: Mapa; viu: (m: Mapa)
               onClick={() => (q.longe ? q.ir() : toque() ? setSel(sel === "s:" + q.k ? null : "s:" + q.k) : anda(q.x, q.z + c))}
               {...(toque() ? {} : tipFor(() => (q.longe ? <><h5>{q.nome}</h5>{q.tem.map((n) => <p key={n.id} className="quem"><Marca s={sinalDe(n.id)!} />{n.nome}, {n.papel.toLowerCase()}</p>)}<p className="dim">Clique pra aproximar</p></> : <><h5>{q.nome}</h5><p>{q.papel}</p>{aqui && <p className="dim">Clique pra andar até lá</p>}</>)))}>
               <Marca s={q.s} />{(q.t || q.longe) && <b>{q.rot}</b>}
+            </button>
+          ))}
+          {[...MARCOS.filter((p) => p.mapa === m), ...destinos.filter((p) => !MARCOS.includes(p))].map((p) => (
+            <button key={p.id} className={`servico pdv${daqui && p !== daqui ? " acesa longe" : ""}`} style={pos(p.x, p.z - c)} aria-label={`Pedra de Viagem, ${p.nome}. ${daqui && p !== daqui ? "Viajar pra lá" : "Ir até lá"}`}
+              onClick={() => (daqui && p !== daqui ? viaja(p) : anda(p.x, p.z + 1))} {...(toque() ? {} : tipFor(() => <><h5>{p.nome}</h5><p>Pedra de Viagem</p><p className={daqui ? "good" : "dim"}>{p === daqui ? "Você está aqui" : daqui ? "Clique pra viajar" : "Chegue perto de qualquer pedra deste mapa pra viajar até aqui"}</p></>))}>
+              <Marca s="viagem" />{daqui && p !== daqui && <b>{p.nome}</b>}
             </button>
           ))}
           {saidas.map(({ x, z, to, seta }) => {

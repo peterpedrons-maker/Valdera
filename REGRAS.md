@@ -279,15 +279,15 @@ As datas são as mesmas pra toda classe; os nomes abaixo são os do Guerreiro.
 
 ### Habilidades e passivas da reforma (01/01/2027)
 
-Três habilidades novas por classe (uma de todos no 18, uma de cada caminho no 25) e quatro passivas por caminho (níveis 10, 20, 30 e 40), de três graus cada, compradas
+Três habilidades novas por classe (uma de todos no 6, uma de cada caminho no 10; eram 18 e 25 até 01/01/2027) e quatro passivas por caminho (níveis 10, 20, 30 e 40), de três graus cada, compradas
 com ponto. O dano é o do nível 1 da habilidade. Regra de balanço: um caminho inteiro não passa de uns 15% a mais de força (`npm run dons`).
 **Guerreiro**
 
 | Nv | Habilidade | De quem | O que faz | Recarga |
 |---|---|---|---|---|
-| 18 | **Chão de Espadas** | da classe | Crava lâminas numa área de 5 × 5, a até 5 quadrados: por 5 segundos, quem estiver dentro leva **28%** de dano por segundo, ferido duas vezes a cada segundo. | 16 s |
-| 25 | **Salto Cortante** | Caminho da Lâmina | Salta a até 5 quadrados e cai cortando: **135%** de dano numa área de 3 × 3. | 13 s |
-| 25 | **Lâmina Cravada** | Caminho da Fortaleza | Crava a arma no chão: **125%** de dano numa área de 5 × 5, e por 4 segundos todos que ela pegou só atacam você. | 16 s |
+| 6 | **Chão de Espadas** | da classe | Crava lâminas numa área de 5 × 5, a até 5 quadrados: por 5 segundos, quem estiver dentro leva **28%** de dano por segundo, ferido duas vezes a cada segundo. | 16 s |
+| 10 | **Salto Cortante** | Caminho da Lâmina | Salta a até 5 quadrados e cai cortando: **135%** de dano numa área de 3 × 3. | 13 s |
+| 10 | **Lâmina Cravada** | Caminho da Fortaleza | Crava a arma no chão: **125%** de dano numa área de 5 × 5, e por 4 segundos todos que ela pegou só atacam você. | 16 s |
 
 | Nv | Passiva | Caminho | Efeito nos três graus |
 |---|---|---|---|
@@ -304,9 +304,9 @@ com ponto. O dano é o do nível 1 da habilidade. Regra de balanço: um caminho 
 
 | Nv | Habilidade | De quem | O que faz | Recarga |
 |---|---|---|---|---|
-| 18 | **Martelo de Luz** | da classe | Um martelo de luz cai do alto, a até 5 quadrados: **120%** de dano numa área de 3 × 3, e todos ficam atordoados por 1 segundo. | 14 s |
-| 25 | **Martelo Orbital** | Caminho do Cruzado | Um martelo de luz gira em volta de você por 6 segundos, e vai aonde você for: **19%** de dano a cada volta, numa área de 5 × 5. | 20 s |
-| 25 | **Lume no Chão** | Caminho do Guardião | Deixa uma luz acesa no lugar, a até 5 quadrados: por 8 segundos, numa área de 5 × 5, você e o grupo recuperam **1,5%** da vida por segundo, e os inimigos levam **24%** de dano. | 18 s |
+| 6 | **Martelo de Luz** | da classe | Um martelo de luz cai do alto, a até 5 quadrados: **120%** de dano numa área de 3 × 3, e todos ficam atordoados por 1 segundo. | 14 s |
+| 10 | **Martelo Orbital** | Caminho do Cruzado | Um martelo de luz gira em volta de você por 6 segundos, e vai aonde você for: **19%** de dano a cada volta, numa área de 5 × 5. | 20 s |
+| 10 | **Lume no Chão** | Caminho do Guardião | Deixa uma luz acesa no lugar, a até 5 quadrados: por 8 segundos, numa área de 5 × 5, você e o grupo recuperam **1,5%** da vida por segundo, e os inimigos levam **24%** de dano. | 18 s |
 
 | Nv | Passiva | Caminho | Efeito nos três graus |
 |---|---|---|---|
@@ -323,9 +323,9 @@ com ponto. O dano é o do nível 1 da habilidade. Regra de balanço: um caminho 
 
 | Nv | Habilidade | De quem | O que faz | Recarga |
 |---|---|---|---|---|
-| 18 | **Flecha Ricochete** | da classe | Acerta um inimigo a até 6 quadrados e salta pra mais três que já estejam na luta: **150%** de dano em cada um. | 10 s |
-| 25 | **Barragem** | Caminho do Tiro | Por 3 segundos, atira sem parar num leque à frente, na direção do alvo: **60%** de dano a cada instante em todos a até 5 quadrados. Dá pra andar. Outro ataque interrompe. | 18 s |
-| 25 | **Falcão** | Caminho da Sombra | Chama um falcão por 12 segundos: ele mergulha no seu alvo a cada 1,6 segundo, com **55%** de dano. | 30 s |
+| 6 | **Flecha Ricochete** | da classe | Acerta um inimigo a até 6 quadrados e salta pra mais três que já estejam na luta: **150%** de dano em cada um. | 10 s |
+| 10 | **Barragem** | Caminho do Tiro | Por 3 segundos, atira sem parar num leque à frente, na direção do alvo: **60%** de dano a cada instante em todos a até 5 quadrados. Dá pra andar. Outro ataque interrompe. | 18 s |
+| 10 | **Falcão** | Caminho da Sombra | Chama um falcão por 12 segundos: ele mergulha no seu alvo a cada 1,6 segundo, com **55%** de dano. | 30 s |
 
 | Nv | Passiva | Caminho | Efeito nos três graus |
 |---|---|---|---|
@@ -342,9 +342,9 @@ com ponto. O dano é o do nível 1 da habilidade. Regra de balanço: um caminho 
 
 | Nv | Habilidade | De quem | O que faz | Recarga |
 |---|---|---|---|---|
-| 18 | **Três Abalos** | da classe | Três pancadas no chão, cada uma maior que a outra: **72%** de dano em 3 × 3, depois em 5 × 5, depois em 7 × 7. Quem está colado leva as três. | 14 s |
-| 25 | **Furacão** | Caminho da Fúria | Roda com a arma por 4 segundos, andando: **42%** de dano duas vezes por segundo numa área de 5 × 5, e os de fora são puxados um passo pra dentro. Outro ataque interrompe. | 18 s |
-| 25 | **Raízes** | Caminho do Totem | O chão agarra: **85%** de dano numa área de 5 × 5, a até 5 quadrados, e todos ficam presos por 2 segundos. | 20 s |
+| 6 | **Três Abalos** | da classe | Três pancadas no chão, cada uma maior que a outra: **72%** de dano em 3 × 3, depois em 5 × 5, depois em 7 × 7. Quem está colado leva as três. | 14 s |
+| 10 | **Furacão** | Caminho da Fúria | Roda com a arma por 4 segundos, andando: **42%** de dano duas vezes por segundo numa área de 5 × 5, e os de fora são puxados um passo pra dentro. Outro ataque interrompe. | 18 s |
+| 10 | **Raízes** | Caminho do Totem | O chão agarra: **85%** de dano numa área de 5 × 5, a até 5 quadrados, e todos ficam presos por 2 segundos. | 20 s |
 
 | Nv | Passiva | Caminho | Efeito nos três graus |
 |---|---|---|---|
@@ -361,9 +361,9 @@ com ponto. O dano é o do nível 1 da habilidade. Regra de balanço: um caminho 
 
 | Nv | Habilidade | De quem | O que faz | Recarga |
 |---|---|---|---|---|
-| 18 | **Onda de Gelo** | da classe | Uma onda de gelo se abre num leque de 3 quadrados à frente: **170%** de dano, e todos ficam lentos por 3 segundos. | 11 s |
-| 25 | **Redemoinho de Fogo** | Caminho dos Elementos | Um redemoinho de chamas avança devagar por 7 quadrados: **210%** de dano em cada um que ele tocar. | 15 s |
-| 25 | **Dreno Arcano** | Caminho Arcano | Puxa a força do alvo, a até 6 quadrados: **170%** de dano, e você recupera **5%** da mana. | 10 s |
+| 6 | **Onda de Gelo** | da classe | Uma onda de gelo se abre num leque de 3 quadrados à frente: **170%** de dano, e todos ficam lentos por 3 segundos. | 11 s |
+| 10 | **Redemoinho de Fogo** | Caminho dos Elementos | Um redemoinho de chamas avança devagar por 7 quadrados: **210%** de dano em cada um que ele tocar. | 15 s |
+| 10 | **Dreno Arcano** | Caminho Arcano | Puxa a força do alvo, a até 6 quadrados: **170%** de dano, e você recupera **5%** da mana. | 10 s |
 
 | Nv | Passiva | Caminho | Efeito nos três graus |
 |---|---|---|---|
@@ -380,9 +380,9 @@ com ponto. O dano é o do nível 1 da habilidade. Regra de balanço: um caminho 
 
 | Nv | Habilidade | De quem | O que faz | Recarga |
 |---|---|---|---|---|
-| 18 | **Anel de Sol** | da classe | Um anel de luz se abre até 3 quadrados: **110%** de dano nos inimigos, e você e quem for do grupo ali dentro recuperam **4%** da vida. | 14 s |
-| 25 | **Sino da Vigília** | Caminho da Luz | Deixa um sino no lugar por 12 segundos. A cada 2 segundos ele toca, e todo o grupo a até 3 quadrados recupera **3%** da vida. | 26 s |
-| 25 | **Cruz de Fogo** | Caminho do Juízo | Uma cruz de luz se acende no chão, a até 6 quadrados, com 5 de ponta a ponta: por 5 segundos, quem pisa nela leva **52%** de dano por segundo. | 14 s |
+| 6 | **Anel de Sol** | da classe | Um anel de luz se abre até 3 quadrados: **110%** de dano nos inimigos, e você e quem for do grupo ali dentro recuperam **4%** da vida. | 14 s |
+| 10 | **Sino da Vigília** | Caminho da Luz | Deixa um sino no lugar por 12 segundos. A cada 2 segundos ele toca, e todo o grupo a até 3 quadrados recupera **3%** da vida. | 26 s |
+| 10 | **Cruz de Fogo** | Caminho do Juízo | Uma cruz de luz se acende no chão, a até 6 quadrados, com 5 de ponta a ponta: por 5 segundos, quem pisa nela leva **52%** de dano por segundo. | 14 s |
 
 | Nv | Passiva | Caminho | Efeito nos três graus |
 |---|---|---|---|
@@ -399,9 +399,9 @@ com ponto. O dano é o do nível 1 da habilidade. Regra de balanço: um caminho 
 
 | Nv | Habilidade | De quem | O que faz | Recarga |
 |---|---|---|---|---|
-| 18 | **Onda de Som** | da classe | Uma onda atravessa 6 quadrados em linha reta, numa faixa de 3 de largura: **160%** de dano em todos no caminho. | 9 s |
-| 25 | **Dança das Maracas** | Caminho da Guerra | Seis golpes no ritmo, em quem está na frente: **46%** de dano cada um. | 9 s |
-| 25 | **Canção de Ninar** | Caminho da Estrada | Uma cantiga mansa numa área de 5 × 5, a até 6 quadrados: todos dormem por **3%**, ou até alguém bater neles. Em chefe e em jogador, metade do tempo. | 24 s |
+| 6 | **Onda de Som** | da classe | Uma onda atravessa 6 quadrados em linha reta, numa faixa de 3 de largura: **160%** de dano em todos no caminho. | 9 s |
+| 10 | **Dança das Maracas** | Caminho da Guerra | Seis golpes no ritmo, em quem está na frente: **46%** de dano cada um. | 9 s |
+| 10 | **Canção de Ninar** | Caminho da Estrada | Uma cantiga mansa numa área de 5 × 5, a até 6 quadrados: todos dormem por **3%**, ou até alguém bater neles. Em chefe e em jogador, metade do tempo. | 24 s |
 
 | Nv | Passiva | Caminho | Efeito nos três graus |
 |---|---|---|---|
@@ -418,9 +418,9 @@ com ponto. O dano é o do nível 1 da habilidade. Regra de balanço: um caminho 
 
 | Nv | Habilidade | De quem | O que faz | Recarga |
 |---|---|---|---|---|
-| 18 | **Estrepes** | da classe | Espalha pontas de ferro numa área de 5 × 5, a até 5 quadrados: por 6 segundos, quem pisa leva **27%** de dano por segundo e anda 40% mais devagar. | 16 s |
-| 25 | **Bomba de Veneno** | Caminho do Veneno | Um frasco estoura numa área de 5 × 5, a até 5 quadrados: **45%** de dano, e todos ficam envenenados por 6 segundos, com {d} de dano ao todo. | 15 s |
-| 25 | **Passo entre Sombras** | Caminho da Emboscada | Passa por até três inimigos num piscar, cortando cada um: **150%** de dano. Você termina atrás do último, e ele leva um instante pra se virar. | 18 s |
+| 6 | **Estrepes** | da classe | Espalha pontas de ferro numa área de 5 × 5, a até 5 quadrados: por 6 segundos, quem pisa leva **27%** de dano por segundo e anda 40% mais devagar. | 16 s |
+| 10 | **Bomba de Veneno** | Caminho do Veneno | Um frasco estoura numa área de 5 × 5, a até 5 quadrados: **45%** de dano, e todos ficam envenenados por 6 segundos, com {d} de dano ao todo. | 15 s |
+| 10 | **Passo entre Sombras** | Caminho da Emboscada | Passa por até três inimigos num piscar, cortando cada um: **150%** de dano. Você termina atrás do último, e ele leva um instante pra se virar. | 18 s |
 
 | Nv | Passiva | Caminho | Efeito nos três graus |
 |---|---|---|---|
@@ -1739,6 +1739,8 @@ pedem **Relíquia**, que só cai de raro, líder e chefe.
 
 ### Quem faz o quê, no mapa
 Cada serviço tem um ícone só, igual no minimapa, no mapa e nas listas (`src/ui/sinais.tsx`). São objetos feitos no Blender (`tools/blender/servicos.py`), numa medalha com a cor do serviço. Pedido do dono, 31/12/2026: "os ícones do mapa estão muito ruins".
+
+**Pedras de Viagem** (`data/pedras.ts`, 01/01/2027): nove por mapa, as duas Pedras de Retorno das cidades e mais sete em lugares com nome. Aparecem na folha desde o começo; quem está a até 5 quadrados de uma delas vê as outras acesas e escolhe aonde ir. De graça, só dentro do mesmo mapa e fora de luta. `npm run spots` confere que são de 7 a 9 por mapa, alcançáveis, afastadas umas das outras e sem inimigo em cima.
 
 **A folha da região aproxima** (`Lupa`, em `Mapa.tsx`): rolagem do mouse, dois dedos no celular ou os botões + e −; arrastar move; o botão direito volta pra folha inteira. De longe, cada cidade é uma Pedra de Retorno com o nome; clicar nela aproxima até caber a cidade toda. De perto, cada serviço aparece no lugar dele, com o nome embaixo, e clicar anda até lá. Só a folha cresce: ícone e nome ficam do mesmo tamanho. Procurar alguém pelo botão "Onde" já abre o mapa aproximado na pessoa.
 De perto entra a foto nítida da cidade (`c-<pedra>.webp`, 24 delas, só baixadas quando se aproxima). Mudou uma cidade? `node tools/mundo.mjs cidades <mapa>`.

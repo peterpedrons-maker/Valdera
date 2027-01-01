@@ -10,7 +10,7 @@ import { montariaDe } from "./data/montarias";
 import { addItem } from "./inventory";
 import { OFICIOS, RECEITAS, RECURSO, type OficioId } from "./data/oficios";
 import { NOME_MAPA, NV_MAPA, entraEm, type Mapa } from "./data/passagens";
-import { PEDRAS } from "./data/pedras";
+import { PEDRAS, VIAGEM, pedraPerto } from "./data/pedras";
 import { PORTAO_TERRA, type Movel, type ObraT } from "./data/terreno";
 import { ONDE_FAZ, colhe, limpa, melhora, pertoDaCova, pertoDe, planta, podeTer, rega, temMovel, terraNova, type Visita } from "./terreno";
 import { aprendeu, nvMin, PEOPLE, QUESTS, comeca, missaoDe, pagaDe } from "./data/people";
@@ -255,6 +255,17 @@ export const ACOES: Record<string, (q: Quem, ...a: unknown[]) => Resposta> = {
     if (!p) return nao("");
     if (Math.max(Math.abs(p.x - W.me.x), Math.abs(p.z - W.me.z)) > 3) return LONGE;
     ch.d.lar = p.id;
+    return sim({ nome: p.nome });
+  },
+  // Pedra de Viagem: de uma pra outra do mesmo mapa
+  teleporta: (q, id) => {
+    const { W } = q, p = VIAGEM.find((k) => k.id === id), aqui = pedraPerto(W.me.x, W.me.z);
+    if (!p || q.terra || W.me.dead) return nao("");
+    if (!aqui) return nao("Chegue perto de uma Pedra de Viagem.");
+    if (aqui.mapa !== p.mapa) return nao("A pedra só leva a outras do mesmo mapa.");
+    if (aqui.id === p.id) return nao("Você já está aqui.");
+    if (W.combatT > 0) return nao("Só fora de luta.");
+    W.apeia(), W.moveTo(...p.volta);
     return sim({ nome: p.nome });
   },
   // conheceu um lugar: a carroça passa a ir pra lá. Só vale pra onde se está

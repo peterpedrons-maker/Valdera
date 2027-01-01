@@ -19,6 +19,7 @@ import { SAIDAS } from "../src/sim/data/mundo";
 import { PORTALS } from "../src/sim/data/caves";
 import { emPaz } from "../src/sim/regra-mapa";
 import { CASAS } from "../src/sim/data/casas";
+import { VIAGEM } from "../src/sim/data/pedras";
 import { FERREIROS, MERCADO } from "../src/sim/data/mercado";
 import { mapaDe } from "../src/sim/data/passagens";
 import { PEOPLE } from "../src/sim/data/people";
@@ -57,6 +58,12 @@ for (const p of POLEIROS.filter((q) => !q.capital)) {
   for (let h = 0; h < q.length && q.length < 40000; h++) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const n: [number, number] = [q[h][0] + a, q[h][1] + b]; if (!F.has(n + "") && !pisa0.blocked(...n)) F.add(n + ""), q.push(n); }
   for (const m of l) { if (!F.has([m.x, m.z + 1] + "") || !F.has([m.x, m.z + 2] + "")) erros.push(`${p.mapa}: não se chega em ${m.name}`); const c = CASAS.find((c) => Math.hypot(c.porta - m.x, c.z + c.D / 2 - m.z) < 3); if (c) erros.push(`${p.mapa}: ${m.name} na porta de ${c.nome}`); for (const g of chao.gente) if (g[0] !== m.id && Math.hypot(g[1] - m.x, g[2] - m.z) < 4) erros.push(`${m.name} colado em ${g[0]}`); }
   if (!Object.entries(PEOPLE).some(([id, g]) => g.service === "refino" && g.oficina === "forja" && id in FERREIROS && chao.gente.some((o) => o[0] === id && mapaDe(o[2]) === p.mapa))) erros.push(`${p.mapa}: sem armeiro`);
+}
+// PEDRAS DE VIAGEM: de 7 a 9 por mapa, com as duas de retorno; nome próprio, a pé da cidade, chão livre onde se chega, longe uma da outra, e nenhum inimigo alcança quem acabou de chegar
+for (const m of Object.keys(MAPAS)) {
+  const l = VIAGEM.filter((p) => p.mapa === m), e = (t: string) => erros.push(`${m}: pedra de viagem ${t}`), F = new Set<string>(), q: [number, number][] = [VOLTA[m as "vale"]]; F.add(q[0] + ""); if (l.length < 7 || l.length > 9) e(`são ${l.length}`); if (new Set(l.map((p) => p.nome)).size !== l.length) e("com nome repetido");
+  for (let h = 0; h < q.length; h++) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const n: [number, number] = [q[h][0] + a, q[h][1] + b]; if (mapaDe(n[1]) !== m || Math.abs(n[0]) > 480 || F.has(n + "") || pisa0.blocked(...n)) continue; F.add(n + ""), q.push(n); }
+  for (const p of l) { if (!F.has(p.volta + "")) e(`${p.nome}: não se chega a pé`); const o = l.find((k) => k !== p && Math.hypot(k.x - p.x, k.z - p.z) < 55); if (o) e(`${p.nome} perto demais de ${o.nome}`); if (p.id.startsWith("viagem-")) { const z = MAPAS[m].find((k) => Math.hypot(k.x - p.volta[0], k.z - p.volta[1]) < k.radius + 8); if (z) e(`${p.nome}: inimigo em cima (${z.monster})`); for (const g of chao.gente) if (Math.hypot(g[1] - p.x, g[2] - p.z) < 3) e(`${p.nome} em cima de ${g[0]}`); } }
 }
 // toda cidade tem armazém (dono, 01/01/2027)
 for (const m of Object.keys(MAPAS)) if (!Object.entries(PEOPLE).some(([id, g]) => g.service === "armazem" && (chao.gente.some((o) => o[0] === id && mapaDe(o[2]) === m) || MERCADO.some((q) => q.id === id && mapaDe(q.z) === m)))) erros.push(`${m}: cidade sem armazém`);
