@@ -14,7 +14,7 @@ import { mapaDe } from "../data/passagens";
 import { spawnMonster } from "../monsterAI";
 import type { Ponto } from "../coleta";
 import type { Rng } from "../rng";
-import { SKILL } from "../data/skills";
+import { SKILL, firma, skillConj, skillMp } from "../data/skills";
 import { ATACA, TileWorld, cheb, jaz, ninguem, type Corpse, type Mob, type TileMap, type Walker } from "../tiles";
 import type { Vec3 } from "../monsterAI";
 import { ESTADOS, poeJeito, voltaEv, type Bicho, type Jeito, type Quadro, type Quer } from "./foto";
@@ -182,6 +182,8 @@ export class Espelho extends TileWorld {
     fim(this.buffs), fim(this.apoios.l as never), fim(this.bleed), fim(this.pools), fim(this.props);
     for (const p of this.props as unknown as { age: number; de: number }[]) p.age = h - p.de;
     const c = this.chanS;
+    // a mirada que o servidor abriu sozinho (estava na fila): o pé finca aqui também, uma vez só
+    if (!c) this.fincaS = null; else if (c.id !== this.fincaS && firma(SKILL[c.id])) { this.fincaS = c.id; if (this.fincaId !== c.id || this.time - this.fincaEm > c.max + 0.6) (this.fincaId = c.id), (this.fincaEm = this.time), (this.fincaT = Math.max(0, c.max - (h - c.de))); }
     this.chan = c ? { id: c.id, max: c.max, t: Math.max(0, h - c.de), ponto: c.ponto === undefined ? undefined : this.jaz.pontos.find((p) => p.id === c.ponto) ?? this.corpses.find((k) => k.couro?.id === c.ponto)?.couro } : null;
     const m = this.montandoS, q = m && montariaDe(m.id);
     this.montando = m && q ? { m: q, t: Math.max(0, h - m.de) } : null;
@@ -218,7 +220,7 @@ export class Espelho extends TileWorld {
     }
     for (const c of this.corpses) jaz(c, dt);
     for (const f of this.relogios.splice(0)) f();
-    this.glide(m, dt);
+    this.glide(m, dt), (this.fincaT = Math.max(0, this.fincaT - dt));
     m.swing = Math.max(0, m.swing - dt);
     if (this.target && this.target.sim.state === "dead") this.target = null;
     if (m.dead || this.st.stun) return;
@@ -232,6 +234,14 @@ export class Espelho extends TileWorld {
     this.glide(m, dt);
     s.facing += Math.atan2(Math.sin(m.facing - s.facing), Math.cos(m.facing - s.facing)) * Math.min(1, dt * 12);
     if (s.state === "dead") s.deadT = Math.min(1.2, s.deadT + dt);
+  }
+  // MIRADA CURTA do Caçador: o pé finca no instante em que você aperta, sem esperar a resposta, e solta sozinho no fim
+  private fincaT = 0; private fincaEm = -9; private fincaId = ""; private fincaS: string | null = null;
+  override get fincado() { return this.fincaT > 0; }
+  private firmaPe(id: string, at?: [number, number]) {
+    const s = SKILL[id], n = this.ch.skillLv(id), m = this.me, t = this.target; if (!firma(s) || !n || this.chan || this.fincaT > 0 || this.montado || this.wait(id) > 0 || this.ch.d.mp < skillMp(s, n)) return;
+    if (!at && s.range && s.kind !== "line" && s.kind !== "cone" && s.kind !== "shout" && (!t || cheb(m.x, m.z, t.x, t.z) > s.range)) return; // ele vai dizer não: nem para
+    (this.fincaT = skillConj(s, n)), (this.fincaEm = this.time), (this.fincaId = id);
   }
   // cada passo seu sai daqui e é contado lá
   override step(w: Walker, dx: number, dz: number, speed: number): boolean {
@@ -257,6 +267,7 @@ export class Espelho extends TileWorld {
     if (s && !this.target && !at && ATACA.has(s.kind) && s.power) super.nextTarget(), this.avisaAlvo();
     if (s) this.escapou(s.kind);
     if (s?.kind === "channel") this.stop();
+    this.firmaPe(id, at);
     this.fio.quer({ k: "cast", id, x: at?.[0], z: at?.[1] });
   }
   override potion(id: string) { return void this.fio.quer({ k: "pocao", id }); }

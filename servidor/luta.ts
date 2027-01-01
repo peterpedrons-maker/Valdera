@@ -125,7 +125,7 @@ export class Luta {
     if (W.st.stun || W.st.root || W.barrado(...q)) return this.volta(J);
     // no jogo da pessoa o monstro aparece um instante atrasado: se ele acabou de entrar no quadrado, ninguém é puxado de volta por isso
     if (!W.step(m, dx, dz, W.vel)) { const o = W.mobAt(q[0], q[1]); const parede = W.map.blocked(...q); if (parede) this.nota(J.id, "parede"); if (!o || o.t >= 1 || parede) return this.volta(J); W.levantaPe(m), (m.fx = m.x), (m.fz = m.z), (m.x = q[0]), (m.z = q[1]), W.poePe(m), (m.t = 0), (m.dur = (dx && dz ? 1.35 : 1) / W.vel), (m.facing = Math.atan2(dx, dz)); }
-    if (W.chan) W.stopChan(); // andou: levanta, larga a ferramenta, desiste do Retorno
+    if (W.chan && !W.fincado) W.stopChan(); // andou: levanta, larga a ferramenta, desiste do Retorno
     J.onde = [m.x, m.z];
     const c = casaEm(m.x, m.z);
     J.andar = c ? andarDe(c, m.x, m.z, J.andar) : 0;

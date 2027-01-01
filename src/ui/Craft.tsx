@@ -61,7 +61,6 @@ function useResult() {
 export const naBigorna: { poe: ((uid: string) => void) | null } = { poe: null };
 // o risco em palavras: número nenhum, só o que esperar
 const RISCO: [number, string, string][] = [[100, "Não falha", "seguro"], [75, "Quase sempre dá certo", "seguro"], [40, "Pode falhar", "meio"], [15, "Falha mais do que acerta", "risco"], [5, "Muito difícil", "risco"], [0, "Coisa de lenda", "lenda"]];
-const NIVEIS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15];
 function Casa({ id, nome, tem, pede, on, pega, obriga }: { id: string; nome: string; tem: number; pede: number; on: boolean; pega?: () => void; obriga?: boolean }) {
   const falta = tem < pede;
   return (
@@ -90,7 +89,6 @@ export function Forge({ game, hud }: P) {
     <div className="forja-2">
     <div className="forja-l"><h5>O que dá pra reforçar</h5><Picker game={game} hud={hud} items={items} sel={it} pick={escolhe} none="Você não tem arma, escudo nem roupa que dê pra reforçar." /></div>
     <div className={`bigorna-j${mais.length ? " cheia" : ""}`}>
-      <div className="escada-r" role="img" aria-label={`Reforço +${r} de ${REFINE_MAX}`}>{NIVEIS.map((n) => <i key={n} className={`${n <= r ? "on" : ""}${n === r + 1 ? " prox" : ""}${n === 7 || n === 10 || n === 13 ? " marco" : ""}`} style={{ "--c": COR_REFORCO[n] } as CSSProperties}><span>{n}</span></i>)}</div>
       <div className={`bigorna${bate ? " bate" : ""}${fim ? (fim.ok ? " deu" : " quebrou") : ""}`}>
         <div className="peca-r" data-drop="forja" style={{ "--c": COR_REFORCO[r] ?? "#7d5a26" } as CSSProperties}>
           {it ? <Slot it={it} drop="forja" onDown={() => !bate && setUid(null)} tipNode={() => <ItemInfo game={game} hud={hud} it={it} from="obra" />} /> : <div className="slot vazia" data-drop="forja">Ponha a peça aqui</div>}

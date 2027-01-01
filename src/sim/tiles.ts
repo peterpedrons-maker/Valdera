@@ -26,7 +26,7 @@ import { DOM } from "./data/talentos";
 import { type Fx, type Move, type Pool, type Special, type Status } from "./data/monsters";
 import { ESPERA_SELA, GOLPES_CAIR, JANELA_CAIR, TEMPO_MONTAR, montariaDe, type Montaria } from "./data/montarias";
 import { SORTE_GRUPO } from "./social/regras";
-import { DE_GRUPO, FIRME, LIMPA, forteEm, LARGO_MAX, largo, reparte, ECO, TREINO_HAB, SKILL, classSkills, skillDot, saltos, skillCd, skillConj, skillMp, skillPower, skillVal, trainCap, type Skill, type SkillKind } from "./data/skills";
+import { DE_GRUPO, FIRME, firma, LIMPA, forteEm, LARGO_MAX, largo, reparte, ECO, TREINO_HAB, SKILL, classSkills, skillDot, saltos, skillCd, skillConj, skillMp, skillPower, skillVal, trainCap, type Skill, type SkillKind } from "./data/skills";
 import { DA_CLASSE, atrasadas, rollDrops, type Drop } from "./loot";
 import { spawnMonster, type MState, type MonsterSim, type Vec3 } from "./monsterAI";
 import { MONSTERS, monsterStats } from "./data/monsters";
@@ -325,6 +325,7 @@ const EM_AREA = new Set<SkillKind>(["blast", "leap", "ring", "cone", "arc", "lin
 const LEMBRA = 300, LEMBRA_CHEFE = 1500, LONGE_DE_CASA = 12;
 // Arqueiro atirando sem parar de andar: por um segundo anda mais devagar, e a flecha tira menos (dono, 02/01/2027: "no PVP nenhuma classe consegue nem chegar perto dele"). O Passo de
 // Caça, que é de correr atirando, corta a penalidade pela metade
+const SEM_MARCAR = new Set(["line", "cone", "trap", "shout", "buff"]); // estas podem ser miradas sem inimigo marcado
 const TIRO_ANDANDO = { dura: 1, passo: 0.7, dano: 0.75, passoCaca: 0.85, danoCaca: 0.875 };
 // golpe de perto contra gente sai a até dois quadrados: quem corre está sempre um passo à frente, e sem isto o golpe nem começava. Saiu, acerta mesmo que a pessoa ande
 const PERTO_GENTE = 2;
@@ -614,9 +615,11 @@ export class TileWorld {
   private tiroT = 0; // atirou andando agora há pouco (só o arqueiro)
   // quanto a flecha perde por sair correndo, e liga a lentidão. 1 pra quem está parado e pras outras classes
   private naCorrida(): number {
-    if (this.ch.d.cls !== "cacador" || this.stillT > 0.12) return 1;
+    if (this.ch.d.cls !== "cacador" || this.solta || this.stillT > 0.12) return 1; // habilidade sai da mirada, de pé firme
     this.tiroT = TIRO_ANDANDO.dura; return this.buff("passo-caca") ? TIRO_ANDANDO.danoCaca : TIRO_ANDANDO.dano;
   }
+  // no meio de uma mirada curta: o pé não sai do lugar, e a tecla segurada volta a valer assim que a flecha sai
+  get fincado() { return !!this.chan && firma(SKILL[this.chan.id]); }
   stillT = 0; // parado há quanto tempo (o cajado só atira parado; o Caçador atira correndo, mais devagar)
   private presoT = 0; // há quanto tempo o alvo está fora de alcance e sem caminho
   private famT = 0;
@@ -1201,14 +1204,14 @@ export class TileWorld {
     if (id === "contagio" && t && t.sim.state !== "dead" && !t.elem) return warn("O alvo não tem elemento nenhum. Acerte uma magia nele antes.");
     // CONJURAÇÃO (as magias e os tiros fortes): confere tudo antes, fica parado, e só então a magia sai (e só então gasta mana e recarga)
     if (s.conj && !this.solta) {
-      const semAlvo = s.kind === "line" || livre;
+      const semAlvo = livre || SEM_MARCAR.has(s.kind);
       if (!semAlvo) {
         if (!t || t.sim.state === "dead") this.nextTarget(), (t = this.target);
         if (!t) return warn("Marque um alvo primeiro.");
         if (cheb(me.x, me.z, t.x, t.z) > s.range!) return warn("O alvo está longe demais.");
         if (!this.sees(me.x, me.z, t.x, t.z)) return warn("Não dá pra ver o alvo.");
       }
-      this.stop();
+      if (!firma(s)) this.stop();
       const q = lugar ?? t; if (q && (q.x !== me.x || q.z !== me.z)) this.face(me, q.x, q.z);
       this.chan = { id, t: 0, max: skillConj(s, n), conj: { at, alvo: semAlvo ? undefined : t! } };
       return;
@@ -2952,7 +2955,7 @@ export class TileWorld {
     if (!c) return;
     if (c.conj) {
       const q = c.conj.alvo, some = !!q && (q.sim.state === "dead" || !!q.sim.hide || (!!q.gente && !hostil(this, q.gente))); // o duelo acabou no meio da conjuração
-      if (m.dir[0] || m.dir[1] || m.path.length || this.st.stun || m.dead || some) return this.stopChan();
+      if (((m.dir[0] || m.dir[1] || m.path.length) && !this.fincado) || this.st.stun || m.dead || some) return this.stopChan();
       if ((c.t += dt) < c.max) return;
       this.stopChan();
       this.gcd = 0;
@@ -3009,6 +3012,7 @@ export class TileWorld {
   }
   private passa(dt: number) {
     const m = this.me;
+    if (m.t >= 1 && this.fincado) return;
     if (m.t >= 1 && !this.st.root && this.map.portal) { const q: [number, number] | null = m.dir[0] || m.dir[1] ? [m.x + m.dir[0], m.z + m.dir[1]] : m.path[0] ?? null; if (q && this.barrado(...q)) { this.stop(), (m.dir = [0, 0]), (m.t = 1); return; } }
     if (m.t >= 1 && this.st.root) {
       if (m.path.length || m.goal) this.stop();

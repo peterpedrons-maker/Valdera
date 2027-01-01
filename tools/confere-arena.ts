@@ -4,7 +4,7 @@ import { ladoDe } from "../src/sim/lado";
 import { Character } from "../src/sim/character";
 import { FLOORS, FS } from "../src/sim/data/caves";
 import { ACOES } from "../src/sim/acoes";
-import { DE_AREA, SKILL, classSkills, largo, saltos, skillConj } from "../src/sim/data/skills";
+import { DE_AREA, SKILL, classSkills, largo, saltos, skillConj, firma } from "../src/sim/data/skills";
 import { acertaCurva, dureza, folga, killsFor, xpToNext } from "../src/sim/progression";
 import { cabe, fighter } from "../src/sim/prova";
 import { Rng } from "../src/sim/rng";
@@ -365,6 +365,13 @@ ok("Mago conjura parado: andar cancela sem gastar nada, apanhar não atrapalha, 
   { const at = Object.values(SKILL).filter((s) => s.cls === "mago" && !s.soon && s.power && s.kind !== "ring" && s.kind !== "buff"); assert.ok(at.length >= 9 && at.every((s) => s.conj), "ataque do Mago sem conjuração: " + at.filter((s) => !s.conj).map((s) => s.name)); const v = at.map((s) => s.conj!); assert.ok(Math.min(...v) >= 0.5 && Math.max(...v) <= Math.min(...v) * 3, "tempos muito diferentes"); }
   { const t = [1, 10, 19].map((n) => skillConj(SKILL.meteoro, n)); assert.ok(t[0] === 1.6 && t[1] < t[0] && t[2] < t[1] && t[2] > 1, "cada ponto encurta a conjuração"); const tem = (c: string) => Math.max(0, ...Object.values(SKILL).filter((s) => s.cls === c && s.conj).map((s) => s.conj!)); for (const c of CLS) if (c !== "mago") assert.ok(tem(c) < tem("mago"), c + " conjura tanto quanto o Mago"); for (const c of ["paladino", "cacador", "clerigo"]) assert.ok(tem(c) > 0, c); assert.ok(!Object.values(SKILL).some((s) => s.conj && s.kind === "heal"), "cura não conjura"); }
   { const c = cena(); c.W.cast("bola"); c.passa(0.3); c.W.moveTo(c.m.x - 1, c.m.z); c.W.follow = false; c.m.stun = 0; c.W.cast("nova"); assert.ok(!c.W.chan && c.W.cds.nova > 0, "o gelo devia sair na hora"); c.passa(0.5); assert.ok(c.m.rootT > 0.5 && c.m.slowT > 2, "o gelo devia prender e deixar lento"); }
+});
+ok("Caçador conjura (mirada curta): toda habilidade de ataque firma o pé, a tecla segurada não cancela nem anda, e o passo continua depois; flecha de pé firme sai inteira", () => {
+  const cena = () => { const ch = new Character(fighter("cacador", 20, false)), A = new Arena(true), W = new TileWorld(ch, { blocked: () => false, passa: () => true } as never, new Rng(4), [], [0, 0], V(), V, () => false, A); W.moveTo(0, 0); W.follow = false; W.manso = true; W.place("bandido", 20, 0, 4, 1); const m = A.mobs[0]; (m.sim.hp = m.sim.stats.hpMax = 1e8), (m.sim.stats.eva = 0), (m.stun = 99); W.target = m; ch.stats.critRate = 0; ch.stats.acc = 1e9; ch.d.mp = 1e5; return { ch, A, W, m, passa: (s: number) => { for (let i = 0; i < s / DT; i++) A.passa(DT), (ch.d.hp = ch.stats.hpMax); } }; };
+  const at = Object.values(SKILL).filter((s) => s.cls === "cacador" && !s.soon && s.kind !== "back" && (s.power || ["trap", "ground", "shout"].includes(s.kind))); assert.ok(at.length >= 16 && at.every((s) => s.conj), "sai sem mirar: " + at.filter((s) => !s.conj).map((s) => s.name)); for (const s of at) if (!["chuva", "abate"].includes(s.id)) assert.ok(firma(s) && s.conj! >= 0.3, s.name);
+  for (const s of at.filter((s) => firma(s))) { const c = cena(); c.W.me.dir = [1, 0]; c.passa(0.6); c.ch.d.skills[s.id] = 1; c.W.target = c.m; c.W.moveTo(c.m.x, c.m.z - 2); c.W.me.dir = [1, 0]; const x = c.W.me.x; c.W.gcd = 0; c.W.cast(s.id); assert.ok(c.W.fincado, s.name + ": não firmou"); c.passa(s.conj! * 0.8); assert.ok(c.W.me.x === x && !(c.W.cds[s.id] > 0), s.name + ": andou ou saiu antes da hora"); c.passa(s.conj! * 0.2 + 0.1); assert.ok(c.W.cds[s.id] > 0 && !c.W.chan, s.name + ": não saiu"); c.passa(0.5); assert.ok(c.W.me.x > x, s.name + ": a tecla segurada devia voltar a andar"); }
+  { const tira = (anda: boolean) => { const c = cena(); if (anda) c.W.me.dir = [1, 0]; c.W.gcd = 0; c.ch.stats.critRate = 0; c.W.cast("certeiro"); c.passa(1.2); return 1e8 - c.m.sim.hp; }, a = tira(false), b = tira(true); assert.ok(a > 0 && b > a * 0.85, `andando ${b}, parado ${a}`); }
+  { const c = cena(); c.W.cast("certeiro"); c.passa(0.1); c.W.cast("recuo"); assert.ok(!c.W.fincado && c.W.cds.recuo > 0, "a fuga devia largar a mirada"); }
 });
 // ---- LEVA 2: duas por classe, cada uma em cima da mecânica
 { const monta2 = (cls: string, n = 1, lv = 20) => { const ch = new Character(fighter(cls as never, lv, false)), A = new Arena(true), W = new TileWorld(ch, { blocked: () => false, passa: () => true } as never, new Rng(4), [], [0, 0], V(), V, () => false, A); W.moveTo(0, 0); W.follow = false;

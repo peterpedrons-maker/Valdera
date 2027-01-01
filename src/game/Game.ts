@@ -2373,7 +2373,7 @@ export class Game {
     // bicho grande: ajoelha a dois quadrados e chega o corpo mais meio metro, até o flanco
     const cp = W.chan?.ponto?.corpo && W.chan.ponto, longe = cp && cheb(cp.x, cp.z, me.x, me.z) > 1;
     this.achego.lerp(longe ? this.v.set(cp.x - me.x, 0, cp.z - me.z).setLength(0.55) : this.v.set(0, 0, 0), 1 - Math.exp(-9 * dt));
-    this.hero.update(dt, this.achego.lengthSq() > 1e-4 ? p.clone().add(this.achego) : p, me.facing, !voa && !W.montado && (me.t < 1 || !!me.dir[0] || !!me.dir[1]), !voa && (W.combatT > 0 || !!W.target) && !W.montado, voa ? "montaria" : W.montado ? "sela" : pe ? { lanca: "colher-pesca-lanca", espera: "colher-pesca", puxa: "colher-pesca-puxa" }[pe.fase] : W.chan ? (SKILL[W.chan.id]?.conj ? (this.ch.d.cls === "guerreiro" ? "arma-golpe" : "conjura") : W.chan.id) : false);
+    this.hero.update(dt, this.achego.lengthSq() > 1e-4 ? p.clone().add(this.achego) : p, me.facing, !voa && !W.montado && (me.t < 1 || (!W.fincado && (!!me.dir[0] || !!me.dir[1]))), !voa && (W.combatT > 0 || !!W.target) && !W.montado, voa ? "montaria" : W.montado ? "sela" : pe ? { lanca: "colher-pesca-lanca", espera: "colher-pesca", puxa: "colher-pesca-puxa" }[pe.fase] : W.chan ? (SKILL[W.chan.id]?.conj ? (this.ch.d.cls === "guerreiro" ? "arma-golpe" : "conjura") : W.chan.id) : false);
     W.podeMontar = !this.cave && !this.casas.dentro && !this.prova && !voa;
     this.social.desenha(dt, (x, z) => this.naVista(x, z, 1));
     this.montada.queda(this.hero);
