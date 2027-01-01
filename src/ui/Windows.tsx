@@ -75,6 +75,7 @@ export function Comparada(p: P & { it: ItemInstance; from: From | "loja"; price?
       <div className="quem"><span className="pic"><Icon of="itens" id={iconOf(it.tpl)} /></span><div><b style={{ color: GRADE_COLOR[it.grade ?? "comum"] }}>{itemName(it)}</b><small>{SLOT_NAME[tpl(it.tpl).slot!]}</small></div></div>
       <Exige game={p.game} hud={p.hud} it={it} />
       <dl>{linhas.map((l) => <div key={l.k} className={l.d ? "" : "igual"}><dt>{l.k}</dt><dd className={usa || !l.d ? "" : l.d > 0 ? "sobe" : "desce"}>{usa ? l.a : l.b}{!usa && <i>{l.d ? `${l.d > 0 ? "▲" : "▼"} ${l.txt}` : "="}</i>}</dd></div>)}</dl>
+      <div className="da-peca"><DaPeca it={it} eu={eu} /></div>
     </section>
   );
   return (
@@ -113,7 +114,18 @@ function Encaixes({ it, eu }: { it: ItemInstance; eu: ClassId }) {
     </ul>
   );
 }
-// `resto`: o que a comparação ainda não disse
+// o que é só desta peça: as runas nos encaixes, o poder da lendária e a maestria de quem fez. Na comparação aparece nas duas fichas
+function DaPeca({ it, eu }: { it: ItemInstance; eu: ClassId }) {
+  const lenda = lendaDe(it.tpl);
+  return (
+    <>
+      <Encaixes it={it} eu={eu} />
+      {lenda && <p className={(it.desp ?? 0) >= DESPERTAR_MAX ? "good" : "dim"}>{(it.desp ?? 0) >= DESPERTAR_MAX ? "Desperta: " : `Adormecida, ${it.desp ?? 0} de ${DESPERTAR_MAX} passos. No fim: `}{lenda.poder}</p>}
+      {it.mae && <p className="mae" style={{ color: GRADE_COLOR[it.mae.grade] }}><b>Maestria {NOME_MAE[it.mae.grade]}</b> {fmtStat(statDe(eu, it.mae.stat), it.mae.value)}</p>}
+    </>
+  );
+}
+// `resto`, no ItemInfo: só o que as fichas da comparação ainda não disseram
 // o que a peça exige, logo depois do nome e antes dos números. Só o básico (pedido do dono, 01/01/2027): "FOR: 40", e o número fica vermelho se falta
 const SIGLA: Record<Primary, string> = { for: "FOR", vit: "VIT", des: "DES", int: "INT" };
 export function Exige({ game, hud, it }: P & { it: ItemInstance }) {
@@ -129,7 +141,7 @@ export function Exige({ game, hud, it }: P & { it: ItemInstance }) {
 export function ItemInfo({ game, hud, it, from, price, botao, resto }: P & { it: ItemInstance; from: From | "loja" | "obra"; price?: number; botao?: boolean; resto?: boolean }) {
   const t = tpl(it.tpl), eu = game.ch.d.cls, st = statsDe(eu, itemStats(it));
   const keys = Object.keys(st) as StatKey[];
-  const base = new Set<string>(Object.keys(t.base ?? {}).map((k) => statDe(eu, k as StatKey))), lenda = lendaDe(it.tpl);
+  const base = new Set<string>(Object.keys(t.base ?? {}).map((k) => statDe(eu, k as StatKey)));
   return (
     <div className="info">
       {!resto && <h5 style={{ color: GRADE_COLOR[it.grade ?? "comum"] }}>{itemName(it)}</h5>}
@@ -140,10 +152,8 @@ export function ItemInfo({ game, hud, it, from, price, botao, resto }: P & { it:
       {t.desc && <p>{descDe(t, game.ch.d.level)}</p>}
       {t.arm && !resto && <p className="arm"><b>{MAOS[t.maos ?? "duas"]}</b>: um golpe a cada {t.arm.time.toLocaleString("pt-BR")} s{t.arm.range > 1 ? `, alcance ${t.arm.range}` : ""}</p>}
       {keys.length > 0 && !resto && <ul>{keys.map((k) => <li key={k} className={base.has(k) ? "" : "mod"}>{fmtStat(k, st[k] ?? 0)}</li>)}</ul>}
-      <Encaixes it={it} eu={eu} />
+      {!resto && <DaPeca it={it} eu={eu} />}
       {t.set && <SetInfo id={t.set} n={game.ch.sets[t.set] ?? 0} magic={!!CLASSES[game.ch.d.cls].magic} />}
-      {lenda && <p className={(it.desp ?? 0) >= DESPERTAR_MAX ? "good" : "dim"}>{(it.desp ?? 0) >= DESPERTAR_MAX ? "Desperta: " : `Adormecida, ${it.desp ?? 0} de ${DESPERTAR_MAX} passos. No fim: `}{lenda.poder}</p>}
-      {it.mae && <p className="mae" style={{ color: GRADE_COLOR[it.mae.grade] }}><b>Maestria {NOME_MAE[it.mae.grade]}</b> {fmtStat(statDe(eu, it.mae.stat), it.mae.value)}</p>}
       {t.slot?.startsWith("ring") && (t.base?.critDmg || t.base?.critRate) && <p className="dim">Teto dos 4 anéis juntos: {t.base.critDmg ? "33% de dano crítico" : "10% de taxa crítica"}</p>}
       {t.kind === "material" && from !== "obra" && <OndeUsar game={game} hud={hud} id={t.id} botao={botao} />}
       {price !== undefined ? <p className="price"><Coins n={price} /></p> : from === "bag" && <p className="price dim">Vale <Coins n={game.sellPrice(it) * it.qty} /></p>}
