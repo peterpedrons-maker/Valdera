@@ -14,7 +14,7 @@ import { acertaCurva, xpToNext } from "../src/sim/progression";
 import { trocaArmas, trocaVeste } from "../src/sim/troca-armas";
 import type { Ficha, Pedido } from "../src/sim/social/tipos";
 import type { ClassId } from "../src/sim/types";
-import { fazAcao, type Resposta } from "../src/sim/acoes";
+import { fazAcao, type Resposta, type Quem as Pedinte } from "../src/sim/acoes";
 import type { Quer } from "../src/sim/rede/foto";
 import { Rng } from "../src/sim/rng";
 import { randomBytes, randomUUID } from "node:crypto";
@@ -194,7 +194,9 @@ export class Mundo {
   }
   faz(id: string, a: string, args: unknown[]): Resposta {
     const e = this.dentro.get(id), J = this.L?.jog.get(id); if (!e || !J) return { ok: false, reason: "" };
-    const w = J.W.me, r = J.W.me.dead ? { ok: false, reason: "" } : !SOLTAS.has(a) && this.C.trocando(id) ? { ok: false, reason: "Termine a troca antes." } : fazAcao({ ch: e.ch, W: J.W, cofre: e.ch.d.cofre!, rng: this.rng, onde: () => this.L!.mapa(id)!, perto: (npc) => this.chao!.gente.some(([k, x, z, an, anda]) => k === npc && an === J.andar && Math.max(Math.abs(x - w.x), Math.abs(z - w.z)) <= 6 + (anda ?? 0)) }, a, args);
+    const w = J.W.me, r = J.W.me.dead ? { ok: false, reason: "" } : !SOLTAS.has(a) && this.C.trocando(id) ? { ok: false, reason: "Termine a troca antes." } : fazAcao({ ch: e.ch, W: J.W, cofre: e.ch.d.cofre!, rng: this.rng, ...this.terreno(id, a), onde: () => this.L!.mapa(id)!, perto: (npc) => this.chao!.gente.some(([k, x, z, an, anda]) => k === npc && an === J.andar && Math.max(Math.abs(x - w.x), Math.abs(z - w.z)) <= 6 + (anda ?? 0)) }, a, args);
+    // visita regou: quem é dono fica sabendo, e a ficha dele guarda
+    if (a === "terraRega" && r.ok) { const t = this.L!.terraEm(id), o = t && !t.meu ? this.dentro.get(t.dono) : null; if (o) (o.sujo = true), o.linha.manda({ t: "aviso", a: { t: "texto", canal: "sistema", texto: `${e.f.nome} regou a sua plantação.` } }); }
     // a ficha de verdade vai antes da resposta: quando o jogo mostra "+7", a espada na mão já é +7
     if (a === "refina" && r.ok && r.done) this.festeja(e, String(args[1]));
     this.L!.refaz(id), (e.sujo = true), e.linha.manda({ t: "q", q: this.L!.ficha(id) });
@@ -202,6 +204,16 @@ export class Mundo {
     if (r.reason === "Chegue mais perto.") this.L!.acerta(id); // a tela achava que dava: acerta o lugar, e o próximo clique já vale
     if (!r.ok && !w.dead) { if (!r.reason) this.nota(id, "impossivel", `Pediu: ${a.slice(0, 24)}.`); else if (r.reason === "Chegue mais perto." && !this.chao!.gente.some(([, x, z]) => Math.max(Math.abs(x - w.x), Math.abs(z - w.z)) <= 16)) this.nota(id, "longe", `Pediu: ${a.slice(0, 24)}.`); }
     return r;
+  }
+  // o terreno próprio: em qual se está, e as portas pra ir, voltar e visitar. Só visita quem o dono deixa: amigos, ou amigos e guilda
+  private podeVisitar(id: string, dono: string) { const c = this.C.contas.get(dono), v = this.dentro.get(dono)?.ch.d.terra?.visita; return !!c && !!v && v !== "ninguem" && !c.ignora.has(id) && (c.amigos.has(id) || (v === "guilda" && !!c.guilda && c.guilda === this.C.contas.get(id)?.guilda)); }
+  private terreno(id: string, a: string): Pick<Pedinte, "terra" | "viagem"> {
+    const t = this.L!.terraEm(id), q = t && { dono: t.ch, meu: t.meu, andar: t.andar, x: t.x, z: t.z }; if (!a.startsWith("terra")) return { terra: q };
+    return { terra: q, viagem: {
+      vai: (dono) => (!dono || dono === id ? this.L!.vaiPraTerra(id, id) : this.podeVisitar(id, dono) ? this.L!.vaiPraTerra(id, dono) : "Essa pessoa não está recebendo visita."),
+      sai: () => this.L!.deixa(id),
+      lista: () => [...this.dentro.values()].filter((o) => o.id !== id && o.ch.d.terra && this.podeVisitar(id, o.id)).map((o) => ({ id: o.id, nome: o.f.nome, nv: o.ch.d.level, cls: o.ch.d.cls })).slice(0, 40),
+    } };
   }
   // +10 pra cima todo mundo fica sabendo; do +13 em diante, no meio da tela
   private festeja(e: Dentro, uid: string) { const it = e.ch.find(uid), n = it?.refine ?? 0; if (!it || n < 10) return; const texto = `${e.f.nome} conseguiu ${tpl(it.tpl).name} +${n}!`; for (const o of this.dentro.values()) o.linha.manda({ t: "aviso", a: { t: "texto", canal: "sistema", texto, itens: [structuredClone(it)], grande: n >= 13 } }); }

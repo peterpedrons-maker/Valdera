@@ -1,3 +1,4 @@
+import type { Terra } from "./terreno";
 import type { TonicoId } from "./data/cozinha";
 import type { Postura } from "./data/mecanicas";
 import type { Lado } from "./faccoes";
@@ -71,6 +72,7 @@ export interface CharacterData {
   of?: Record<string, [number, number]>; // ofícios: [nível, experiência] (sim/coleta.ts)
   ferr?: Record<string, number>; // ferramenta de cada ofício, de 1 a 6
   ferrV?: number; // 2: já está na conta de seis
+  terra?: Terra; // o terreno próprio (terreno.ts)
   cozV?: number; // 1: a Cozinha já saiu da Pesca
   rec?: Record<string, number>; // Saco de Recursos
   comida?: { id: string; t: number }; // prato que ainda faz efeito, e quantos segundos faltam

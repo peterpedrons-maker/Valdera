@@ -1,3 +1,5 @@
+import { TITULO_T, TerrenoWin, type TelaT } from "@/ui/Terreno";
+import { VaultWin } from "@/ui/Craft";
 import { Arena, ChamadaArena, NaFilaArena, PlacarArena } from "./ui/Arena";
 import { linkaItem } from "@/ui/citar";
 import { atalhoDe } from "@/ui/atalhos";
@@ -40,7 +42,7 @@ export default function App() {
 type Mode = "desk" | "port" | "land";
 const mode = (): Mode => (innerWidth >= 980 && innerHeight >= 560 ? "desk" : innerWidth > innerHeight ? "land" : "port");
 const KEY: Record<string, WinId> = { KeyC: "personagem", KeyK: "habilidades", KeyB: "mochila", KeyI: "mochila", KeyO: "oficios", KeyJ: "montarias", KeyT: "fantasias", KeyU: "conquistas", KeyP: "social", KeyN: "masmorras", KeyV: "arena", KeyY: "faccao", KeyL: "missoes", KeyM: "mapa", KeyH: "ajuda" };
-const TITLE: Record<WinId, string> = { personagem: "Personagem", habilidades: "Habilidades", mochila: "Mochila", oficios: "Ofícios", montarias: "Montarias", fantasias: "Fantasias", conquistas: "Conquistas", faccao: "Facção", social: "Social", masmorras: "Masmorras de grupo", arena: "Arena", missoes: "Missões", mapa: "Mapa", opcoes: "Opções", conversa: "Conversa", ajuda: "Como jogar", prova: "Campo de Prova" };
+const TITLE: Record<WinId, string> = { terreno: "Campo Novo", personagem: "Personagem", habilidades: "Habilidades", mochila: "Mochila", oficios: "Ofícios", montarias: "Montarias", fantasias: "Fantasias", conquistas: "Conquistas", faccao: "Facção", social: "Social", masmorras: "Masmorras de grupo", arena: "Arena", missoes: "Missões", mapa: "Mapa", opcoes: "Opções", conversa: "Conversa", ajuda: "Como jogar", prova: "Campo de Prova" };
 
 // a ligação com o servidor, por cima do jogo: caiu e está voltando, ou acabou de vez
 function Ligacao({ l, sai }: { l: Linha; sai: () => void }) {
@@ -158,6 +160,9 @@ function Play({ data, rede, onExit }: { data: CharacterData; rede?: Rede; onExit
     window.addEventListener("aurem-indo", vai), window.addEventListener("aurem-guia", g), window.addEventListener("aurem-mapa", k);
     return () => (window.removeEventListener("aurem-indo", vai), window.removeEventListener("aurem-guia", g), window.removeEventListener("aurem-mapa", k));
   }, []);
+  // o terreno próprio: a mesma janela pra plantar, construir, cozinhar e abrir o baú. Saiu de perto do terreno, ela fecha
+  const [telaT, setTelaT] = useState<TelaT>("ida");
+  useEffect(() => { const f = (e: Event) => { const t = (e as CustomEvent).detail as TelaT; sfx.open(), setSel(null), setTelaT(t), setOpen((o) => (mode() === "desk" ? [...o.filter((q) => q !== "terreno" && q !== "mochila"), ...(t === "bau" ? ["mochila" as const] : []), "terreno"] : ["terreno"])); }; window.addEventListener("aurem-terra", f); return () => window.removeEventListener("aurem-terra", f); }, []);
   const naMasmorra = !!hud?.social.dentro;
   useEffect(() => { if (naMasmorra) setOpen((o) => o.filter((q) => q === "conversa")); }, [naMasmorra]); // o portal abriu: nada na frente da sala
   useEffect(() => { window.addEventListener("aurem-masmorras", masmorras); return () => window.removeEventListener("aurem-masmorras", masmorras); }, [masmorras]);
@@ -222,6 +227,7 @@ function Play({ data, rede, onExit }: { data: CharacterData; rede?: Rede; onExit
     if (w === "mochila") return <><Bag {...p} start={start} drag={drag} /><div className="abre-barraca"><Btn small onClick={() => setMinha(true)}>{p.hud.social.banca ? "Ver minha barraca" : "Montar barraca"}</Btn></div></>;
     if (w === "personagem") return <Character {...p} start={start} drag={drag} />;
     if (w === "habilidades") return <Skills {...p} start={startRef} place={place} />;
+    if (w === "terreno") return telaT === "bau" ? <VaultWin {...p} start={start} drag={drag} withBag={m !== "desk"} /> : <TerrenoWin key={telaT} {...p} tela={telaT} fecha={() => close(w)} />;
     if (w === "oficios") return <Oficios {...p} />;
     if (w === "social") return <Social {...p} abreMasmorras={masmorras} />;
     if (w === "masmorras") return <Masmorras {...p} />;
@@ -296,7 +302,7 @@ function Play({ data, rede, onExit }: { data: CharacterData; rede?: Rede; onExit
           {m === "desk" ? <><Menu hud={hud!} open={open} toggle={toggle} /><Sela {...ui} /></> : <><Acoes {...ui} placing={placing} place={put} /><MenuToque {...ui} abre={toggle} /></>}
 
           {open.map((w, i) => (
-            <Win key={w} id={w} title={TITLE[w]} paper={w === "missoes" || w === "mapa" || w === "ajuda"} z={i} onClose={() => close(w)} onFocus={() => front(w)}>
+            <Win key={w} id={w} className={w === "terreno" ? `t-${telaT.split(":")[0]}` : ""} title={w === "terreno" ? TITULO_T(telaT) : TITLE[w]} paper={w === "missoes" || w === "mapa" || w === "ajuda"} z={i} onClose={() => close(w)} onFocus={() => front(w)}>
               {body(w)}
             </Win>
           ))}

@@ -11,6 +11,8 @@ import { addItem } from "./inventory";
 import { OFICIOS, RECEITAS, RECURSO, type OficioId } from "./data/oficios";
 import { NOME_MAPA, NV_MAPA, entraEm, type Mapa } from "./data/passagens";
 import { PEDRAS } from "./data/pedras";
+import { PORTAO_TERRA, type Movel, type ObraT } from "./data/terreno";
+import { ONDE_FAZ, colhe, limpa, melhora, pertoDaCova, pertoDe, planta, podeTer, rega, temMovel, terraNova, type Visita } from "./terreno";
 import { aprendeu, nvMin, PEOPLE, QUESTS, comeca, missaoDe, pagaDe } from "./data/people";
 import { poleiroDe } from "./data/voo";
 import type { Rng } from "./rng";
@@ -21,7 +23,12 @@ import { deposit, moveGold, withdraw, type Vault } from "./vault";
 
 // AÇÕES: tudo o que o jogador faz com a mochila, o ouro, a ficha e os moradores, fora de lutar e andar. O jogo de um só chama direto; no online o servidor
 // roda ESTA conta e o jogo só mostra. Por isso cada ação confere tudo de novo: se está perto de quem vende, se tem ouro, se o item é seu.
-export interface Quem { ch: Character; W: TileWorld; cofre: Vault; rng: Rng; perto(npc: string): boolean; onde(): Mapa }
+export interface Quem {
+  ch: Character; W: TileWorld; cofre: Vault; rng: Rng; perto(npc: string): boolean; onde(): Mapa;
+  // o terreno em que se está agora (terreno.ts): de quem é, e o lugar no tabuleiro dele. E como se vai, se volta e quem dá pra visitar
+  terra?: { dono: Character; meu: boolean; andar: number; x: number; z: number } | null;
+  viagem?: { vai(dono: string | null): string | void; sai(): void; lista(): { id: string; nome: string; nv: number; cls: string }[] };
+}
 export type Resposta = { ok: boolean; reason?: string } & Record<string, unknown>;
 const nao = (reason: string): Resposta => ({ ok: false, reason }), sim = (o: object = {}): Resposta => ({ ok: true, ...o }), LONGE = nao("Chegue mais perto.");
 // quantas vezes o preço do item a loja cobra. O de nível 1 fica barato pra quem começa; dali em diante acompanha o que se ganha caçando: poção sai por um terço a pouco mais de
@@ -34,7 +41,9 @@ export const precoVenda = (it: ItemInstance) => Math.max(1, Math.round(tpl(it.tp
 export const premioDe = (item: string, cls: string): string => (item.endsWith("*") ? Object.values(ITEM_TPL).find((e) => e.id.startsWith(item.slice(0, -1)) && e.classes?.includes(cls as never))!.id : item); // "*": a versão da classe
 export const vendeMontaria = (npc: string) => npc === "rui" || !!PEOPLE[npc]?.viagem?.some((v) => v.voo);
 const txt = (v: unknown): v is string => typeof v === "string" && v.length < 80, num = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v), int = (v: unknown, a: number, b: number): v is number => num(v) && Number.isInteger(v) && v >= a && v <= b;
-const servico = (q: Quem, npc: unknown, s: string) => txt(npc) && PEOPLE[npc]?.service === s && q.perto(npc);
+const emCasa = (q: Quem, m?: Movel) => { const t = q.terra; return !!m && !!t?.meu && temMovel(t.dono.d.terra!, m) && pertoDe(m, t.andar, t.x, t.z); };
+const servico = (q: Quem, npc: unknown, s: string) => (npc === "casa" && s === "armazem" ? emCasa(q, "bau") : servicoDe(q, npc, s));
+const servicoDe = (q: Quem, npc: unknown, s: string) => txt(npc) && PEOPLE[npc]?.service === s && q.perto(npc);
 export const ACOES: Record<string, (q: Quem, ...a: unknown[]) => Resposta> = {
   equipa: ({ ch }, uid, em) => (txt(uid) && (em === undefined || em === null || txt(em)) ? (ch.equip(uid, (em ?? undefined) as EquipSlot | undefined) as Resposta) : nao("")),
   tira: ({ ch }, em) => (txt(em) ? (ch.unequip(em as EquipSlot) as Resposta) : nao("")),
@@ -146,6 +155,7 @@ export const ACOES: Record<string, (q: Quem, ...a: unknown[]) => Resposta> = {
   dissolve: (q, npc, uid, i) => (servico(q, npc, "gravacao") && txt(uid) && int(i, 0, 9) ? (dissolve(q.ch, uid, i) as unknown as Resposta) : LONGE),
   receita: (q, npc, id, vezes, capricho = 0) => {
     const r = RECEITAS.find((k) => k.id === id);
+    if (npc === "casa") return r && int(vezes, 1, 99) && int(capricho, 0, 3) ? (emCasa(q, ONDE_FAZ[r.em]) ? (faz(q.ch, r, vezes, q.rng, capricho) as unknown as Resposta) : LONGE) : nao("");
     if (!txt(npc) || !r || !int(vezes, 1, 99) || !int(capricho, 0, 3) || PEOPLE[npc]?.oficina !== r.em) return nao("");
     return q.perto(npc) ? (faz(q.ch, r, vezes, q.rng, capricho) as unknown as Resposta) : LONGE;
   },
@@ -209,6 +219,30 @@ export const ACOES: Record<string, (q: Quem, ...a: unknown[]) => Resposta> = {
     W.apeia(), W.moveTo(x, z);
     return sim({ to: v.to });
   },
+  // ---- terreno próprio (terreno.ts). Entra-se pela porteira do Campo Novo ou por qualquer Pedra de Retorno; `dono` nulo: o seu
+  terraVai: (q, dono) => {
+    if (!q.viagem) return nao("O terreno só existe no mundo online.");
+    if (dono !== null && dono !== undefined && !txt(dono)) return nao("");
+    const por = dono ? null : podeTer(q.ch); if (por) return nao(por);
+    const w = q.W.me, perto = (x: number, z: number) => Math.max(Math.abs(w.x - x), Math.abs(w.z - z)) <= 6;
+    if (!q.terra && !perto(PORTAO_TERRA.x, PORTAO_TERRA.z) && !PEDRAS.some((p) => perto(p.x, p.z))) return nao("Vá até uma Pedra de Retorno ou à porteira do Campo Novo.");
+    if (q.W.combatT > 0) return nao("Só fora de luta.");
+    const novo = !dono && !q.ch.d.terra; if (novo) q.ch.d.terra = terraNova();
+    const e = q.viagem.vai((dono as string) || null);
+    return e ? nao(e) : sim({ novo });
+  },
+  terraSai: (q) => { if (!q.terra || !q.viagem) return nao(""); q.viagem.sai(); return sim(); },
+  terraLista: (q) => sim({ l: q.viagem?.lista() ?? [] }),
+  terraLimpa: (q, i) => (q.terra?.meu && int(i, 0, 11) ? (pertoDaCova(i, q.terra.andar, q.terra.x, q.terra.z) ? limpa(q.ch, i) : LONGE) : nao("")),
+  terraPlanta: (q, i, id) => (q.terra?.meu && int(i, 0, 11) && txt(id) ? (pertoDaCova(i, q.terra.andar, q.terra.x, q.terra.z) ? planta(q.ch, i, id, Date.now()) : LONGE) : nao("")),
+  terraRega: (q, i) => {
+    const t = q.terra; if (!t) return nao("");
+    if (i === null || i === undefined) return t.dono.d.terra!.tem.poco ? (pertoDe("poco", t.andar, t.x, t.z) ? rega(t.dono.d.terra!, null, Date.now()) : LONGE) : nao("");
+    return int(i, 0, 11) ? (pertoDaCova(i, t.andar, t.x, t.z) ? rega(t.dono.d.terra!, i, Date.now()) : LONGE) : nao("");
+  },
+  terraColhe: (q, i) => (!q.terra ? nao("") : !q.terra.meu ? nao("Só quem plantou pode colher.") : int(i, 0, 11) ? (pertoDaCova(i, q.terra.andar, q.terra.x, q.terra.z) ? colhe(q.ch, i, Date.now()) : LONGE) : nao("")),
+  terraMelhora: (q, k) => (q.terra?.meu && txt(k) ? melhora(q.ch, k as ObraT) : nao("")),
+  terraVisita: ({ ch }, v) => { if (!ch.d.terra || !["ninguem", "amigos", "guilda"].includes(v as string)) return nao(""); ch.d.terra.visita = v as Visita; return sim(); },
   // encostou na Pedra de Retorno: é pra cá que o Retorno traz
   marca: ({ ch, W }, id) => {
     const p = PEDRAS.find((q) => q.id === id);

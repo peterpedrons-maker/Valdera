@@ -15,6 +15,8 @@ import { Rng } from "../src/sim/rng";
 import { comecaSalas, chaveSala, type Masmorra } from "../src/sim/salas";
 import { pedraDe } from "../src/sim/data/pedras";
 import { PATIO, PATIO_PONTAS } from "../src/sim/data/patio";
+import { CHEGA_T, SAIDA_T, TERRENO } from "../src/sim/data/terreno";
+import type { TerraVista } from "../src/sim/terreno";
 import { Arena, TileWorld, cheb, key as chaveDe, type Aliado, type Ev, type EstadoOutro, type Mob } from "../src/sim/tiles";
 import { bicho, corpo, jeito, passoBicho, soDados, vaiEv, type Jeito, type Quadro, type Quer } from "../src/sim/rede/foto";
 import { VISTA } from "../src/sim/rede/protocolo";
@@ -31,11 +33,11 @@ const V = () => ({ x: 0, y: 0, z: 0 }) as never;
 const DE_OUTRO = new Set<Ev["k"]>(["spell", "shot", "burst", "pulso", "anjo", "apoio"]); // o que os outros veem um jogador fazer
 const DE_TODOS = new Set<Ev["k"]>(["mark", "unmark", "golpe", "special", "slam", "bite", "mend", "cry", "morph", "phase", "boss", "summon", "nasce", "lider", "despawn", "apaga", "mecboss", "trap"]);
 // cópia de masmorra: `gente` guarda pra onde cada um volta e, se caiu a internet, onde estava lá dentro
-export interface Copia { n: number; nome: string; A: Arena; gente: Map<string, { volta: [number, number, number]; onde?: [number, number] }>; boca: [number, number]; disputa?: Disputa; antes?: Map<string, { hp: number; mp: number; cds: Record<string, number> }>; espera?: number; vazia: number; gente0: number; caiu: number; fim: number }
-const COPIAS_MAX = 30, COPIA_VAZIA = 10 * 60e3, CAIU_TODO = 6e3, FIM_VOLTA = 3 * 60e3;
+export interface Copia { n: number; nome: string; A: Arena; gente: Map<string, { volta: [number, number, number]; onde?: [number, number] }>; boca: [number, number]; disputa?: Disputa; antes?: Map<string, { hp: number; mp: number; cds: Record<string, number> }>; espera?: number; vazia: number; gente0: number; caiu: number; fim: number; terra?: string /* de quem é o terreno */ }
+const COPIAS_MAX = 30, TERRENOS_MAX = 150, COPIA_VAZIA = 10 * 60e3, CAIU_TODO = 6e3, FIM_VOLTA = 3 * 60e3;
 interface Jog {
   id: string; W: TileWorld; ch: Character; andar: Andar; fila: [number, number][]; epoca: number; poe: Quadro["poe"] | null; onde: [number, number];
-  ve: Map<number, { v: number; p: string }>; eu: Record<string, string>; d: Record<string, string>; corpos: string; pontos: string; dT: number; golpes: number; terra: string; dorme: number; ev: Ev[]; viu: Map<string, string>; quer: { q: Quer; ate: number }[];
+  ve: Map<number, { v: number; p: string }>; eu: Record<string, string>; d: Record<string, string>; corpos: string; pontos: string; dT: number; golpes: number; terra: string; dorme: number; ev: Ev[]; viu: Map<string, string>; quer: { q: Quer; ate: number }[]; tv?: { s: string; v: TerraVista } | null;
 }
 export class Luta {
   A = new Arena(true);
@@ -87,7 +89,7 @@ export class Luta {
   private cochila(J: Jog) { (J.terra = this.terra(J)), (J.dorme = Date.now() + DORME), (J.fila = []), J.W.stop(), J.W.A.sai(J.W); }
   private desperta(J: Jog) { if (J.dorme) (J.dorme = 0), J.W.A.entra(J.W), J.W.poePe(J.W.me); }
   // chegou: volta pro mundo e conta tudo de novo pra tela dele
-  private acorda(J: Jog) { this.desperta(J), (J.W.protT = GUERRA.chega), J.ve.clear(), J.viu.clear(), (J.eu = {}), (J.d = {}), (J.corpos = ""), (J.pontos = ""), (J.dT = 0), (J.ev = []); }
+  private acorda(J: Jog) { this.desperta(J), (J.W.protT = GUERRA.chega), J.ve.clear(), J.viu.clear(), (J.eu = {}), (J.tv = null), (J.d = {}), (J.corpos = ""), (J.pontos = ""), (J.dT = 0), (J.ev = []); }
   // a tela e o servidor discordam de onde a pessoa está: vale o servidor, e os dois ficam no mesmo lugar
   acerta(id: string) { const J = this.jog.get(id); if (!J || J.W.me.dead) return; if (J.dorme) this.acorda(J); if (!J.fila.length) this.volta(J); }
   private terra(J: Jog) { const m = J.W.me, i = floorAt(m.x, m.z); return i >= 0 ? `${i}:${this.copiaDe(J.id)?.n ?? ""}` : mapaDe(m.z); }
@@ -138,7 +140,7 @@ export class Luta {
   abre(nome: string, quem: string[]): Copia | string {
     const fs = FLOORS.filter((f) => f.name === nome), l = quem.flatMap((id) => this.jog.get(id) ?? []);
     if (!fs.length) return "Essa masmorra não existe.";
-    if (this.copias.length >= COPIAS_MAX) return "Há grupos demais em masmorra agora. Tente daqui a pouco.";
+    if (this.copias.filter((c) => !c.terra).length >= COPIAS_MAX) return "Há grupos demais em masmorra agora. Tente daqui a pouco.";
     for (const J of l) if (J.W.me.dead || J.W.duelo || this.copiaDe(J.id)) return `${J.ch.d.name} não pode entrar agora.`;
     if (!l.length) return "Não há ninguém pra entrar.";
     const A = new Arena(true, true), m = this.chao.para(() => 0);
@@ -149,6 +151,44 @@ export class Luta {
     this.copias.push(c);
     for (const J of l) c.gente.set(J.id, { volta: [J.W.me.x, J.W.me.z, J.andar] }), this.troca(J, A, ...c.boca);
     return c;
+  }
+  // ------------------------------------------------------------------ terreno próprio (src/sim/terreno.ts): a cópia é do dono, e vive enquanto houver alguém nela
+  vaiPraTerra(id: string, dono: string): string | void {
+    const J = this.jog.get(id), D = this.jog.get(dono); if (!J) return "Você não está no mundo.";
+    if (!D?.ch.d.terra) return "Essa pessoa não está no mundo agora.";
+    if (J.W.me.dead) return "Levante antes.";
+    if (J.W.duelo || J.W.pvpT > 0) return "Termine a briga antes.";
+    const aqui = this.copiaDe(id); if (aqui && !aqui.terra) return "Saia da masmorra antes.";
+    if (aqui?.terra === dono) return;
+    let c = this.copias.find((q) => q.terra === dono);
+    if (!c) {
+      if (this.copias.filter((q) => q.terra).length >= TERRENOS_MAX) return "O Campo Novo está cheio agora. Tente daqui a pouco.";
+      const A = new Arena(true, true), m = this.chao.para(() => 0), f = FLOORS.find((q) => q.name === TERRENO)!; A.time = this.A.time;
+      const Z = new TileWorld(new Character(newCharacter("Zelador", "guerreiro")), m, this.rng, [], [1, 466], V(), V, m.morador, A); A.sai(Z);
+      this.copias.push((c = { n: this.copiaN++, nome: TERRENO, A, gente: new Map(), boca: [f.ox + CHEGA_T[0], f.oz + CHEGA_T[1]], vazia: 0, gente0: 1, caiu: 0, fim: 0, terra: dono }));
+    }
+    const volta = aqui?.gente.get(id)!.volta ?? [J.W.me.x, J.W.me.z, J.andar]; aqui?.gente.delete(id); // de um terreno direto pro outro: a volta é a do mundo
+    c.gente.set(id, { volta }), this.troca(J, c.A, ...c.boca), (J.W.me.facing = Math.PI);
+  }
+  // em que terreno se está, e onde, no tabuleiro dele
+  terraEm(id: string): { dono: string; ch: Character; meu: boolean; andar: number; x: number; z: number } | null {
+    const c = this.copiaDe(id), J = this.jog.get(id), D = c?.terra ? this.jog.get(c.terra) : null, f = J && FLOORS[floorAt(J.W.me.x, J.W.me.z)];
+    return c?.terra && J && D?.ch.d.terra && f?.name === TERRENO ? { dono: c.terra, ch: D.ch, meu: c.terra === id, andar: -f.depth - 1, x: J.W.me.x - f.ox, z: J.W.me.z - f.oz } : null;
+  }
+  // o que a tela desenha. `em`: a hora de agora, só quando algo muda, pra tela acertar o relógio dela
+  private terraVista(J: Jog): TerraVista | null {
+    const c = this.copiaDe(J.id), D = c?.terra ? this.jog.get(c.terra) : null, t = D?.ch.d.terra; if (!c?.terra || !t) return (J.tv = null);
+    const s = JSON.stringify([c.terra, t, D!.ch.d.name]); if (J.tv?.s !== s) J.tv = { s, v: { dono: c.terra, nome: D!.ch.d.name, meu: c.terra === J.id, covas: structuredClone(t.covas), tem: { ...t.tem }, visita: t.visita, em: Date.now() } };
+    return J.tv.v;
+  }
+  private passaTerra(c: Copia) {
+    const f = FLOORS.find((q) => q.name === TERRENO)!, pode = this.jog.has(c.terra!);
+    for (const id of [...c.gente.keys()]) {
+      const J = this.jog.get(id); if (!J) { if (id !== c.terra && !pode) c.gente.delete(id); continue; }
+      const m = J.W.me; if (!pode || (m.t >= 1 && m.z - f.oz === SAIDA_T[1] && Math.abs(m.x - f.ox - SAIDA_T[0]) <= 1)) this.deixa(id); // passou da porteira, ou o dono saiu do jogo
+    }
+    const tem = [...c.gente.keys()].some((id) => this.jog.has(id)); if (tem) c.vazia = 0; else c.vazia ||= Date.now();
+    if (!c.gente.size || (c.vazia && Date.now() - c.vazia > COPIA_VAZIA)) this.copias = this.copias.filter((q) => q !== c);
   }
   // ------------------------------------------------------------------ arena (ARENA-PVP.md): uma cópia do pátio pra cada luta. A Central junta os times e faz as contas; aqui corre a hora
   acabouArena: (modo: Disputa["modo"], times: Disputa["times"], venceu: -1 | 0 | 1, placar: [number, number]) => Map<string, { dp: number; p: number; marcas: number }> = () => new Map();
@@ -161,7 +201,7 @@ export class Luta {
   abreArena(modo: Disputa["modo"], times: Disputa["times"]): string | void {
     const ids = times.flat(), f = FLOORS.find((q) => q.name === PATIO)!;
     for (const id of ids) { const por = this.podeArena(id); if (por) return `${this.jog.get(id)?.ch.d.name ?? "Alguém"} não pôde entrar agora.`; }
-    if (this.copias.length >= COPIAS_MAX + 10) return "O pátio está cheio agora.";
+    if (this.copias.filter((c) => !c.terra).length >= COPIAS_MAX + 10) return "O pátio está cheio agora.";
     const A = new Arena(true, true), m = this.chao.para(() => 0), d: Disputa = { modo, times, fase: "conta", t: DISPUTA.conta, rodada: 1, placar: [0, 0], ultimo: null };
     A.time = this.A.time;
     const Z = new TileWorld(new Character(newCharacter("Zelador", "guerreiro")), m, this.rng, [], [1, 466], V(), V, m.morador, A); A.sai(Z);
@@ -251,6 +291,7 @@ export class Luta {
   private cuida() {
     for (const c of [...this.copias]) {
       if (c.disputa) continue; // a arena tem o relógio dela
+      if (c.terra) { this.passaTerra(c); continue; }
       c.A.respawns.length = 0;
       for (const id of [...c.gente.keys()]) { const J = this.jog.get(id); if (J && floorAt(J.W.me.x, J.W.me.z) < 0) c.gente.delete(id), this.troca(J, this.A, J.W.me.x, J.W.me.z); }
       // pisou no portal do fim: volta pra onde estava quando ele abriu
@@ -458,11 +499,11 @@ export class Luta {
       buffs: W.buffs.map((b) => ({ ...b, t: b.max >= 1e6 ? b.t : r(W.A.time + b.t), tick: undefined, pool: b.pool && Math.ceil(b.pool) })), apoios: W.apoios.l.map((q) => ({ ...q, t: r(W.A.time + q.t) })),
       st: Object.fromEntries(Object.entries(W.st).map(([k, t]) => [k, r(W.A.time + t!)])), stMax: W.stMax, lento: W.slowT > 0 ? r(W.A.time + W.slowT) : 0, sangra: W.bleed.map((b) => ({ ...b, t: r(W.A.time + b.t), tick: 1 })), pocas: W.pools.map((p) => ({ ...p, t: r(W.A.time + p.t), tick: 1 })),
       chan: W.chan && { id: W.chan.id, max: W.chan.max, de: r(W.A.time - W.chan.t), ponto: W.chan.ponto?.id }, montado: W.montado?.id ?? null, montando: W.montando && { id: W.montando.m.id, de: r(W.A.time - W.montando.t) },
-      arena: this.placarDe(J), masm: this.masmorra(J), mec: soDados(W.mec), morto: W.me.dead, props: W.props.map((p) => ({ ...p, t: r(W.A.time + p.t), age: 0, de: r(W.A.time - p.age), tick: 0 })), vel: r(W.vel * 10) / 10, hpPct: J.ch.hpPct,
+      arena: this.placarDe(J), terra: this.terraVista(J), masm: this.masmorra(J), mec: soDados(W.mec), morto: W.me.dead, props: W.props.map((p) => ({ ...p, t: r(W.A.time + p.t), age: 0, de: r(W.A.time - p.age), tick: 0 })), vel: r(W.vel * 10) / 10, hpPct: J.ch.hpPct,
       furia: v && { m: v.m.id, d: v.d, dur: v.dur, de: r(W.A.time - v.t), esc: Math.ceil(v.esc), escMax: Math.ceil(v.escMax), raio: v.raio, passo: v.passo },
     };
   }
   // o que a tela precisa pra fechar os mesmos portões e acender o portal
-  private masmorra(J: Jog): Masmorra | null { const c = this.copiaDe(J.id); return c && !c.disputa ? { nome: c.nome, limpas: c.A.salas.filter((v) => v.limpa).map((v) => chaveSala(v.f, v.s)), saida: c.A.saida } : null; }
+  private masmorra(J: Jog): Masmorra | null { const c = this.copiaDe(J.id); return c && !c.disputa && !c.terra ? { nome: c.nome, limpas: c.A.salas.filter((v) => v.limpa).map((v) => chaveSala(v.f, v.s)), saida: c.A.saida } : null; }
   get hora() { return this.A.time; }
 }

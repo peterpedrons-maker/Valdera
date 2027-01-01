@@ -1,3 +1,6 @@
+import { Terreno } from "./terreno";
+import { CHEGA_T, COVAS, CULTURA, MELHORA, MOVEIS, TERRENO, type Movel, type ObraT } from "../sim/data/terreno";
+import { HORA, cresceu, pronta, querAgua, type Cova, type TerraVista } from "../sim/terreno";
 import { lendaDe as peixeLenda } from "@/sim/data/peixes";
 import { DISPUTA } from "@/sim/pvp";
 import type { Patio } from "@/sim/rede/espelho";
@@ -101,13 +104,13 @@ import { Cavalgada } from "./montada";
 import { Social } from "./social";
 import type { Canal, Pedido, Visao } from "../sim/social/tipos";
 import type { Linha } from "../rede/linha";
-import { fazAcao, precoCompra, precoVenda, vendeMontaria, type Resposta } from "@/sim/acoes";
+import { fazAcao, precoCompra, precoVenda, vendeMontaria, type Quem, type Resposta } from "@/sim/acoes";
 import { Espelho } from "@/sim/rede/espelho";
 import { Voo } from "./voo";
 import { MONTARIAS, TEMPO_MONTAR, montariaDe } from "../sim/data/montarias";
 import { ALTURA, Coleta, GIRO, PONTA_VARA, type FasePesca, ferramentaGeo } from "./coleta";
 import { BATIDA, SOLTA } from "./clips";
-import { ferrLv, type Feito, type Ponto } from "../sim/coleta";
+import { ferrLv, nomeDe, type Feito, type Ponto } from "../sim/coleta";
 import { NIVEL_T, OFICIOS, RECURSO, REGIOES, type Oficina, type OficioId, type Receita, type Regiao } from "../sim/data/oficios";
 import { poleiroDe } from "../sim/data/voo";
 import { type Andar, CASAS, type Casa, casaEm, chaoDeCima, degrau, frente, passa, PE_DIREITO } from "../sim/data/casas";
@@ -117,7 +120,7 @@ const FOV = 9; // teleobjetiva de longe: quase sem perspectiva, como um mapa de 
 const SUN_OFFSET = new THREE.Vector3(15, 17, 9);
 const CAVE_SUN = new THREE.Vector3(7, 20, 9); // na caverna é só um claro fraco de cima, pra dar volume
 // ponteiro do mouse: diz o que o clique vai fazer
-const CURSOR = { walk: `url(${seta}) 3 3, default`, no: `url(${nao}) 3 3, not-allowed`, mob: `url(${ataque}) 4 4, crosshair`, corpse: `url(${saque}) 20 20, pointer`, outro: `url(${conversa}) 6 34, pointer`, npc: `url(${conversa}) 6 34, pointer`, ponto: `url(${coleta}) 6 6, pointer`, pedra: `url(${conversa}) 6 34, pointer`, portal: `url(${escada}) 20 34, pointer`, stairs: `url(${escada}) 20 34, pointer` };
+const CURSOR = { terra: `url(${coleta}) 6 6, pointer`, walk: `url(${seta}) 3 3, default`, no: `url(${nao}) 3 3, not-allowed`, mob: `url(${ataque}) 4 4, crosshair`, corpse: `url(${saque}) 20 20, pointer`, outro: `url(${conversa}) 6 34, pointer`, npc: `url(${conversa}) 6 34, pointer`, ponto: `url(${coleta}) 6 6, pointer`, pedra: `url(${conversa}) 6 34, pointer`, portal: `url(${escada}) 20 34, pointer`, stairs: `url(${escada}) 20 34, pointer` };
 const DAY = 14 * 60; // segundos de um dia inteiro
 
 export interface LogLine {
@@ -237,7 +240,7 @@ const CORTAM = new Set("sangria revide totem-guerra brutal giro rasteira quebra 
 
 /** Uma linha da lista que abre quando há mais de uma coisa no mesmo lugar. */
 export interface Opcao { of: "itens" | "menu" | "retratos" | "classes"; icone: string; nome: string; sub: string }
-type Alvo = "mob" | "npc" | "corpse" | "ponto" | "outro" | "pedra" | "portal";
+type Alvo = "terra" | "mob" | "npc" | "corpse" | "ponto" | "outro" | "pedra" | "portal";
 const LONGE = new THREE.Vector3(9e3, 0, 9e3); // em voo ninguém está atrás de telhado: nada a recortar
 // de que cor o chão quebra, conforme o que se pisa ali
 const CHAO = { capim: "capim", terra: "terra", pedra: "pedra", madeira: "madeira", agua: "terra", folhas: "capim", palha: "areia" } as const;
@@ -289,6 +292,7 @@ export class Game {
   private sacos!: Sacolinhas;
   private pedra!: PedraRetorno;
   private salas!: SalasFx;
+  private terreno!: Terreno;
   private abalou = 0; // a última vez que o golpe no grupo todo foi contado na conversa
   private chanId = "";
   private shake = 0; // tremor da câmera nas pancadas de chefe
@@ -443,7 +447,7 @@ export class Game {
     this.golpes.lotado = () => this.avisos.tem;
     this.aquecer.add(this.avisos.molde());
     this.cena = new GolpesHeroi(this.vfx, this.golpes, this.hero, (k) => (this.shake = Math.max(this.shake, k)));
-    (this.sacos = new Sacolinhas(this.scene, this.vfx)), (this.pedra = new PedraRetorno(this.scene, this.vfx)), (this.salas = new SalasFx(this.scene, this.vfx)), this.salas.aquece((o) => this.aquecer.add(o));
+    (this.sacos = new Sacolinhas(this.scene, this.vfx)), (this.pedra = new PedraRetorno(this.scene, this.vfx)), (this.salas = new SalasFx(this.scene, this.vfx)), (this.terreno = new Terreno(this.scene, this.vfx)), this.salas.aquece((o) => this.aquecer.add(o));
     this.voam = new Arremessos(this.scene, this.vfx, this.hero, this.pos);
     this.cena.aquece(this.ch.d.cls);
     daClasse([...classSkills(this.ch.d.cls).map((k) => k.id), "auto-" + this.hero.weapon], this.hero.weapon);
@@ -669,6 +673,7 @@ export class Game {
       if (c.gold || c.items.length || (!c.dono && this.world.daCouro(c))) test(c.x, c.z, 0.7, 0.6, "corpse", c.id, 0.25);
     }
     if (this.pedra.perto) test(this.pedra.perto.x, this.pedra.perto.z, 3, 0.7, "pedra", this.pedra.perto.id, 0.1);
+    for (const q of this.coisasT()) test(q.x, q.z, q.h, q.w, "terra", q.id, 0.05);
     if (this.salas.perto) test(this.salas.perto.x, this.salas.perto.z, 2.8, 1.1, "portal", "portal", 0.1);
     if (!this.casas.dentro) for (const q of this.world.jaz.pontos) if (Math.abs(q.x - me.x) < 16 && Math.abs(q.z - me.z) < 14) test(q.x, q.z, ALTURA[q.of] ?? 1, q.of === "lenhador" ? 0.6 : 0.68, "ponto", q.id, 0.12);
     const dir = this.v.set((px / this.cssW) * 2 - 1, 1 - (py / this.cssH) * 2, 0.5).unproject(this.camera).sub(this.camera.position).normalize();
@@ -722,7 +727,8 @@ export class Game {
       return l;
     }
     if (q.kind === "npc") { const n = this.npcs.spots().find((k) => k.id === q.id); return n ? [{ of: "retratos", icone: n.id, nome: n.name, sub: n.role, faz: () => this.approach(n.id) }] : []; }
-    if (q.kind === "pedra") { const p = PEDRAS.find((k) => k.id === q.id)!; return [{ of: "itens", icone: "ferr-mineracao-1", nome: "Pedra de Retorno", sub: `Marcar ${p.nome}`, faz: () => this.vaiMarcar(p.id) }]; }
+    if (q.kind === "pedra") { const p = PEDRAS.find((k) => k.id === q.id)!; return [{ of: "itens", icone: "ferr-mineracao-1", nome: "Pedra de Retorno", sub: p.id === pedraDe(this.ch.d.lar).id ? "Ir pro meu terreno" : `Marcar ${p.nome}`, faz: () => this.vaiMarcar(p.id) }]; }
+    if (q.kind === "terra") { const c = this.coisasT().find((k) => k.id === q.id); return c ? [{ of: "itens", icone: "ferr-ervas-1", nome: c.nome, sub: c.sub, faz: () => this.vaiNaTerra(c.id) }] : []; }
     if (q.kind === "portal") return [{ of: "menu", icone: "masmorras", nome: "Portal das masmorras", sub: "Achar grupo e entrar", faz: () => this.abreMasmorras() }];
     if (q.kind === "outro") { const o = this.social.quem(q.id as string); const r = this.rival(q.id as string); return o ? [{ of: "classes", icone: o.d.cls, nome: o.nome, sub: r ? (this.duelo ? "Seu rival no duelo" : "Inimigo") : "Jogador", faz: () => (r ? w.attack(r) : this.social.escolhe(o.id)) }] : []; }
     if (q.kind === "ponto") { const p = w.jaz.pontos.find((k) => k.id === q.id)!, o = OFICIOS[p.of]; return [{ of: "itens", icone: `ferr-${p.of}-1`, nome: o.ponto[p.tier], sub: o.nome, faz: () => w.coleta(p) }]; }
@@ -763,6 +769,7 @@ export class Game {
     if (w.combatT <= 0) {
       for (const n of this.npcs.spots()) if (this.mesmaCasa(n) && n.andar === this.casas.andar) junto(n.x, n.z, 3.2, { kind: "npc", id: n.id });
       if (this.pedra.perto) junto(this.pedra.perto.x, this.pedra.perto.z, 3.5, { kind: "pedra", id: this.pedra.perto.id });
+      for (const q of this.coisasT()) junto(q.x, q.z, 2.6 + q.w, { kind: "terra", id: q.id });
       if (this.salas.perto) junto(this.salas.perto.x, this.salas.perto.z, 3.5, { kind: "portal", id: "portal" });
       if (!this.casas.dentro) for (const q of w.jaz.pontos) junto(q.x, q.z, 3.2, { kind: "ponto", id: q.id });
     }
@@ -828,6 +835,7 @@ export class Game {
     }
     if (hit?.kind === "npc") return this.approach(hit.id as string);
     if (hit?.kind === "pedra") return this.vaiMarcar(hit.id as string);
+    if (hit?.kind === "terra") return this.vaiNaTerra(hit.id as string);
     this.talk = null;
     if (hit?.kind === "outro") {
       const rival = this.rival(hit.id as string);
@@ -851,6 +859,7 @@ export class Game {
   // Pedra de Retorno: chega perto e marca
   private vaiMarcar(id: string) {
     const p = PEDRAS.find((q) => q.id === id)!, w = this.world, marca = () => {
+      if (this.espelho) this.janelaT("ida"); // daqui também se vai pro terreno próprio
       if (pedraDe(this.ch.d.lar).id === id) return this.warn(`O Retorno já traz você pra ${p.nome}.`);
       this.age("marca", [id], (r) => {
         if (!r.ok) return;
@@ -861,6 +870,62 @@ export class Game {
     };
     this.vaiPara(p.x, p.z, 0, 2, marca);
     if (!w.me.path.length && cheb(w.me.x, w.me.z, p.x, p.z) <= 2) (w.me.goal = null), marca();
+  }
+  // ------------------------------------------------------------------ terreno próprio (sim/terreno.ts)
+  // de quem é o terreno em que se está. Sozinho, só existe o seu, e serve pra testar
+  terraV(): TerraVista | null {
+    if (this.espelho) return this.espelho.terra;
+    const t = this.ch.d.terra; return t && this.cave?.floor.name === TERRENO ? { dono: "eu", nome: this.ch.d.name, meu: true, covas: t.covas, tem: t.tem, visita: t.visita, em: 0 } : null;
+  }
+  get agoraT() { return Date.now() + (this.espelho?.relogioT ?? 0); }
+  private get balcao() { return this.talk?.id ?? (this.terraV()?.meu ? "casa" : undefined); }
+  private janelaT(tela: string) { window.dispatchEvent(new CustomEvent("aurem-terra", { detail: tela })); }
+  // o que dá pra clicar no terreno, com o que dizer de cada coisa
+  private coisasT(): { id: string; x: number; z: number; h: number; w: number; nome: string; sub: string }[] {
+    if (this.terreno.perto) return [{ id: "porteira", ...this.terreno.perto, h: 2.9, w: 1.3, nome: "Porteira do Campo Novo", sub: "Ir pro meu terreno" }];
+    const v = this.terraV(), f = this.cave?.floor; if (!v || f?.name !== TERRENO) return [];
+    const andar = -f.depth - 1, t = { ...v.tem, fogao: 1, bau: 1, placa: 1 } as Record<string, number | undefined>, NOME: Record<Movel, [string, string, number, number]> = { placa: ["Placa do terreno", "Construir e receber visita", 1.6, 0.8], poco: ["Poço", "Regar tudo", 2, 1], moinho: ["Moinho", "Moer trigo", 3.6, 1.6], fogao: ["Fogão", "Cozinhar", 1.4, 0.9], bau: ["Baú de casa", "O seu armazém", 0.9, 0.7], bancada: ["Mesa de trabalho", "Costurar e fazer poções", 1.2, 1] };
+    const l = (Object.keys(MOVEIS) as Movel[]).filter((k) => MOVEIS[k].andar === andar && (v.meu || k === "poco") && (t[k] || (v.meu && MELHORA[k as ObraT]))).map((k) => { const [nome, sub, h, w] = NOME[k]; return { id: k as string, x: f.ox + MOVEIS[k].x, z: f.oz + MOVEIS[k].z, h, w, nome, sub: t[k] ? sub : "Ainda não construído" }; });
+    if (andar === 0) v.covas.forEach((c, i) => l.push({ id: "cova:" + i, x: f.ox + COVAS[i][0] + 0.5, z: f.oz + COVAS[i][1] + 0.5, h: 0.9, w: 1, nome: !c ? "Cova vazia" : c.c === "mato" ? "Mato e pedra" : CULTURA[c.c].nome, sub: this.dizCova(c, v.meu) }));
+    return l;
+  }
+  private dizCova(c: Cova | null, meu: boolean): string {
+    const n = this.agoraT; if (!c) return meu ? "Plantar" : ""; if (c.c === "mato") return meu ? "Limpar" : "";
+    if (pronta(c, n)) return meu ? "Colher" : "Pronta";
+    const min = Math.max(1, Math.ceil(((1 - cresceu(c, n)) * CULTURA[c.c].horas * HORA) / 60e3)), falta = min >= 60 ? `${Math.floor(min / 60)} h${min % 60 ? ` ${min % 60} min` : ""}` : `${min} min`;
+    return querAgua(c, n) ? `Regar. Pronta em ${falta}` : `Regada. Pronta em ${falta}`;
+  }
+  private vaiNaTerra(id: string) {
+    const q = this.coisasT().find((k) => k.id === id); if (!q) return;
+    const w = this.world, x = Math.round(q.x), z = Math.round(q.z), R = id === "porteira" || id === "moinho" ? 3 : 2, faz = () => this.usaTerra(id);
+    this.vaiPara(x, z, 0, R, faz);
+    if (!w.me.path.length && cheb(w.me.x, w.me.z, x, z) <= R) (w.me.goal = null), faz();
+  }
+  private usaTerra(id: string) {
+    const v = this.terraV(); if (id === "porteira") return this.janelaT("ida"); if (!v) return;
+    if (id === "poco" && v.tem.poco) return this.terra("terraRega", [null]);
+    if (!id.startsWith("cova:")) return this.janelaT(id === "placa" || (v.tem[id as ObraT] ?? (id === "fogao" || id === "bau" ? 1 : 0)) ? id : "placa");
+    const i = +id.slice(5), c = v.covas[i], n = this.agoraT;
+    if (!c) return v.meu ? this.janelaT(id) : undefined;
+    if (c.c === "mato") return v.meu ? this.terra("terraLimpa", [i]) : undefined;
+    if (pronta(c, n)) return v.meu ? this.terra("terraColhe", [i]) : this.warn("Só quem plantou pode colher.");
+    if (querAgua(c, n)) return this.terra("terraRega", [i]);
+    this.warn(this.dizCova(c, v.meu) + ".");
+  }
+  // toda ação do terreno passa por aqui: pede, e mostra o que aconteceu
+  terra(a: string, args: unknown[], pronto: (r: Resposta) => void = () => {}) {
+    const i = typeof args[0] === "number" ? args[0] : -1, v = this.terraV();
+    this.age(a, args, (r) => {
+      if (!r.ok) return;
+      const sobe = (r.subiu as number) || 0;
+      if (a === "terraPlanta") toca("passo-terra*1.2 passo-folhas@.12"), this.hero.gesto("pega", 0.15, true);
+      else if (a === "terraRega") { toca("agua-jorra*.7^1.1 goteira@.25"), this.hero.gesto("pega", 0.15, true); (v?.covas ?? []).forEach((c, k) => { if (c && (i < 0 || i === k) && c.c !== "mato" && !pronta(c, this.agoraT)) this.terreno.agua(k); }); if (i < 0) this.say(`Regou ${r.n} ${r.n === 1 ? "cova" : "covas"}.`, "#9fe0ff"); }
+      else if (a === "terraLimpa") { toca("passo-terra*1.3 pedrinha@.15 passo-folhas@.25"), this.hero.gesto("pega", 0.15, true); this.show(r.falta ? "Uma a menos" : "O terreno é seu!", r.falta ? `Falta limpar ${r.falta}` : "Clique numa cova vazia pra plantar"); if (!r.falta) vinheta("missao"); }
+      else if (a === "terraColhe") { toca("tesoura*.5^.9 passo-folhas@.04*1.2 pega-pano@.16"), this.hero.gesto("pega", 0.15, true); for (const [id, n] of r.vem as [string, number][]) this.toast(id, `${nomeDe(id)} ×${n}`, "#d8f0b0"), this.say(`Colheu ${nomeDe(id)} ×${n}.`, "#d8f0b0"); this.overlay.damage(this.head(this.pos, 2.3), `+${r.xp} XP`, "xp"); }
+      else if (a === "terraMelhora") sfx.forge(), vinheta("missao"), this.show(String(r.nome), "Pronto, e é seu");
+      if (sobe) this.subiuOficio("plantio", sobe);
+      pronto(r), this.save();
+    });
   }
   approach(id: string) {
     const n = this.npcs.spots().find((q) => q.id === id);
@@ -891,8 +956,14 @@ export class Game {
   private deve = false;
   private mundoNovo() { this.deve = !!this.espelho; this.cobra(); }
   private cobra() { if (this.deve && this.espelho && this.pronto && !this.viagem && !this.voo.ativo) (this.deve = false), this.espelho.zera(); }
+  // jogando sozinho (fora do online): o terreno é um chão como os outros, e a volta é pra onde se estava
+  private voltaT: [number, number] | null = null;
+  private terraSo(): Pick<Quem, "terra" | "viagem"> {
+    const f = this.cave?.floor, m = this.world.me, aqui = f?.name === TERRENO ? { dono: this.ch, meu: true, andar: -f.depth - 1, x: m.x - f.ox, z: m.z - f.oz } : null;
+    return { terra: aqui, viagem: { vai: () => { const q = FLOORS.find((k) => k.name === TERRENO)!; if (!aqui) this.voltaT = [m.x, m.z]; this.world.moveTo(q.ox + CHEGA_T[0], q.oz + CHEGA_T[1]), this.changeFloor(FLOORS.indexOf(q), "down"); }, sai: () => { this.world.moveTo(...(this.voltaT ?? VOLTA.vale)), this.changeFloor(-1, "up"); }, lista: () => [] } };
+  }
   private age(a: string, args: unknown[], pronto: (r: Resposta) => void = () => {}) {
-    const faz = () => fazAcao({ ch: this.ch, W: this.world, cofre: this.vault, rng: this.rng, perto: () => true, onde: () => this.onde }, a, args), fim = (r: Resposta) => { if (!r.ok && r.reason) this.warn(r.reason); pronto(r), this.version++; };
+    const faz = () => fazAcao({ ch: this.ch, W: this.world, cofre: this.vault, rng: this.rng, perto: () => true, onde: () => this.onde, ...this.terraSo() }, a, args), fim = (r: Resposta) => { if (!r.ok && r.reason) this.warn(r.reason); pronto(r), this.version++; };
     if (!this.espelho) return fim(faz());
     const l = this.linha!.l, n = ++this.pedidoN;
     if (l.estado !== "ligada") return this.warn("Sem ligação com o servidor.");
@@ -1128,7 +1199,7 @@ export class Game {
   dissolve(uid: string, i: number, volta: Volta) { this.made("dissolve", [uid, i], "#c8ffb0", volta); }
   // ofícios: receita no balcão e ferramenta com o Nilo
   fazReceita(r: Receita, vezes: number, capricho: number, volta: (f: Feito) => void) {
-    this.age("receita", [this.talk?.id, r.id, vezes, capricho], (q) => {
+    this.age("receita", [this.balcao, r.id, vezes, capricho], (q) => {
       const f = q as unknown as Feito;
       if (f.ok) {
         this.say(`Fez ${f.text} +${f.xp.toLocaleString("pt-BR")} de experiência.`, "#8fe08f");
@@ -1246,9 +1317,9 @@ export class Game {
     if (!this.linha) saveVault(this.vault);
     this.save();
   };
-  deposit(uid: string) { this.age("guarda", [this.talk?.id, uid], this.cofrou); }
-  withdraw(uid: string) { this.age("retira", [this.talk?.id, uid], this.cofrou); }
-  moveGold(n: number) { this.age("ouro", [this.talk?.id, n], this.cofrou); }
+  deposit(uid: string) { this.age("guarda", [this.balcao, uid], this.cofrou); }
+  withdraw(uid: string) { this.age("retira", [this.balcao, uid], this.cofrou); }
+  moveGold(n: number) { this.age("ouro", [this.balcao, n], this.cofrou); }
   sortBag() { this.age("arruma", []); }
   closeTalk() {
     this.talk = null;
@@ -1819,6 +1890,8 @@ export class Game {
     sfx.escada();
     const f = FLOORS[i];
     if (f?.id === "patio-1") return this.say("Você entrou no Pátio das Armas. No fim da luta, volta pra onde estava.", "#cfc4a8");
+    if (f?.name === TERRENO) { if (antes?.name !== TERRENO) { const v = this.terraV(); this.show(v && !v.meu ? `Terreno de ${v.nome}` : "Seu terreno", "Campo Novo"); this.say(v && !v.meu ? "Você está de visita: dá pra regar, e a saída é a porteira." : this.ch.d.terra?.covas.some((c) => c?.c === "mato") ? "Limpe o mato das quatro covas pra começar a plantar. A saída é a porteira." : "A saída é a porteira, e a placa ao lado dela mostra o que dá pra construir.", "#cfc4a8"); } return; }
+    if (antes?.name === TERRENO) return this.say("Você voltou pra onde estava.", "#cfc4a8");
     if (antes?.id === "patio-1") return this.say("Você voltou da arena.", "#cfc4a8");
     if (f?.salas && antes?.name !== f.name) return this.say(`Vocês entraram em ${f.name}, masmorra de grupo. Cada portão se abre quando a sala dele fica limpa.`, "#cfc4a8");
     if (antes?.salas && !f?.salas) return this.say("Você voltou pra onde estava antes da masmorra.", "#cfc4a8");
@@ -1927,7 +2000,7 @@ export class Game {
     this.adianta(FLOORS[i]?.povo ?? FLOORS[i]?.zones ?? ZONAS[fora]);
     if (this.cave) this.scene.remove(this.cave.group);
     this.cave = i >= 0 ? caveScene(i) : null;
-    if (this.cave && !this.sealed.has(i)) this.sealed.add(i), solidify(i, solidTiles(this.cave.group)), this.world.desatola(), this.prova || this.espelho || this.abreColeta((r) => r.andar === FLOORS[i].id, FLOORS[i]);
+    if (this.cave && !this.sealed.has(i)) this.sealed.add(i), FLOORS[i].name === TERRENO || solidify(i, solidTiles(this.cave.group)), this.world.desatola(), this.prova || this.espelho || this.abreColeta((r) => r.andar === FLOORS[i].id, FLOORS[i]);
     if (this.cave) this.scene.add(this.cave.group);
     poeAndar(this.cave?.group.userData.solo);
     this.outdoor.visible = !this.cave;
@@ -2211,6 +2284,15 @@ export class Game {
     for (const id of this.etiquetas) if (!vivas.has(id)) this.overlay.tag(id, new THREE.Vector3(), "", "#f2dca8", false, "nota-tag");
     this.etiquetas = vivas;
   }
+  // nas covas perto: o que está plantado, e quanto falta
+  private nomesTV = new Set<string>();
+  private nomesT() {
+    const vivos = new Set<string>(), p = this.pos; if (!this.terraV() && !this.terreno.perto && !this.nomesTV.size) return;
+    const l = this.coisasT().map((q) => ({ q, d: Math.hypot(q.x - p.x, q.z - p.z) })).sort((a, b) => a.d - b.d).slice(0, 1);
+    for (const { q, d } of l) { if (d > (q.id === "porteira" ? 9 : 3.4)) continue; const id = "terra-" + q.id, [y, z] = headAt(q.z, q.h + 0.1); vivos.add(id); this.overlay.tag(id, new THREE.Vector3(q.x, y, z), q.sub && q.id !== "porteira" ? `${q.nome}: ${q.sub[0].toLowerCase()}${q.sub.slice(1)}` : q.nome, /^Regar|^Plantar|^Colher|^Limpar/.test(q.sub) ? "#d8f0b0" : "#f2dca8", true, "nota-tag"); }
+    for (const id of this.nomesTV) if (!vivos.has(id)) this.overlay.tag(id, new THREE.Vector3(), "", "#f2dca8", false, "nota-tag");
+    this.nomesTV = vivos;
+  }
   // nome do que se coleta, de perto ou com o cursor em cima
   private lidos = new Set<string>();
   private nomeColeta() {
@@ -2350,6 +2432,7 @@ export class Game {
     // brilho no corpo com saque
     { const f = this.v.set(this.camera.position.x - this.pos.x, 0, this.camera.position.z - this.pos.z).normalize().clone(); this.sacos.update(dt, W.corpses, f, (x, z) => !W.map.blocked(x, z)); }
     this.salas.update(dt, this.cave?.floor ?? null, this.espelho?.masm ?? null, p.x, p.z, !this.cave && !this.casas.dentro && !this.prova);
+    this.terreno.update(dt, this.cave?.floor ?? null, this.terraV(), this.agoraT, p.x, p.z, !this.cave && !this.casas.dentro && !this.prova && this.region === "vale"), this.nomesT();
     this.pedra.update(dt, p.x, p.z, !this.cave && !this.casas.dentro && !this.prova, pedraDe(this.ch.d.lar).id);
 
     this.shots.update(dt);
@@ -2476,6 +2559,7 @@ export class Game {
         if (a > -200 && b > -200 && a < this.cssW + 200 && b < this.cssH + 200 && lights.length < 24) lights.push([a / this.cssW, 1 - b / this.cssH, (r / h) * limpo]);
       };
       voa ? add(...this.voo.onde3.toArray(), 5.2) : add(p.x, p.y + 0.8, p.z, this.cave ? 5.6 : 4.6);
+      if (this.cave?.floor.name === TERRENO) for (const [a, b, c, d] of this.terreno.luzes) add(this.cave.floor.ox + a, b, this.cave.floor.oz + c, d);
       if (this.cave) for (const l of [...this.cave.lights].sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z)).slice(0, 23)) if (Math.abs(l.x - p.x) < 20 && Math.abs(l.z - p.z) < 16) add(l.x, l.y, l.z, l.r * (1 + (l.seed ? Math.sin(this.time * 9 + l.seed) * 0.025 : 0)));
       if (!this.cave)
       for (const tc of this.land.torches) if (tc.power > 0 && Math.abs(tc.pos.x - ex) < 18 + alem && Math.abs(tc.pos.z - ez) < 18) add(tc.pos.x, tc.pos.y, tc.pos.z, 5.4 + Math.sin(this.time * 9 + tc.seed) * 0.15);

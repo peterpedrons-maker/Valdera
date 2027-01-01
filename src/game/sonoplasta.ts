@@ -81,6 +81,8 @@ const GRUTA: Gruta = { musica: null, cama: 0.9, eco: 1, vez: [["goteira", 17], [
 // estilo de masmorra novo só compila com a linha dele aqui
 export const CAVERNA: Record<Style, Gruta> = {
   terra: GRUTA,
+  terreno: { musica: "vale", cama: 0, vento: 0.5, eco: 0, vez: [["passaro", 6], ["ave", 2], ["galinha", 1.4], ["range", 0.8]] },
+  lar: { musica: "vale", cama: 0, eco: 0.1, vez: [["fogo-arde", 6], ["range", 2], ["madeira", 1]] },
   rocha: GRUTA,
   cripta: GRUTA,
   mina: { musica: "mina", cama: 0.6, eco: 1, vez: [["goteira", 8], ["range", 4], ["picareta", 1.6], ["pedrinha", 2.4]] },

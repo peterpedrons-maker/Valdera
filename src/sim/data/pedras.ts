@@ -1,4 +1,5 @@
 import { VILAS, VOLTA } from "./lugares";
+import { PORTAO_TERRA } from "./terreno";
 import type { Mapa } from "./passagens";
 
 // PEDRAS DE RETORNO: a estátua do peregrino que existe em toda cidade e vilarejo. Quem encosta nela marca o lugar, e o Retorno passa a levar pra lá.
@@ -17,5 +18,7 @@ export const pedraDe = (id?: string): Pedra => PEDRAS.find((p) => p.id === id) ?
 export const PORTAL_GRUPO: { mapa: Mapa; x: number; z: number }[] = [{ mapa: "vale", x: 2, z: 441 }];
 // o portão ocupa cinco quadrados de largura e dois de fundo, mais os dois braseiros
 const PE_DO_PORTAO = [-2, -1, 0, 1, 2].flatMap((x) => [-1, 0].map((z) => [x, z])).concat([[-3, 1], [3, 1], [-3, -1], [3, -1]]);
-const onde = new Set([...PEDRAS.map((p) => p.x + "," + p.z), ...PORTAL_GRUPO.flatMap((p) => PE_DO_PORTAO.map(([a, b]) => p.x + a + "," + (p.z + b)))]);
+// o portão do Campo Novo (data/terreno.ts): dois esteios, a cerca de cada lado e a porteira no meio
+const PE_DA_PORTEIRA = [-3, -2, -1, 0, 1, 2, 3];
+const onde = new Set([...PE_DA_PORTEIRA.map((a) => PORTAO_TERRA.x + a + "," + PORTAO_TERRA.z), ...PEDRAS.map((p) => p.x + "," + p.z), ...PORTAL_GRUPO.flatMap((p) => PE_DO_PORTAO.map(([a, b]) => p.x + a + "," + (p.z + b)))]);
 export const temPedra = (x: number, z: number) => onde.has(x + "," + z);

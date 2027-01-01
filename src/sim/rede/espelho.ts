@@ -1,3 +1,4 @@
+import type { TerraVista } from "../terreno";
 import type { ClassId } from "../types";
 import type { Postura } from "../data/mecanicas";
 import { GOLE, type TonicoId } from "../data/cozinha";
@@ -26,6 +27,8 @@ export interface Lutador { id: string; nome: string; cls: ClassId; hp: number; c
 export interface Patio { modo: "1v1" | "2v2"; fase: "conta" | "luta" | "entre" | "fim"; ate: number; rodada: number; placar: [number, number]; nos: Lutador[]; eles: Lutador[] }
 export class Espelho extends TileWorld {
   arena: Patio | null = null; // a luta da arena em que se está (servidor/luta.ts, placarDe)
+  terra: TerraVista | null = null; // o terreno em que se está, e de quem é
+  relogioT = 0; // quanto a hora do servidor está na frente da desta máquina (ms)
   masm: Masmorra | null = null; // a cópia de masmorra de grupo em que se está
   fechado = new Set<number>(); // quadrados dos portões ainda fechados
   private epoca = 0;
@@ -135,6 +138,7 @@ export class Espelho extends TileWorld {
   }
   private meu(e: Record<string, unknown>) {
     const tem = (k: string) => k in e, P = this.prazos;
+    if (tem("terra")) { const t = e.terra as TerraVista | null; if (t) this.relogioT = t.em - Date.now(); this.terra = t; }
     if (tem("masm")) (this.masm = e.masm as Masmorra | null), (this.fechado = fechados(this.masm));
     if (tem("arena")) { const a = e.arena as Patio | null, era = !!this.arena; this.arena = a; if (!!a !== era) (this.ch.patio = !!a), this.ch.recompute(); }
     if (tem("spot")) this.spot = e.spot;

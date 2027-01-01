@@ -151,7 +151,7 @@ export function caveScene(i: number): CaveScene {
   if (hit) return hit;
   const f = FLOORS[i], group = new THREE.Group(), r = rng(i * 91 + 7);
   const open = (x: number, z: number) => x >= 0 && z >= 0 && x < FS && z < FS && f.open[z * FS + x] > 0;
-  const fria = f.style === "capela", quente = f.style === "carcere", cord = f.style === "cordoaria", dorme = f.style === "dormitorio", tabuado = f.style === "moinho" || f.style === "solar" || cord, mos = f.style === "mos", lev = f.style === "levada", serra = f.style === "serraria" || f.style === "sob-medida", mad = f.style === "celeiro" || serra, seco = f.style === "forte", jar = f.style === "jarras", aq = f.style === "aqueduto", cist = f.style === "cisterna" || aq, salg = f.style === "sal-corte", scap = f.style === "sal-capela", sfun = f.style === "sal-fundo", sal = salg || scap || sfun, patio = f.style === "patio" || f.style === "armas" || seco, solar = f.style === "solar", desp = f.style === "despensa", crypt = f.style === "cripta" || f.style === "capela" || quente || mad || patio || tabuado || mos || lev || dorme || desp || jar || cist || sal, porao = f.style === "porao" || f.style === "casa-roda", mina = f.style === "mina" || f.style === "rua-goblin" || f.style === "fornalha" || f.style === "cava" || f.style === "viveiro" || porao, ambar = f.id === "mina-3", rocky = f.style === "rocha";
+  const fria = f.style === "capela", quente = f.style === "carcere", cord = f.style === "cordoaria", dorme = f.style === "dormitorio", tabuado = f.style === "moinho" || f.style === "lar" || f.style === "solar" || cord, mos = f.style === "mos", lev = f.style === "levada", serra = f.style === "serraria" || f.style === "sob-medida", mad = f.style === "celeiro" || serra, seco = f.style === "forte", jar = f.style === "jarras", aq = f.style === "aqueduto", cist = f.style === "cisterna" || aq, salg = f.style === "sal-corte", scap = f.style === "sal-capela", sfun = f.style === "sal-fundo", sal = salg || scap || sfun, patio = f.style === "patio" || f.style === "terreno" || f.style === "armas" || seco, solar = f.style === "solar", desp = f.style === "despensa", crypt = f.style === "cripta" || f.style === "capela" || quente || mad || patio || tabuado || mos || lev || dorme || desp || jar || cist || sal, porao = f.style === "porao" || f.style === "casa-roda", mina = f.style === "mina" || f.style === "rua-goblin" || f.style === "fornalha" || f.style === "cava" || f.style === "viveiro" || porao, ambar = f.id === "mina-3", rocky = f.style === "rocha";
   const mao = !!f.obras; // planta feita à mão: a passagem costuma ser um objeto dela
   const mat = animeMaterial({ vertexColors: true }), giros: Giro[] = [];
   const solo: Andar[] = [];
@@ -198,6 +198,12 @@ export function caveScene(i: number): CaveScene {
         w2[o + 1] = b8((n1 - (rocky ? 0.38 : 0.74)) * 3 + (n2 - 0.5) * 0.8);
         w2[o + 2] = b8(ss(0.62, 0.85, n1 * 0.6 + n2 * 0.4) * 0.5);
         if (!patio) continue;
+        if (f.style === "terreno") {
+          // o quintal: capim em todo canto, com falha de terra onde se pisa mais, e o campo que continua do outro lado da cerca
+          const g = 0.88 + n1 * 0.2, m = n1 * 0.55 + n2 * 0.45, falha = ss(0.72, 0.92, m) * (v > 0.5 ? 0.75 : 0.3);
+          tint[o] = (104 + falha * 44) * g, tint[o + 1] = (132 - falha * 18) * g, tint[o + 2] = (60 + falha * 14) * g, tint[o + 3] = b8(0.94);
+          w1[o] = b8(falha * 1.1), w1[o + 3] = 0, w2[o + 1] = 0, w2[o + 2] = b8((n1 - 0.85) * 1.5); continue;
+        }
         // a céu aberto: terra batida no meio, capim no pé do muro e nos becos, e o morro do lado de fora
         const d = sample(dp, x, z), pe = ss(0.72, 1, v + wob(x, z) * 2), g = 0.86 + n1 * 0.2;
         if (seco) tint[o] = 158 * g, tint[o + 1] = 126 * g, tint[o + 2] = 88 * g; else tint[o] = 104 * g, tint[o + 1] = 124 * g, tint[o + 2] = 66 * g;
@@ -290,8 +296,8 @@ export function caveScene(i: number): CaveScene {
     g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
     g.setAttribute("tex", new THREE.Float32BufferAttribute(tex, 1));
     g.computeVertexNormals();
-    add(g);
-    add(merge(trims));
+    if (pos.length) add(g);
+    if (trims.length) add(merge(trims));
   } else {
     chao();
 

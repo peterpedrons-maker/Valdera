@@ -19,7 +19,7 @@ import { quemFaz } from "@/sim/data/onde";
 // Ofícios: a janela (nível, ferramenta e Saco de Recursos) e a bancada de quem trabalha com isso em Tresvias.
 
 const TODOS = Object.keys(OFICIOS) as OficioId[], DESENHO: Partial<Record<OficioId, string>> = { cozinha: iconOf("caldo-p"), plantio: "ferr-ervas-1" }; // ofício sem ferramenta mostra outra coisa
-const DE: Record<Oficina, string> = { forja: "Nilo, o ferreiro", costura: "Gaspar, na barraca de panos", runas: "Vasco, o gravador", ervas: "Berta, a boticária", cozinha: "Zilda, a taberneira" };
+const DE: Record<Oficina, string> = { forja: "Nilo, o ferreiro", costura: "Gaspar, na barraca de panos", runas: "Vasco, o gravador", ervas: "Berta, a boticária", cozinha: "Zilda, a taberneira", moinho: "O moinho do seu terreno" };
 const desc = (id: string) => RECURSO[id]?.serve ?? ITEM_TPL[id].desc;
 const icone = (id: string) => (RECURSO[id] ? id : iconOf(id));
 // `usar`: já tem, quer saber pra que serve; sem ele, está faltando e quer saber onde achar. `botao`: ficha aberta, com o botão de ir
@@ -126,7 +126,7 @@ export function ReceitaFixa({ game, abre }: { game: P["game"]; abre: () => void 
   return (
     <button className={`q receita${pronta ? " ready" : ""}`} onClick={abre}>
       <b>{nomeDe(r.sai[0])}</b>
-      {pronta ? <span>Tudo pronto. {DE[r.em].replace(",", " é")} de Tresvias.</span> : r.entra.map(([k, n]) => { const t = quantoPra(game.ch, r, k); return <span key={k} className={t >= n ? "ok" : ""}>{nomeDe(k)} <em>{t} / {n}</em></span>; })}
+      {pronta ? <span>{r.em === "moinho" ? "Tudo pronto. É no moinho do seu terreno." : `Tudo pronto. ${DE[r.em].replace(",", " é")} de Tresvias.`}</span> : r.entra.map(([k, n]) => { const t = quantoPra(game.ch, r, k); return <span key={k} className={t >= n ? "ok" : ""}>{nomeDe(k)} <em>{t} / {n}</em></span>; })}
     </button>
   );
 }

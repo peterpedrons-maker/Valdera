@@ -100,6 +100,10 @@ poe("pesca", [
   ["concha", ["Conchinha", "Concha de rio", "Concha azul", "Concha verde", "Concha negra", "Concha dourada"], 18, "Runa de bloqueio."],
   ["perola", ["Pérola fosca", "Pérola de rio", "Pérola negra", "Pérola verde", "Pérola azul", "Pérola dourada"], 0, "Achado raro. Melhora a Vara.", "achado"],
 ]);
+// a colheita do terreno próprio (terreno.ts). Não nasce no mundo, e comerciante não compra. Cada uma é de uma faixa só, então uma não serve no lugar da outra
+for (const [id, nome, tier] of [["trigo", "Trigo", "cru"], ["milho", "Milho", "baixo"], ["batata", "Batata", "medio"], ["cenoura", "Cenoura", "frio"], ["repolho", "Repolho", "alto"], ["abobora", "Abóbora", "topo"]] as [string, string, Grau][])
+  RECURSO[`${id}-${tier}`] = { id: `${id}-${tier}`, nome, tier, of: "plantio", peso: 0, junto: true, serve: id === "trigo" ? "No moinho vira farinha; no fogão, mingau e empadão." : "Sopão, empadão, massa e pão, no fogão." };
+RECURSO["farinha-cru"] = { id: "farinha-cru", nome: "Farinha", tier: "cru", of: "plantio", peso: 0, feito: true, serve: "Pão, empadão e massa de qualquer nível, no fogão." };
 export const SACO_MAX = 999;
 export const recursosDe = (of: OficioId, tier: Grau) => Object.values(RECURSO).filter((q) => q.of === of && q.tier === tier);
 
@@ -208,7 +212,7 @@ const fundo = (r: Regiao) => (r.mapa === "passo" && r.z - NZ < -80) || (r.mapa =
 export const REGIOES: Regiao[] = TODAS.map((r) => (fundo(r) ? { ...r, tier: "topo" } : r));
 
 // ------------------------------------------------------------------ receitas: sempre no balcão de alguém, nunca falham
-export type Oficina = "forja" | "costura" | "runas" | "ervas" | "cozinha";
+export type Oficina = "forja" | "costura" | "runas" | "ervas" | "cozinha" | "moinho"; // o moinho só existe no terreno próprio
 export interface Receita {
   id: string;
   em: Oficina;
@@ -309,6 +313,7 @@ export const RECEITAS: Receita[] = [
     }),
   ]; }),
   ...RECEITAS_C,
+  { id: "farinha-cru", em: "moinho", of: "cozinha", nivel: 1, grupo: "Moinho", sai: ["farinha-cru", 2], entra: [["trigo-cru", 3]], ouro: 1, xp: 8 },
   { id: "pocao-vida-p", em: "ervas", of: "ervas", nivel: 1, grupo: "Poções", sai: ["pocao-vida-p", 3], entra: [["folha-cru", 2]], ouro: 3, xp: 5 },
   { id: "pocao-mana-p", em: "ervas", of: "ervas", nivel: 2, grupo: "Poções", sai: ["pocao-mana-p", 3], entra: [["folha-cru", 1], ["raiz-cru", 1]], ouro: 3, xp: 5 },
   { id: "elixir-p", em: "ervas", of: "ervas", nivel: 6, grupo: "Elixires", sai: ["elixir-p", 2], entra: [["folha-cru", 2], ["raiz-cru", 1], ["flor-cru", 1]], ouro: 8, xp: 14 },

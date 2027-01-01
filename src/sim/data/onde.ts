@@ -6,7 +6,7 @@ import { PEOPLE, type Person } from "./people";
 
 // ONDE USAR E ONDE CONSEGUIR (REGRAS.md, "Fichas"). Tudo sai das regras que já existem (receitas, balcões, lojas, regiões de coleta): receita ou loja nova aparece nas
 // fichas sozinha. Só o que cai de monstro está escrito à mão, em CAI. A janela é src/ui/Onde.tsx
-export type Serv = "reforco" | "passa" | "runa" | "desmancha" | "lendaria" | "forja" | "costura" | "runas" | "ervas" | "cozinha" | "vende" | "armazem" | "leilao" | "voo";
+export type Serv = "reforco" | "passa" | "runa" | "desmancha" | "lendaria" | "forja" | "costura" | "runas" | "ervas" | "cozinha" | "moinho" | "vende" | "armazem" | "leilao" | "voo";
 const oficina = (o: Oficina) => (p: Person) => p.oficina === o, refino = (p: Person) => p.service === "refino", grava = (p: Person) => p.service === "gravacao";
 // nome no guia, o que é, em que aba do balcão, e quem faz
 export const SERV: Record<Serv, { nome: string; diz: string; aba?: string; faz: (p: Person) => boolean }> = {
@@ -18,6 +18,7 @@ export const SERV: Record<Serv, { nome: string; diz: string; aba?: string; faz: 
   costura: { nome: "Fazer roupa de couro e de pano", diz: "Também curte couro e tece pano.", aba: "Costurar", faz: oficina("costura") },
   ervas: { nome: "Fazer poções e tônicos", diz: "Com as ervas que você colhe.", aba: "Fazer poções", faz: oficina("ervas") },
   cozinha: { nome: "Cozinhar", diz: "Prato dá força por um tempo. O peixe você pesca.", aba: "Cozinha", faz: oficina("cozinha") },
+  moinho: { nome: "Moer trigo", diz: "Três de trigo viram duas de farinha. O moinho fica no seu terreno, no Campo Novo.", faz: () => false },
   desmancha: { nome: "Desmanchar item", diz: "Vira material pro seu ofício. Com o Martelo de Desmanche na mochila, dá pra fazer em qualquer lugar.", aba: "Desmanchar", faz: refino },
   lendaria: { nome: "Despertar item lendário", diz: "Em cinco passos ele fica mais forte e solta o poder dele.", aba: "Lendárias", faz: refino },
   vende: { nome: "Vender o que sobrou", diz: "Qualquer comerciante compra. Marque o que não quer mais e venda tudo de uma vez.", aba: "Vender", faz: (p) => !!p.buys },
@@ -31,7 +32,7 @@ export const quemFaz = (s: Serv) => Object.keys(PEOPLE).filter((id) => SERV[s].f
 export function funcaoDe(id: string): string {
   const p = PEOPLE[id]; if (!p) return "";
   if (p.service) return { refino: "Reforça itens", gravacao: "Runas e encaixes", leilao: "Leilão", armazem: "Armazém" }[p.service as "refino"] ?? "";
-  if (p.oficina) return { forja: "Forja e ferramentas", costura: "Costura roupas", runas: "Faz runas", ervas: "Poções", cozinha: "Cozinha" }[p.oficina];
+  if (p.oficina) return { forja: "Forja e ferramentas", costura: "Costura roupas", runas: "Faz runas", ervas: "Poções", cozinha: "Cozinha", moinho: "" }[p.oficina];
   if (p.viagem?.length) return p.viagem.some((v) => v.voo) ? "Grifo e montarias" : "Carroça";
   if (p.sells?.length) return p.sells.some((k) => k.startsWith("pocao-")) ? "Poções" : "Loja";
   return p.buys ? "Loja" : "";
