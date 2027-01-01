@@ -62,17 +62,26 @@ export function Comparada(p: P & { it: ItemInstance; from: From | "loja"; price?
   const w = emUso(p.game, p.it, p.from);
   if (!w) return <ItemInfo {...p} />;
   const eu = p.game.ch.d.cls, a = statsDe(eu, itemStats(w)), b = statsDe(eu, itemStats(p.it)), tw = tpl(w.tpl), t = tpl(p.it.tpl), n = (v: number, k?: StatKey) => `${(Math.round(v * 10) / 10).toLocaleString("pt-BR")}${k && PCT_STATS.has(k) ? "%" : ""}`;
-  const cab = (it: ItemInstance, usa: boolean) => { const q = tpl(it.tpl); return <div className={usa ? "usa" : ""}><em>{usa ? "Equipado" : DE_ONDE[p.from] ?? "Este"}</em><span className="pic"><Icon of="itens" id={iconOf(it.tpl)} /></span><b style={{ color: GRADE_COLOR[it.grade ?? "comum"] }}>{itemName(it)}</b><small>{GRADE_NAME[it.grade ?? "comum"]} · nível {q.level}</small></div>; };
   const linhas: { k: string; a: string; b: string; d: number; txt: string }[] = [];
-  const poe = (k: string, x: number, y: number, mostra: (v: number) => string, menor?: boolean) => { const d = Math.round((y - x) * 100) / 100; linhas.push({ k, a: x ? mostra(x) : "–", b: y ? mostra(y) : "–", d: menor ? -d : d, txt: menor ? (d < 0 ? "mais rápido" : "mais lento") : mostra(Math.abs(d)) }); }, red = (v: number, k: StatKey) => (PCT_STATS.has(k) ? Math.round(v * 10) / 10 : Math.round(v)); // a conta é com os números que se veem
-  for (const k of new Set([...Object.keys(a), ...Object.keys(b)]) as Set<StatKey>) poe(STAT_NAMES[k], red(a[k] ?? 0, k), red(b[k] ?? 0, k), (v) => n(v, k));
-  if (tw.arm && t.arm) poe("Tempo do golpe", tw.arm.time, t.arm.time, (v) => `${v.toLocaleString("pt-BR")} s`, true), poe("Alcance", tw.arm.range, t.arm.range, String);
-  if (w.sockets || p.it.sockets) poe("Encaixes", w.sockets ?? 0, p.it.sockets ?? 0, String);
+  const red = (v: number, k: StatKey) => (PCT_STATS.has(k) ? Math.round(v * 10) / 10 : Math.round(v)); // a conta é a do que está escrito, sem casa escondida
+  const poe = (k: string, x: number, y: number, mostra: (v: number) => string, menor?: boolean) => { const d = Math.round((y - x) * 100) / 100; linhas.push({ k, a: x ? mostra(x) : "–", b: y ? mostra(y) : "–", d: menor ? -d : d, txt: menor ? (d < 0 ? "Golpe mais rápido" : "Golpe mais lento") : `${mostra(Math.abs(d))} de ${k.replace(/^\p{Lu}(?=\p{Ll})/u, (c) => c.toLowerCase())}` }); };
+  for (const k of new Set([...Object.keys(b), ...Object.keys(a)]) as Set<StatKey>) poe(STAT_NAMES[k], red(a[k] ?? 0, k), red(b[k] ?? 0, k), (v) => n(v, k));
+  if (tw.arm && t.arm) { poe("Golpe a cada", tw.arm.time, t.arm.time, (v) => `${v.toLocaleString("pt-BR")} s`, true); if (tw.arm.range !== t.arm.range || t.arm.range > 1) poe("Alcance", tw.arm.range, t.arm.range, String); }
+  if (w.sockets || p.it.sockets) { const x = w.sockets ?? 0, y = p.it.sockets ?? 0; poe("Encaixes", x, y, String); linhas[linhas.length - 1].txt = `${Math.abs(y - x)} encaixe${Math.abs(y - x) > 1 ? "s" : ""}`; }
+  // duas fichas iguais, lado a lado, com as linhas na mesma altura: a do item e a do que está no corpo. Embaixo, o que muda se trocar
+  const ficha = (it: ItemInstance, usa: boolean) => (
+    <section className={usa ? "usa" : ""}>
+      <em>{usa ? "Equipado" : DE_ONDE[p.from] ?? "Este"}</em>
+      <div className="quem"><span className="pic"><Icon of="itens" id={iconOf(it.tpl)} /></span><div><b style={{ color: GRADE_COLOR[it.grade ?? "comum"] }}>{itemName(it)}</b><small>Nível {tpl(it.tpl).level}</small></div></div>
+      <dl>{linhas.map((l) => <div key={l.k} className={l.d ? "" : "igual"}><dt>{l.k}</dt><dd>{usa ? l.a : l.b}</dd></div>)}</dl>
+    </section>
+  );
+  const ganha = linhas.filter((l) => l.d > 0), perde = linhas.filter((l) => l.d < 0), lado = (l: typeof linhas, c: string, tit: string) => l.length > 0 && <div className={c}><b>{tit}</b><ul>{l.map((q) => <li key={q.k}>{q.txt}</li>)}</ul></div>;
   return (
     <div className="cmp">
-      <header>{cab(w, true)}{cab(p.it, false)}</header>
       <Exige game={p.game} hud={p.hud} it={p.it} />
-      <table><tbody>{linhas.map((l) => <tr key={l.k} className={l.d ? "" : "igual"}><td>{l.a}</td><th>{l.k}</th><td className={l.d > 0 ? "good" : l.d < 0 ? "bad" : ""}>{l.b}</td><td className={l.d > 0 ? "good" : l.d < 0 ? "bad" : ""}>{l.d ? `${l.d > 0 ? "▲" : "▼"} ${l.txt}` : "="}</td></tr>)}</tbody></table>
+      <div className="fichas">{ficha(p.it, false)}{ficha(w, true)}</div>
+      <div className="troca">{ganha.length || perde.length ? <>{lado(ganha, "ganha", "Trocando, você ganha")}{lado(perde, "perde", ganha.length ? "e perde" : "Trocando, você perde")}</> : <p>As duas dão a mesma coisa.</p>}</div>
       <ItemInfo {...p} resto />
     </div>
   );

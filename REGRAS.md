@@ -1339,6 +1339,7 @@ Pedido do dono, 31/12/2026: "todos os comerciantes precisam ter opções de vend
 - **Vender:** marca na mochila (uma a uma, "Peças comuns", "Até encantadas"), vê a conta e vende tudo de uma vez (`vendeLote`). Peça rara, reforçada, com runa ou feita à mão pede confirmação, e não entra nos botões de marcar.
 - **Botão direito num item da mochila só marca:** nada se vende sem apertar Vender.
 - **Pegar de volta:** as últimas 42 coisas vendidas (`RECOMPRA`, uma mochila cheia), pelo mesmo preço que recebeu, em qualquer comerciante e mesmo depois de sair do jogo.
+- **Comparar** (`Comparada`, em `Windows.tsx`): em cima, o que a peça exige, em plaquinhas (verde se tem, vermelha com o que falta); duas fichas lado a lado, a do item e a do que está no corpo (moldura dourada, "Equipado"), com as linhas na mesma altura; embaixo, "Trocando, você ganha" e "e perde".
 - **Comprar:** prateleiras por tipo, comparação com o que está no corpo e quantidade.
 - **Reforçar** já abre com a arma na bigorna. **Runas:** o item no meio, os encaixes como soquetes, as runas que servem nele (e as que faltam, com onde conseguir) e a chance de cada nível.
 
