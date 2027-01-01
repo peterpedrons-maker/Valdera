@@ -29,6 +29,7 @@ import { SORTE_GRUPO } from "./social/regras";
 import { DE_GRUPO, FIRME, firma, LIMPA, forteEm, LARGO_MAX, largo, reparte, ECO, TREINO_HAB, SKILL, classSkills, skillDot, saltos, skillCd, skillConj, skillMp, skillPower, skillVal, trainCap, type Skill, type SkillKind } from "./data/skills";
 import { DA_CLASSE, atrasadas, rollDrops, type Drop } from "./loot";
 import { spawnMonster, type MState, type MonsterSim, type Vec3 } from "./monsterAI";
+import { meio, verDe } from "./data/versoes";
 import { MONSTERS, monsterStats } from "./data/monsters";
 import { FEROZ_CONTA, MAX_LEVEL, acima, xpPorNivel } from "./progression";
 import type { Rng } from "./rng";
@@ -2053,7 +2054,7 @@ export class TileWorld {
       for (let k = 0; k < 24; k++) {
         const x = cx + this.rng.int(-3, 3), y = cz + this.rng.int(-3, 3);
         if (!this.free(x, y) || cheb(x, y, this.me.x, this.me.z) < 9 || this.outros.some((o) => cheb(x, y, o.me.x, o.me.z) < 9)) continue;
-        const pos = this.mkPos(), sim = spawnMonster(z.monster, this.rng.int(...z.levels), x, y, zone, pos, this.mkPos(), this.rng);
+        const pos = this.mkPos(), sim = spawnMonster(z.monster, this.rng.int(...z.levels), x, y, zone, pos, this.mkPos(), this.rng, verDe(z.monster, meio(z)));
         this.enlist(this.mk(sim, x, y, pos, zone, gid));
         break;
       }
@@ -2076,7 +2077,7 @@ export class TileWorld {
       while (ring.length && k < who.length) {
         const [x, y] = ring.splice(this.rng.int(0, ring.length - 1), 1)[0];
         if (!this.free(x, y) || this.map.portal?.(x, y)) continue;
-        const pos = this.mkPos(), sim = spawnMonster(who[k], this.rng.int(...z.levels), x, y, zone, pos, this.mkPos(), this.rng);
+        const pos = this.mkPos(), sim = spawnMonster(who[k], this.rng.int(...z.levels), x, y, zone, pos, this.mkPos(), this.rng, verDe(who[k], meio(z)));
         const boss = lead && !k;
         if (boss && s) {
           const t = sim.tpl;

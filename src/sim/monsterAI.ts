@@ -1,4 +1,5 @@
-import { MONSTERS, monsterStats, type MonsterStats, type MonsterTpl } from "./data/monsters";
+import { monsterStats, type MonsterStats, type MonsterTpl } from "./data/monsters";
+import { comVer, verDe } from "./data/versoes";
 import type { Rng } from "./rng";
 
 // IA e física dos monstros, em dados puros (posição é qualquer objeto {x, y, z}). A
@@ -58,8 +59,8 @@ const G = 30;
 const LEASH = 15;
 
 let nextId = 1;
-export function spawnMonster(tplId: string, level: number, x: number, z: number, pack: number, pos: Vec3, vel: Vec3, rng: Rng): MonsterSim {
-  const t = MONSTERS[tplId];
+export function spawnMonster(tplId: string, level: number, x: number, z: number, pack: number, pos: Vec3, vel: Vec3, rng: Rng, ver = verDe(tplId, level)): MonsterSim {
+  const t = comVer(tplId, ver);
   const stats = monsterStats(t, level);
   pos.x = x;
   pos.y = 0;

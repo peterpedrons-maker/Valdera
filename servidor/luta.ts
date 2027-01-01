@@ -427,7 +427,7 @@ export class Luta {
       if (!o || o.W.A !== J.W.A || cheb(o.W.me.x, o.W.me.z, m.x, m.z) > VISTA) continue;
       (o.ch.d.feitos ??= { a: 0, c: 0 }).a++;
       if (!m.sim.tpl.boss) abateu(o.ch.d, m.sim.tpl.id, so, false);
-      for (const q of QUESTS) { contaNa(q, o.ch.d.quests?.[q.id], m.sim.tpl.id); }
+      for (const q of QUESTS) { contaNa(q, o.ch.d.quests?.[q.id], m.sim.tpl.id, m.sim.tpl.ver); }
     }
   }
   // ------------------------------------------------------------------ o que cada um fica sabendo

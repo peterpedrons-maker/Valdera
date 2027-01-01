@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import type { MonsterSim } from "../sim/monsterAI";
+import type { MonsterTpl } from "../sim/data/monsters";
 import type { Appearance, Equipment } from "./gear";
 import { HERO_SCALE, Hero } from "./hero";
 import type { WeaponId } from "./rig";
@@ -146,12 +147,34 @@ Object.assign(PESSOAS, {
   "a-duquesa": raro("dama-corte", { app: { dye: { "#c04a7a": "#6a3098", "#7a2a50": "#3e1a60" } }, eq: { head: "r-peruca", chest: "x-gala", shoulders: "gola-arcana", hands: "luvas-seda", back: "manto-real" }, w: ["wand", 2], k: 1.08 }),
   "eco-perdido": raro("eco-imperio", { app: { dye: { "#bcc7d4": "#a87af0", "#75849a": "#5a34a0", "#dde5ee": "#e0ccff", "#f0be4e": "#ffd8ff", "#dcd4c0": "#c8a8f0", "#2f56a6": "#5a2ab0", "#203a6e": "#34186a", "#e8b448": "#ffd8ff", "#7f8896": "#7a4ac0" } }, eq: { head: "p3-head", chest: "p3-chest", shoulders: "p3-shoulders", hands: "p3-hands", legs: "p3-legs", feet: "p3-feet", back: "manto-estrelado" }, w: ["sword", 2, 2], k: 1.12 }),
 } satisfies Record<string, Pessoa>);
+// VERSÕES mais fortes da mesma gente (sim/data/versoes.ts): a mesma arma e o mesmo jeito, com uma peça que se vê de longe e outra cor de roupa
+Object.assign(PESSOAS, {
+  "bandido@1": raro("bandido", { app: { shirt: "#5a3a34", pants: "#2e2a2c" }, eq: { ...PESSOAS.bandido.eq, head: "x-tricornio", shoulders: "x-ombreira-unica" } }),
+  "besteiro-bandido@1": raro("besteiro-bandido", { app: { hair1: "#8a8480", dye: { "#3f6a5a": "#8a2a2e" } }, eq: { ...PESSOAS["besteiro-bandido"].eq, head: "x-chapeu-ferro", shoulders: "x-ombreira-pele" } }),
+  "barrileiro@1": raro("barrileiro", { app: { shirt: "#8a3a24", hair1: "#8a3a1e", beard: "big", dye: { "#3f6a5a": "#d8401e" } }, eq: { ...PESSOAS.barrileiro.eq, shoulders: "x-ombreira-unica" } }),
+  "batedor-bandido@1": raro("batedor-bandido", { app: { hair1: "#8a2a24", hair2: "#c85a3a", shirt: "#2e3a4a", dye: LT("#3a3e4a", "#22242c", "#5e6474") }, eq: { ...PESSOAS["batedor-bandido"].eq, head: "x-bandana", shoulders: "x-ombreira-unica" } }),
+  "aldeao-corrompido@1": raro("aldeao-corrompido", { app: { skin: "#7a9488", hair1: "#2a2c28", shirt: "#4a3a4e", pants: "#2e2a34" }, eq: { ...PESSOAS["aldeao-corrompido"].eq, head: "x-chapeu-roto" } }),
+  "coveiro-corrompido@1": raro("coveiro-corrompido", { app: { skin: "#a8b0b4", hair1: "#c8c8c8", dye: { "#6a5a44": "#4a2a34", "#463a2c": "#2a1820" } }, eq: { ...PESSOAS["coveiro-corrompido"].eq, head: "x-capuz-sombra" } }),
+  "jacente@1": raro("jacente", { app: { dye: Object.fromEntries(Object.entries(PESSOAS.jacente.app.dye ?? {}).map(([k, c]) => [k, `#${new THREE.Color(c).multiply(new THREE.Color("#d8c08a")).getHexString()}`])) }, eq: { ...PESSOAS.jacente.eq, back: "capa-carmesim" } }),
+  "lenhador-perdido@1": raro("lenhador-perdido", { app: { hair1: "#3a2420", hair2: "#5a3a30", skin: "#b8a090", shirt: "#3a4a34", pants: "#2e2a28" }, eq: { ...PESSOAS["lenhador-perdido"].eq, head: "x-gorro-serra", shoulders: "x-ombreira-pele" } }),
+  "catador-brejo@1": raro("catador-brejo", { app: { shirt: "#5a4a3a", dye: { "#6a5a44": "#8a6a3a", "#463a2c": "#4a3420" } }, eq: { ...PESSOAS["catador-brejo"].eq, head: "x-chapeu-ferro", shoulders: "x-ombreira-unica" } }),
+  "desertor@1": raro("desertor", { app: { hair1: "#8a8480", pants: "#3a2a2e" }, eq: { ...PESSOAS.desertor.eq, shoulders: "ombreiras-aco", hands: "manoplas-aco" } }),
+  "cavaleiro-desertor@1": raro("cavaleiro-desertor", { app: { dye: { ...PL("#4a4a58", "#2a2a34", "#7a7a8c", "#c8a04a"), "#2f55a8": "#8a2428", "#203a78": "#4a1418" } }, eq: { ...PESSOAS["cavaleiro-desertor"].eq } }),
+  "arqueiro-desertor@1": raro("arqueiro-desertor", { app: { hair1: "#3a2a24", hair2: "#5a4438", dye: { "#4a8a4e": "#8a2e34", "#2f5f38": "#4a181e" } }, eq: { ...PESSOAS["arqueiro-desertor"].eq, shoulders: "x-ombreira-unica", hands: "bracadeiras-couro" } }),
+  "saqueador@1": raro("saqueador", { app: { dye: { "#e0d0b0": "#b83228", "#b8382c": "#e0b24a" } } }),
+  "saqueador@2": raro("saqueador", { app: { pants: "#3a3034", dye: { "#e0d0b0": "#34303a", "#b8382c": "#d8a83a" } }, eq: { ...PESSOAS.saqueador.eq, shoulders: "ombreiras-aco", hands: "manoplas-aco", legs: "grevas-aco" } }),
+  "lanceiro-saqueador@1": raro("lanceiro-saqueador", { app: { pants: "#2e2a34", dye: { "#e0d0b0": "#34303a", "#b8382c": "#c83a2e", "#a8382c": "#c83a2e" } }, eq: { ...PESSOAS["lanceiro-saqueador"].eq, shoulders: "ombreiras-aco" } }),
+  "atirador-funda@1": raro("atirador-funda", { app: { shirt: "#4a3a3e", pants: "#3a3034", dye: { "#3f6a5a": "#c83a2e" } }, eq: { ...PESSOAS["atirador-funda"].eq, shoulders: "x-ombreira-unica", hands: "bracadeiras-couro" } }),
+  "curandeira@1": raro("curandeira", { app: { dye: { "#c8c4d8": "#b8342e", "#8a86a4": "#7a1e1e", "#4a3e5e": "#3a3038", "#2a2238": "#b8342e", "#a88ad0": "#f0c860" } }, eq: { ...PESSOAS.curandeira.eq, shoulders: "gola-arcana" } }),
+} satisfies Record<string, Pessoa>);
 // o Eco do Império luta com a classe de quem encontra: mesma luz roxa, a arma muda
 for (const [cls, w] of Object.entries({ guerreiro: ["greatsword", 2], paladino: ["sword", 2, 2], cacador: ["bow", 2], barbaro: ["axe", 2], mago: ["staff", 2], clerigo: ["scepter", 50], bardo: ["lute", 50], ladino: ["daggers", 50] }) as [string, Pessoa["w"]][]) PESSOAS["eco-" + cls] = { ...PESSOAS["eco-imperio"], w };
 export const isPessoa = (id: string) => id in PESSOAS;
 const LOD = 1.6; // escultura mais grossa que a do jogador: monta bem mais rápido
 export const prebuildPessoa = (body: string) => { const { app, eq, w } = PESSOAS[body]; adiantarCorpo({ ...MAN, ...app }, eq, LOD), adiantarArma(w[0], w[1], w[2] ?? null); };
 
+// o raro com roupa dele; a versão da espécie com a dela ("saqueador@1"); e o resto com a do bando
+export const vesteDe = (t: MonsterTpl) => (t.rare && PESSOAS[t.id] ? t.id : t.ver && PESSOAS[`${t.id}@${t.ver}`] ? `${t.id}@${t.ver}` : (t.body ?? t.id));
 export class PersonView {
   group: THREE.Group;
   readonly lean = LEAN;
@@ -166,7 +189,7 @@ export class PersonView {
   private glow: THREE.Color | null;
   private op = 1;
 
-  constructor(private sim: MonsterSim, scene: THREE.Scene, body = sim.tpl.rare && PESSOAS[sim.tpl.id] ? sim.tpl.id : (sim.tpl.body ?? sim.tpl.id)) {
+  constructor(private sim: MonsterSim, scene: THREE.Scene, body = vesteDe(sim.tpl)) {
     const d = (this.d = PESSOAS[body]), h = (this.h = new Hero(scene));
     h.setOutfit(d.w[0], { ...MAN, ...d.app }, d.eq, d.w[1], d.w[2] ?? null, LOD);
     h.facing = sim.facing;

@@ -1,4 +1,4 @@
-import { MONSTERS } from "./monsters";
+import { doNivel } from "./versoes";
 import type { Mapa } from "./passagens";
 import type { SpawnZone } from "./spots";
 
@@ -8,7 +8,7 @@ import type { SpawnZone } from "./spots";
 // mapa de propósito: o cenário se monta por elas, e aqui nada muda de lugar
 const f = (monster: string, levels: [number, number], ...onde: [number, number][]): SpawnZone[] => onde.map(([x, z]) => ({
   monster, x, z, radius: 9, groups: 1, groupSize: [1, 1], respawn: 12, levels, feroz: true,
-  spot: { id: `f-${monster}-${Math.abs(x)}-${Math.abs(z)}`, name: `${MONSTERS[monster].name} Feroz`, lider: "", renda: "equip", modo: "cuidado", dica: "Fica sempre sozinho, bate forte e aguenta muito. Volta no mesmo lugar logo depois de cair." },
+  spot: { id: `f-${monster}-${Math.abs(x)}-${Math.abs(z)}`, name: `${doNivel(monster, (levels[0] + levels[1]) / 2).name} Feroz`, lider: "", renda: "equip", modo: "cuidado", dica: "Fica sempre sozinho, bate forte e aguenta muito. Volta no mesmo lugar logo depois de cair." },
 }));
 export const ISOLADOS: Record<Mapa, SpawnZone[]> = {
   vale: [

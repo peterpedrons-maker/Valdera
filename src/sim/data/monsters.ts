@@ -117,6 +117,9 @@ export interface MonsterTpl {
   radius: number;
   scale: number;
   body?: string; // desenho usado (senão, o próprio id)
+  ver?: number; // que versão da espécie é (versoes.ts)
+  vk?: number; // o tamanho dela em relação à espécie
+  det?: string; // e o detalhe que leva no corpo (game/bichos/marcas.ts); "@" é roupa própria (pessoas.ts)
   tint?: string; // raro: o corpo do parente, com outra luz
   drops: { gold: number; potHp: number; potMp: number; equip: number; refine: number };
   // golpe especial: avisa com quadrados vermelhos antes de cair, e dá pra sair andando

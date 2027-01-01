@@ -28,7 +28,6 @@ import { PORAO_ENTRADA } from "@/sim/data/porao";
 import { CASULOS_ENTRADA } from "@/sim/data/casulos";
 import { SERRARIA_ENTRADA } from "@/sim/data/serraria";
 import { MOINHO_ENTRADA } from "@/sim/data/moinho";
-import { MONSTERS } from "@/sim/data/monsters";
 import { LUGARES_M } from "@/sim/data/morro";
 import { NV_MAPA, entraEm } from "@/sim/data/passagens";
 import { REGIOES_M, SAIDAS, TERRAS_M, VISTA_MUNDO, contornoM, meioDe, quadro, regiaoDe, type RegiaoM, type TerraId } from "@/sim/data/mundo";
@@ -36,7 +35,8 @@ import { NIVEL_T, OFICIOS } from "@/sim/data/oficios";
 import type { Mapa } from "@/sim/data/passagens";
 import { MARCOS, PEDRAS, PORTAL_GRUPO, VIAGEM } from "@/sim/data/pedras";
 import { PORTAO_TERRA } from "@/sim/data/terreno";
-import { PEOPLE, QUESTS, alvosDe } from "@/sim/data/people";
+import { PEOPLE, QUESTS, eAlvo } from "@/sim/data/people";
+import { doNivel, meio, verDe } from "@/sim/data/versoes";
 import { ferozVale, LIDER_A_CADA, MODO, RENDA, type SpawnZone } from "@/sim/data/spots";
 import { ZONAS } from "@/sim/data/lugares";
 import { ACIMA_LIVRE, FEROZ_CONTA, xpPorNivel } from "@/sim/progression";
@@ -250,15 +250,15 @@ function Regiao({ game, hud, m, viu, vai, avisa }: P & { m: Mapa; viu: (m: Mapa)
   const pct = (x: number, z: number): [number, number] => [((x - vista[0]) / L) * 100 * F, ((z - vista[1]) / L) * 100 * F]; // em partes da tela, não da folha
   const coletas = (ve.coleta ? regioesDe(m) : []).map((r) => ({ r, p: spots.some((s) => Math.hypot(s.x - r.x, s.z - r.z) < (L * 0.05) / F) ? (L * 0.045) / F : 0 })), entradas = ENTRADAS.filter((e) => e[0] === m); // `p`: sai de baixo do número do lugar de caça
   // do seu nível (ou da sua missão): a marca com o número. Os outros ficam num pontinho da cor do perigo
-  const alvos = new Set(hud.quests.filter((e) => !e.done && !e.ready).flatMap((q) => alvosDe(QUESTS.find((d) => d.id === q.id)!)));
-  const meu = (z: SpawnZone) => { const k = (z.levels[0] + z.levels[1]) / 2; return (k >= hud.level - 1.5 && k <= hud.level + 1.5) || quem(z).some(([n]) => alvos.has(n)); };
+  const alvos = hud.quests.filter((e) => !e.done && !e.ready).map((q) => QUESTS.find((d) => d.id === q.id)!), temAlvo = (z: SpawnZone, q: (typeof alvos)[number]) => quem(z).some(([n]) => eAlvo(q, n, verDe(n, meio(z))));
+  const meu = (z: SpawnZone) => { const k = (z.levels[0] + z.levels[1]) / 2; return (k >= hud.level - 1.5 && k <= hud.level + 1.5) || alvos.some((q) => temAlvo(z, q)); };
   const escolhido = spots.find((z) => z.spot!.id === sel), ficha = (z: SpawnZone) => {
     const s = z.spot!, vivo = game.world.spots.find((q) => q.id === s.id);
     return (
       <>
         <h5>{s.name}</h5>
         <p>Níveis {z.levels[0]} a {z.levels[1]} · {z.feroz ? "um só, que volta depois de cair" : `${z.groups} bandos`}</p>
-        {!z.feroz && <p>{quem(z).map(([n, k]) => `${k > 1 ? `${k} × ` : ""}${MONSTERS[n].name}`).join(", ")}</p>}
+        {!z.feroz && <p>{quem(z).map(([n, k]) => `${k > 1 ? `${k} × ` : ""}${doNivel(n, meio(z)).name}`).join(", ")}</p>}
         <p className="good">{z.feroz ? `Muito mais forte, e vale ${Math.round(ferozVale(z.levels[0]))} vezes a experiência do comum` : RENDA[s.renda].nome}</p>
         {(() => { const k = xpPorNivel(hud.level, z.levels[1] - (z.feroz ? FEROZ_CONTA : 0)); const alto = z.levels[1] - hud.level > ACIMA_LIVRE; return alto ? <p className="bad">Muito acima do seu nível: você tira menos dano deles e apanha mais</p> : k < 1 && <p className="dim">Abaixo do seu nível: rende só {Math.round(k * 100)}% da experiência</p>; })()}
         <p>O que mais cai aqui: <b>{[...new Set([conjuntoDe(z.levels[0]), conjuntoDe(z.levels[1])])].map((k) => (k ? `Conjunto ${CONJUNTO[k].de}` : `equipamento de nível ${LISO}`)).join(" e ")}</b></p>
@@ -291,7 +291,7 @@ function Regiao({ game, hud, m, viu, vai, avisa }: P & { m: Mapa; viu: (m: Mapa)
         <>
           {F > 1.9 && cidades.map(({ p }) => { const u = img(`c-${p.id}`); return u && <img key={"c" + p.id} className="de-perto" src={u} alt="" draggable={false} style={{ ...pos(p.x - PERTO, p.z - c - PERTO), width: `${((PERTO * 2) / L) * 100}%` }} />; })}
           <svg viewBox={vb} className="so">
-            {hud.quests.filter((e) => !e.done && !e.ready).flatMap((q) => spots.filter((z) => quem(z).some(([n]) => alvosDe(QUESTS.find((d) => d.id === q.id)!).includes(n))).map((z) => <circle key={q.id + z.spot!.id} cx={z.x} cy={z.z - c} r={z.radius} className="caca" />))}
+            {alvos.flatMap((q) => spots.filter((z) => temAlvo(z, q)).map((z) => <circle key={q.id + z.spot!.id} cx={z.x} cy={z.z - c} r={z.radius} className="caca" />))}
           </svg>
           {nomes.map((n, i) => <span key={n.t} className={`area ${n.c}${cheio ? " cheia" : ""}`} style={{ left: `${lugar[i][0] / F}%`, top: `${lugar[i][1] / F}%` }}>{n.t}</span>)}
           {entradas.map(([, n, [x, z], t]) => <button key={n} className="cave" aria-label={`${n}. Ir até lá`} style={pos(x, z - c)} onClick={() => anda(x, z)} {...tipFor(() => <><h5>{n}</h5><p>{t}</p></>)}><i /></button>)}

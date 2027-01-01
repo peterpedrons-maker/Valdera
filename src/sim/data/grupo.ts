@@ -25,7 +25,7 @@ export const porteEspecial = (n: number, chefe: boolean, chamado = false) => { c
 export const defesaDeTanque = (nv: number) => 9.4 * nv ** 1.126;
 export const esmaga = (nv: number, def: number) => { const q = defesaDeTanque(nv) / Math.max(1, def); return q > 1 ? Math.min(6, q ** 6) : q > 0.75 ? 1 : Math.max(0.35, (q / 0.75) ** 1.35); };
 // golpe avisado de chefe na masmorra de grupo: parte da vida de quem ficou no vermelho, vezes a força do golpe. Não olha armadura: senão o tanque ignorava a luta
-export const VERMELHO = 0.24;
+export const VERMELHO = 0.25;
 // recarga das poções, em segundos; vida e mana, cada uma com a sua. No mundo todo é quase na hora (pedido do dono), masmorra comum inclusive. Só na masmorra de
 // grupo, a que é uma cópia do grupo, ela pesa: com um segundo, um tanque bebia cem numa luta e ninguém precisava de quem curasse
 export const POCAO_S = 1.5, MANA_S = 2, POCAO_GRUPO_S = 30, MANA_GRUPO_S = 12;

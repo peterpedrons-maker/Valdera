@@ -1,7 +1,8 @@
 import type { Postura } from "../data/mecanicas";
 import type { Banca } from "../social/tipos";
 import type { CharEvent, CharacterData } from "../character";
-import { MONSTERS, type MonsterTpl } from "../data/monsters";
+import type { MonsterTpl } from "../data/monsters";
+import { comVer } from "../data/versoes";
 import type { MState } from "../monsterAI";
 import type { Ponto, PontoVisto } from "../coleta";
 import type { ItemInstance } from "../types";
@@ -14,7 +15,7 @@ export const ESTADOS: MState[] = ["idle", "wander", "chase", "windup", "strike",
 const DO_SIM = ["act", "actN", "vez", "corta", "prep", "onda", "gap", "tom", "cast", "hold", "phase", "hide", "shut", "grow", "rage"] as const;
 const TEMPOS = ["stun", "slowT", "rootT", "weakT", "markT", "dullT", "tauntT", "muteT", "lureT"] as const; // o desenho só quer saber se está valendo
 export type Jeito = Record<string, unknown>;
-export interface Bicho { id: number; de: string; dif?: Partial<MonsterTpl>; nv: number; max: number; casa: [number, number]; quem?: string } // quem: é o vulto deste jogador (pvp.ts)
+export interface Bicho { id: number; de: string; v?: number; dif?: Partial<MonsterTpl>; nv: number; max: number; casa: [number, number]; quem?: string } // v: a versão da espécie (versoes.ts) · quem: é o vulto deste jogador (pvp.ts)
 // número, quadrado, segundos do passo, vida, rumo, estado, há quanto tempo está nele, e o jeito (só quando muda)
 export type PassoBicho = [id: number, x: number, z: number, dur: number, hp: number, lado: number, estado: number, t: number, jeito?: Jeito];
 export interface Corpo { id: number; m: number; nome: string; x: number; z: number; ouro: number; itens: ItemInstance[]; meu: boolean; pele: number; grau?: Ponto["tier"]; chao?: 1; dono?: string; b?: Bicho } // b: de que bicho é, pra quem chegou depois de ele cair. dono: de quem é, quando não é sua
@@ -38,12 +39,12 @@ export type Quer =
 const r2 = (n: number) => Math.round(n * 100) / 100;
 // o que este bicho tem de diferente do modelo (líder do lugar, espelho da sua classe, quem mudou de forma)
 function diferenca(t: MonsterTpl): Partial<MonsterTpl> | undefined {
-  const b = MONSTERS[t.id] as unknown as Record<string, unknown> | undefined, o: Record<string, unknown> = {};
+  const b = comVer(t.id, t.ver) as unknown as Record<string, unknown> | undefined, o: Record<string, unknown> = {};
   if ((b as unknown) === t) return undefined;
   for (const [k, v] of Object.entries(t)) if (k !== "drops" && JSON.stringify(v) !== JSON.stringify(b?.[k])) o[k] = v;
   return Object.keys(o).length ? (o as Partial<MonsterTpl>) : undefined;
 }
-export const bicho = (m: Mob): Bicho => ({ ...(m.gente && { quem: m.gente.eu }), id: m.id, de: m.sim.tpl.id, dif: diferenca(m.sim.tpl), nv: m.sim.level, max: m.sim.stats.hpMax, casa: m.home });
+export const bicho = (m: Mob): Bicho => ({ ...(m.gente && { quem: m.gente.eu }), id: m.id, de: m.sim.tpl.id, ...(m.sim.tpl.ver && { v: m.sim.tpl.ver }), dif: diferenca(m.sim.tpl), nv: m.sim.level, max: m.sim.stats.hpMax, casa: m.home });
 export function jeito(m: Mob): Jeito {
   const o: Jeito = {}, s = m.sim as unknown as Record<string, unknown>, q = m as unknown as Record<string, number>;
   for (const k of DO_SIM) if (s[k]) o[k] = typeof s[k] === "number" ? r2(s[k] as number) : s[k];

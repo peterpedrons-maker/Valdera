@@ -2,6 +2,7 @@ import * as THREE from "three";
 import type { MonsterSim } from "../sim/monsterAI";
 import { animeMaterial } from "./materials";
 import { ENFEITES } from "./bichos/enfeites";
+import { marcaDe, temMarca } from "./bichos/marcas";
 import { E, type Act, type Def, type V3 } from "./bichos/base";
 import { defDe, temBicho } from "./bichos/esculpe";
 import { CorpoHeroi, preparaCorpo, temFigurino } from "./corpo-heroi";
@@ -98,7 +99,7 @@ export class CreatureView {
     this.def = g.def;
     this.mat = animeMaterial({ vertexColors: true, char: true, fur: g.def.fur });
     const [lo, hi] = sim.tpl.levels;
-    this.size = g.def.scale * ((sim.tpl.body && sim.tpl.body !== sim.tpl.id) || g.def.fur ? sim.tpl.scale : 1) * (1 + Math.min(1, max(0, (sim.level - lo) / max(1, hi - lo))) * 0.14);
+    this.size = g.def.scale * ((sim.tpl.body && sim.tpl.body !== sim.tpl.id) || g.def.fur ? sim.tpl.scale : (sim.tpl.vk ?? 1)) * (1 + Math.min(1, max(0, (sim.level - lo) / max(1, hi - lo))) * 0.14);
     this.B = g.def.bones.map(() => new THREE.Bone());
     g.def.bones.forEach((b, i) => {
       const o = this.B[i], pa = b.parent < 0 ? [0, 0, 0] : g.def.bones[b.parent].at;
@@ -120,6 +121,11 @@ export class CreatureView {
       this.malha = m;
     } else this.corpo = new CorpoHeroi(this.root, g.def, sim.tpl.id, this.mat, sim.tpl.body);
     for (const s of g.sheets) {
+      const q = new THREE.Mesh(s.geo, this.mat);
+      q.castShadow = true;
+      this.B[s.bone].add(q);
+    }
+    if (sim.tpl.det && temMarca(sim.tpl.det) && !g.corpo) for (const s of marcaDe(sim.tpl.det, sim.tpl.body ?? sim.tpl.id, g.def)) {
       const q = new THREE.Mesh(s.geo, this.mat);
       q.castShadow = true;
       this.B[s.bone].add(q);

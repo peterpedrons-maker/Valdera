@@ -17,6 +17,7 @@ import { PixelRenderer } from "../src/game/render";
 import { loadSurfaces } from "../src/game/surface";
 import { MAIN_OF, type WeaponId } from "../src/game/rig";
 import { Rng } from "../src/sim/rng";
+import { comVer } from "../src/sim/data/versoes";
 import { spawnMonster } from "../src/sim/monsterAI";
 import { MONSTERS } from "../src/sim/data/monsters";
 ESCULTOR.agora = true;
@@ -106,6 +107,14 @@ export const estudio = {
       v.update(dt);
     } });
     return v;
+  },
+  // versão de uma espécie (sim/data/versoes.ts)
+  versao(id: string, ver: number, x: number, z: number, facing: number) {
+    const t = comVer(id, ver), m = spawnMonster(id, t.levels[0], X0 + x, 150 + z, 0, new THREE.Vector3(), new THREE.Vector3(), new Rng(3), ver);
+    m.facing = facing;
+    const v = isPessoa(t.body ?? id) || isPessoa(id) ? new PersonView(m, scene) : new CreatureView(m, scene);
+    things.push({ update(dt) { m.t = 0.1; v.update(dt); } });
+    return t.name;
   },
   // chefe no meio de um golpe: fase < 1 armando; de 1 a 2, da pancada até soltar
   chefe(id: string, x: number, z: number, facing: number, act: string, fase: number) {

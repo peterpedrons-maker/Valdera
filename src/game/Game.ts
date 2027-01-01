@@ -19,6 +19,7 @@ import { Character, hoje, saveCharacter, type CharacterData } from "../sim/chara
 import { iconOf, ITEM_TPL, tpl } from "../sim/data/items";
 import { MEC_CHEFE } from "../sim/data/mec-chefes";
 import { MONSTERS, type MonsterTpl } from "../sim/data/monsters";
+import { VERSOES, doNivel, meio } from "../sim/data/versoes";
 import { nvMin, type Service, type Viagem, PEOPLE, QUESTS, contaNa, donoDe, estadoDe, missaoDe } from "../sim/data/people";
 import { NOTAS } from "../sim/data/notas";
 import { firma, SKILL, classSkills, TRAIN_NAME, skillCd, skillMp } from "../sim/data/skills";
@@ -48,7 +49,7 @@ import { GolpesFx } from "./golpes-fx";
 import { MecFx } from "./mec-fx";
 import { MiraFx } from "./mira";
 import { novaLeva } from "./escultor";
-import { PersonView, isPessoa, prebuildPessoa } from "./pessoas";
+import { PersonView, isPessoa, prebuildPessoa, vesteDe } from "./pessoas";
 import { Ground, ILLS, ills } from "./perigo";
 import { fighter } from "../sim/prova";
 import { Esqueleto } from "./esqueleto";
@@ -1571,7 +1572,7 @@ export class Game {
       if (e.mob.sim.tpl.boss && e.mob.sim.tpl.desafio) this.say(`${e.mob.sim.tpl.name} só volta amanhã.`, "#cfc4a8");
       for (const q of QUESTS) {
         const s = this.ch.d.quests![q.id];
-        if (this.espelho || !contaNa(q, s, e.mob.sim.tpl.id)) continue; // no online o servidor conta (contaMissoes)
+        if (this.espelho || !contaNa(q, s, e.mob.sim.tpl.id, e.mob.sim.tpl.ver)) continue; // no online o servidor conta (contaMissoes)
         this.contou(q, s.n);
       }
       if (!this.espelho) { const f = (this.ch.d.feitos ??= { a: 0, c: 0 }); f.a++; if (e.mob.sim.tpl.boss) f.c++; abateu(this.ch.d, e.mob.sim.tpl.id, true, (e.mob.porte?.hp ?? 1) > 1); }
@@ -2001,16 +2002,17 @@ export class Game {
     return this.montadas[this.region]?.land ?? this.landV;
   }
   // esculpe em segundo plano os bichos do lugar, dos mais perto pros mais longe, pra já estarem prontos ao chegar neles
-  private adianta(zones: { monster: string; x: number; z: number; mix?: [string, number][] }[]) {
+  private adianta(zones: { monster: string; x: number; z: number; levels: [number, number]; mix?: [string, number][] }[]) {
     novaLeva();
     vozesDe(zones.flatMap((q) => (q.mix ? q.mix.map((e) => MONSTERS[e[0]]) : [MONSTERS[q.monster]])));
     const { x, z } = this.world.me, d = (q: { x: number; z: number }) => Math.hypot(q.x - x, q.z - z);
     // quem o chefe chama no meio da luta também: chegar sem corpo e sem arma prontos parava a tela
     const chama = (id: string) => { const t = MONSTERS[id]; return [...(t.moves ?? []).flatMap((m) => [m.call, m.then?.call]), ...(t.phases ?? []).map((f) => f.call)].flatMap((c) => (c ? [c[0]] : [])); };
+    const roupas = new Set(zones.flatMap((q) => (q.mix ? q.mix.map((e) => e[0]) : [q.monster]).map((id) => vesteDe(doNivel(id, meio(q)))))); // a versão que mora aqui, e não a da espécie
     for (const id of new Set([...zones].sort((a, b) => d(a) - d(b)).flatMap((q) => (q.mix ? q.mix.map((e) => e[0]) : [q.monster])).flatMap((id) => [id, ...chama(id)]))) {
       const t = MONSTERS[id], body = t.body ?? id;
       if (isCreature(body)) prebuild(body, id);
-      else if (isPessoa(id) || isPessoa(body)) prebuildPessoa(t.rare && isPessoa(id) ? id : body);
+      else if (isPessoa(id) || isPessoa(body)) [...roupas].filter((r) => r.startsWith(id + "@")).concat(VERSOES[id] && !roupas.has(body) ? [] : t.rare && isPessoa(id) ? id : body).forEach(prebuildPessoa);
       if (t.boss) this.golpes.warm(t.moves ?? [], MEC_CHEFE[id]?.flatMap((m) => m.obj || [])), aqueceChefe(t);
     }
   }
@@ -2740,7 +2742,7 @@ export class Game {
       talk: this.talk && { ...this.talk },
       quests: QUESTS.filter((q) => d.quests![q.id] && !(q.dia && d.quests![q.id].done)).map((q) => {
         const s = d.quests![q.id], giverId = donoDe(q), g = this.npcs.spots().find((n) => n.id === giverId);
-        return { id: q.id, title: q.title, name: q.faz ? q.faz.txt : q.partes ? "Chefes" : MONSTERS[q.monster].name, alvos: q.partes?.map((p) => ({ nome: MONSTERS[p.monster].name, ok: s.done || !!s.por?.includes(p.monster) })), n: s.n, need: q.n, ready: !s.done && s.n >= q.n, done: s.done, dia: !!q.dia, nv: q.nv, giverId, giver: g?.name ?? "", gx: g?.x ?? 0, gz: g?.z ?? 0, gmapa: g ? mapaDe(g.z) : null };
+        return { id: q.id, title: q.title, name: q.faz ? q.faz.txt : q.partes ? "Chefes" : doNivel(q.monster, q.nv).name, alvos: q.partes?.map((p) => ({ nome: MONSTERS[p.monster].name, ok: s.done || !!s.por?.includes(p.monster) })), n: s.n, need: q.n, ready: !s.done && s.n >= q.n, done: s.done, dia: !!q.dia, nv: q.nv, giverId, giver: g?.name ?? "", gx: g?.x ?? 0, gz: g?.z ?? 0, gmapa: g ? mapaDe(g.z) : null };
       }),
       log: this.log.slice(-60),
       luta: this.luta(),

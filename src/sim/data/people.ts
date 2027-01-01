@@ -1,4 +1,5 @@
 // O que cada morador diz, vende e pede (ids iguais aos de game/npcs.ts)
+import { verDe } from "./versoes";
 import { type Poleiro, poleiroDe, PRECO_VOO } from "./voo";
 import { MEIO } from "./faixas";
 import { FERREIROS, MERCADO } from "./mercado";
@@ -1104,8 +1105,11 @@ export const donoDe = (q: Quest) => (q.dia ? q.id.slice(4) : Object.keys(PEOPLE)
 export type Feitas = Record<string, { n: number; done: boolean; em?: string; por?: string[] }>; // `por`: na de masmorra, os chefes que já caíram
 export const alvosDe = (q: Quest): string[] => q.partes?.map((p) => p.monster) ?? (q.faz ? [] : [q.monster]);
 // caiu um monstro: conta nesta missão? Devolve se a conta mudou
-export function contaNa(q: Quest, s: Feitas[string] | undefined, monstro: string): boolean {
-  if (!s || s.done || s.n >= q.n || !alvosDe(q).includes(monstro)) return false;
+// a versão da espécie que a missão pede (versoes.ts): a do nível dela. Chefe e masmorra não têm versão
+export const verDaMissao = (q: Quest): number => (q.partes || q.faz ? 0 : verDe(q.monster, q.nv));
+export const eAlvo = (q: Quest, monstro: string, ver = 0): boolean => alvosDe(q).includes(monstro) && (!!q.partes || verDaMissao(q) === ver);
+export function contaNa(q: Quest, s: Feitas[string] | undefined, monstro: string, ver = 0): boolean {
+  if (!s || s.done || s.n >= q.n || !eAlvo(q, monstro, ver)) return false;
   if (q.partes) { if (s.por?.includes(monstro)) return false; s.n = (s.por = [...(s.por ?? []), monstro]).length; return true; }
   return s.n++, true;
 }

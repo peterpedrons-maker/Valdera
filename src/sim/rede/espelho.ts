@@ -5,6 +5,7 @@ import { GOLE, type TonicoId } from "../data/cozinha";
 import { Apoios } from "../apoio";
 import type { Character } from "../character";
 import { MONSTERS, type MonsterTpl } from "../data/monsters";
+import { comVer } from "../data/versoes";
 import { montariaDe } from "../data/montarias";
 import { tierCouro } from "../data/oficios";
 import { floorAt } from "../data/caves";
@@ -97,10 +98,10 @@ export class Espelho extends TileWorld {
     if (q.ch) this.ch.events.push(...q.ch), this.mudou++;
   }
   private nasce(b: Bicho) {
-    const gente = b.de === "jogador", velho = this.porId.get(b.id), base = gente ? (b.dif as MonsterTpl | undefined) : MONSTERS[b.de]; // gente: o vulto do rival no duelo (pvp.ts); o corpo quem desenha é a parte social
+    const gente = b.de === "jogador", velho = this.porId.get(b.id), base = gente ? (b.dif as MonsterTpl | undefined) : comVer(b.de, b.v); // gente: o vulto do rival no duelo (pvp.ts); o corpo quem desenha é a parte social
     if (!base) return;
     if (velho) return void ((velho.sim.tpl = b.dif ? { ...base, ...b.dif } : base), (velho.sim.level = b.nv), (velho.sim.stats = { ...velho.sim.stats, hpMax: b.max })); // mudou de forma
-    const pos = this.mk3(), sim = spawnMonster(gente ? Object.keys(MONSTERS)[0] : b.de, b.nv, b.casa[0], b.casa[1], 0, pos, this.mk3(), this.rng);
+    const pos = this.mk3(), sim = spawnMonster(gente ? Object.keys(MONSTERS)[0] : b.de, b.nv, b.casa[0], b.casa[1], 0, pos, this.mk3(), this.rng, b.v);
     (sim.id = b.id), (sim.stats = { ...sim.stats, hpMax: b.max }), (sim.hp = b.max);
     if (b.dif) sim.tpl = { ...base, ...b.dif };
     const m = this.criaBicho(sim, b.casa[0], b.casa[1], pos);

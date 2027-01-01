@@ -7,7 +7,7 @@ const { sin, cos, abs, PI } = Math;
 type Part = Prim[][]; // formas por osso
 const ends = (p: Prim): [V3, V3][] => (p.kind === "cone" ? [[p.a, [p.ra, p.ra, p.ra]], [p.b, [p.rb, p.rb, p.rb]]] : p.kind === "ring" ? [[p.c, [p.R + p.r, p.r, p.R + p.r]]] : p.kind === "saia" ? [[p.c, [p.r, p.len, p.r]]] : p.kind === "forma" ? p.pts.map((v): [V3, V3] => [[v[0], v[1], v[2]], [v[3], Math.max(v[4], v[5]), v[3]]]) : [[p.c, p.kind === "ell" ? p.r : p.h]]);
 
-class Kit {
+export class Kit {
   private lo: V3[] = [];
   private hi: V3[] = [];
   private base: Prim[][];
@@ -41,16 +41,16 @@ const two = (f: (s: number) => void) => (f(1), f(-1));
 
 // ------------------------------------------------------------------ motivos
 // crista de pontas da frente pra trás
-const crista = (k: K, b: number, z0: number, z1: number, n: number, len: number, r: number, c: string[], lay = 0.5) => {
+export const crista = (k: K, b: number, z0: number, z1: number, n: number, len: number, r: number, c: string[], lay = 0.5) => {
   for (let i = 0; i < n; i++) { const t = i / (n - 1), p = k.up(b, 0, z0 + (z1 - z0) * t), l = len * (0.62 + 0.38 * sin(PI * (0.15 + t * 0.75))); k.add(b, cone(o(p, 0, -r * 0.6, 0), o(p, 0, l, -l * lay), r, r * 0.14, c[i % c.length], 0.006)); }
 };
-const cristal = (k: K, b: number, p: V3, d: V3, len: number, c: string[]) => {
+export const cristal = (k: K, b: number, p: V3, d: V3, len: number, c: string[]) => {
   for (const [i, [x, z, q]] of ([[0, 0, 1], [0.45, 0.2, 0.66], [-0.4, -0.3, 0.72], [0.05, 0.5, 0.5]] as V3[]).entries()) {
     const e: V3 = [p[0] + (d[0] + x) * len * q, p[1] + d[1] * len * q, p[2] + (d[2] + z) * len * q];
     k.add(b, cone(o(p, x * len * 0.2, -0.02, z * len * 0.2), e, len * 0.2 * (0.6 + q * 0.4), len * 0.02, c[i % c.length], 0.003));
   }
 };
-const chifres = (k: K, b: number, x: number, z: number, pts: V3[], r: number, c: string, tip = c) => two((s) => {
+export const chifres = (k: K, b: number, x: number, z: number, pts: V3[], r: number, c: string, tip = c) => two((s) => {
   let a = o(k.up(b, x * s, z), 0, -r * 0.5, 0);
   pts.forEach((q, i) => { const e = o(a, q[0] * s, q[1], q[2]), r0 = r * (1 - i / pts.length), r1 = r * (1 - (i + 1) / pts.length) + 0.004; k.add(b, cone(a, e, r0, r1, i === pts.length - 1 ? tip : c, 0.006)); a = e; });
 });
@@ -60,18 +60,18 @@ const coroa = (k: K, b: number, z: number, R: number, h: number, c: string, n = 
   for (let i = 0; i < n; i++) { const a = (i / n) * PI * 2; k.add(b, cone([p[0] + sin(a) * R, p[1] + 0.02, p[2] + cos(a) * R], [p[0] + sin(a) * R * 1.25, p[1] + h * (i % 2 ? 0.75 : 1), p[2] + cos(a) * R * 1.25], R * 0.2, R * 0.05, c, 0.004)); }
   if (gem) k.add(b, ell([p[0], p[1] + h * 0.2, p[2] + R * 1.15], [R * 0.2, R * 0.24, R * 0.14], gem, 0.002));
 };
-const flecha = (k: K, b: number, p: V3, d: V3, c = "#d8483a", len = 0.34) => {
+export const flecha = (k: K, b: number, p: V3, d: V3, c = "#d8483a", len = 0.34) => {
   const e: V3 = [p[0] + d[0] * len, p[1] + d[1] * len, p[2] + d[2] * len];
   k.add(b, cone(o(p, -d[0] * 0.04, -d[1] * 0.04, -d[2] * 0.04), e, 0.013, 0.013, "#a8804e", 0.002), ell(o(e, -d[0] * 0.03, -d[1] * 0.03, -d[2] * 0.03), [0.032, 0.05, 0.032], c, 0.002));
 };
-const musgo = (k: K, b: number, n: number, c: string[], r = 0.07, z0 = 0.1, z1 = 0.85) => {
+export const musgo = (k: K, b: number, n: number, c: string[], r = 0.07, z0 = 0.1, z1 = 0.85) => {
   for (let i = 0; i < n; i++) { const x = sin(i * 7.3) * 0.55, z = z0 + ((i * 0.618) % 1) * (z1 - z0), p = k.up(b, x, z), q = r * (0.7 + 0.5 * abs(sin(i * 3.1))); k.add(b, ell(p, [q, q * 0.5, q], c[i % c.length], 0.012)); }
 };
-const cogumelo = (k: K, b: number, x: number, z: number, h: number, c: string) => { const p = k.up(b, x, z), t = o(p, x * h * 0.5, h, 0); k.add(b, cone(o(p, 0, -0.02, 0), t, h * 0.2, h * 0.16, "#f0e6cc", 0.004), ell(t, [h * 0.52, h * 0.3, h * 0.52], c, 0.002), ell(o(t, h * 0.22, h * 0.2, h * 0.2), [h * 0.1, h * 0.07, h * 0.1], "#fff4dc", 0.001), ell(o(t, -h * 0.24, h * 0.2, h * 0.04), [h * 0.09, h * 0.07, h * 0.09], "#fff4dc", 0.001)); };
+export const cogumelo = (k: K, b: number, x: number, z: number, h: number, c: string) => { const p = k.up(b, x, z), t = o(p, x * h * 0.5, h, 0); k.add(b, cone(o(p, 0, -0.02, 0), t, h * 0.2, h * 0.16, "#f0e6cc", 0.004), ell(t, [h * 0.52, h * 0.3, h * 0.52], c, 0.002), ell(o(t, h * 0.22, h * 0.2, h * 0.2), [h * 0.1, h * 0.07, h * 0.1], "#fff4dc", 0.001), ell(o(t, -h * 0.24, h * 0.2, h * 0.04), [h * 0.09, h * 0.07, h * 0.09], "#fff4dc", 0.001)); };
 // chapas de metal rebitadas no lombo
-const chapas = (k: K, b: number, zs: number[], w: number, c: string, d: string, tilt = 0) => zs.forEach((z, i) => { const p = k.up(b, 0, z); k.add(b, ell(o(p, 0, -0.02, 0), [w, 0.05, w * 0.42], i % 2 ? d : c, 0.003)); two((s) => { const q = k.up(b, s * 0.55, z); k.add(b, box(q, [w * 0.42, 0.018, w * 0.34], i % 2 ? d : c, 0.012, [tilt, 0, -s * 0.7], 0.003), ell(o(q, 0, 0.022, 0), [0.016, 0.014, 0.016], "#f0d890", 0.001)); }); });
+export const chapas = (k: K, b: number, zs: number[], w: number, c: string, d: string, tilt = 0) => zs.forEach((z, i) => { const p = k.up(b, 0, z); k.add(b, ell(o(p, 0, -0.02, 0), [w, 0.05, w * 0.42], i % 2 ? d : c, 0.003)); two((s) => { const q = k.up(b, s * 0.55, z); k.add(b, box(q, [w * 0.42, 0.018, w * 0.34], i % 2 ? d : c, 0.012, [tilt, 0, -s * 0.7], 0.003), ell(o(q, 0, 0.022, 0), [0.016, 0.014, 0.016], "#f0d890", 0.001)); }); });
 // coleira ou cinta em volta de um eixo inclinado (tilt: 0 = em pé, PI/2 = deitado)
-const cinta = (k: K, b: number, c: V3, R: [number, number], tilt: number, r: number, col: string, studs?: string) => {
+export const cinta = (k: K, b: number, c: V3, R: [number, number], tilt: number, r: number, col: string, studs?: string) => {
   for (let i = 0; i < 26; i++) { const a = (i / 26) * PI * 2, x = sin(a) * R[0], u = cos(a) * R[1], p: V3 = [c[0] + x, c[1] + u * sin(tilt), c[2] + u * cos(tilt)]; k.add(b, ell(p, [r * 1.25, r * 1.25, r * 1.25], col, 0.012)); if (studs && i % 3 === 0) k.add(b, cone(p, [c[0] + x * 1.32, c[1] + u * 1.32 * sin(tilt), c[2] + u * 1.32 * cos(tilt)], r * 0.8, r * 0.1, studs, 0.002)); }
 };
 const elos = (k: K, b: number, a: V3, n: number, col: string, r = 0.026, dx = 0) => { for (let i = 0; i < n; i++) k.add(b, ell(o(a, dx * i, -i * r * 1.7, 0), i % 2 ? [r * 0.55, r * 1.15, r] : [r, r * 1.15, r * 0.55], col, 0.002)); };
