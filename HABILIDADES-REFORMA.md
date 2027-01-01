@@ -5,7 +5,7 @@ Pedido do dono, 31/12/2026: mais habilidades por classe, passivas como no WoW, d
 - **Nenhuma habilidade atual sai.** Cada classe ganha 5 habilidades de usar e 8 passivas. As vazias dos níveis 60 a 100 (o jogo vai até o 50) descem ou somem.
 - **Dois caminhos por classe, cada um com as suas armas.** Tudo funciona com qualquer arma da classe, mas a passiva **Maestria** do caminho deixa as habilidades dele mais fortes com as armas dele (começar com uns 10%).
 - **Mais passiva do que botão:** a barra não pode virar piano.
-- **Passivas com ponto próprio:** 1 a cada 2 níveis, do 10 ao 50. Cada passiva tem 3 graus. Não dá pra pegar tudo: aí está a escolha. Dá pra pôr ponto nas duas árvores. As três passivas de treino atuais continuam subindo sozinhas.
+- **Passivas com ponto próprio:** 1 a cada 3 níveis, do 10 ao 49: 14 pontos. Cada passiva tem 3 graus, então fechar um caminho custa 12 e as duas árvores custariam 24. Não dá pra pegar tudo: aí está a escolha. Dá pra misturar as duas. As três passivas de treino atuais continuam subindo sozinhas.
 - **Níveis das novas:** da classe no 18; do caminho no 25 e no 40. Passivas: Maestria no 10, as outras no 20, 30 e 40.
 - Sem sorte, sem bônus por tipo de inimigo, um clique por habilidade. Só o Clérigo levanta quem caiu. A Luz Purificadora do Paladino (dano em morto-vivo) vira outra coisa: o dono não gosta disso.
 
