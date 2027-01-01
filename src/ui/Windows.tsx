@@ -143,7 +143,7 @@ export function ItemInfo({ game, hud, it, from, price, botao, resto }: P & { it:
       <Encaixes it={it} eu={eu} />
       {t.set && <SetInfo id={t.set} n={game.ch.sets[t.set] ?? 0} magic={!!CLASSES[game.ch.d.cls].magic} />}
       {lenda && <p className={(it.desp ?? 0) >= DESPERTAR_MAX ? "good" : "dim"}>{(it.desp ?? 0) >= DESPERTAR_MAX ? "Desperta: " : `Adormecida, ${it.desp ?? 0} de ${DESPERTAR_MAX} passos. No fim: `}{lenda.poder}</p>}
-      {it.mae && <p className="mae" style={{ color: GRADE_COLOR[it.mae.grade] }}><b>Maestria {NOME_MAE[it.mae.grade][0]}</b> {fmtStat(statDe(eu, it.mae.stat), it.mae.value)}</p>}
+      {it.mae && <p className="mae" style={{ color: GRADE_COLOR[it.mae.grade] }}><b>Maestria {NOME_MAE[it.mae.grade]}</b> {fmtStat(statDe(eu, it.mae.stat), it.mae.value)}</p>}
       {t.slot?.startsWith("ring") && (t.base?.critDmg || t.base?.critRate) && <p className="dim">Teto dos 4 anéis juntos: {t.base.critDmg ? "33% de dano crítico" : "10% de taxa crítica"}</p>}
       {t.kind === "material" && from !== "obra" && <OndeUsar game={game} hud={hud} id={t.id} botao={botao} />}
       {price !== undefined ? <p className="price"><Coins n={price} /></p> : from === "bag" && <p className="price dim">Vale <Coins n={game.sellPrice(it) * it.qty} /></p>}

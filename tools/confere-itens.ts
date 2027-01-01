@@ -18,7 +18,7 @@ import { Rng } from "../src/sim/rng";
 import atlas from "../src/atlas.json";
 import { achadoDe, ehEquip, faz as fazObra, gasta, migraFerr, poeSaco, quanto, rende, tem } from "../src/sim/coleta";
 import { FERRAMENTA, GRAUS, NIVEL_T, OFICIOS, OFICIO_MAX, RECEITAS, RECURSO, REGIOES, XP_T, chanceAchado, tempoColeta, xpOficio, type OficioId } from "../src/sim/data/oficios";
-import { GRADES, GRADE_BONUS, itemStats, nomeItem } from "../src/sim/stats";
+import { GRADES, GRADE_BONUS, corItem, itemStats, nomeItem } from "../src/sim/stats";
 import type { Grade, ItemInstance } from "../src/sim/types";
 
 // Item vale o que a raridade dele diz? (npm run itens, e em todo build). REGRAS.md, seção 12.
@@ -106,10 +106,10 @@ ok("queda: por monstro morto, o comum dobra, o encantado e o raro sobem, o heroi
   const ch: Record<string, number> = {}; for (let i = 0; i < N * 3; i++) { const g = rollGrade(r, true); ch[g] = (ch[g] ?? 0) + 1; } assert.ok(Math.abs((100 * ch.lendario) / N / 8 - 1) < 0.06 && (100 * ch.heroico) / N < 32 && (100 * ch.raro) / N > 80, JSON.stringify(ch));
   assert.ok(true);
 });
-ok("maestria no nome: uma palavra por nível, no lugar certo e no plural quando é par", () => {
-  const n = (tpl: string, g?: Grade) => nomeItem({ tpl, mae: g && { stat: "atk", value: 1, grade: g } }), vistos = new Set<string>();
-  for (const t of Object.values(ITEM_TPL)) if (t.fonte === "feito" && t.slot) for (const g of ["encantado", "raro", "heroico", "lendario"] as Grade[]) { const q = n(t.id, g); assert.ok(!vistos.has(q + t.slot + t.classes), q), vistos.add(q + t.slot + t.classes); assert.equal(q.replace(/ (Firme|Nobre|Sublime|Imortal|Imortai)s?(?= |$)/, ""), t.name); assert.equal(/s( |$)/.test(/ (Firmes?|Nobres?|Sublimes?|Imortal|Imortais)(?= |$)/.exec(q)![1]), /^\S+s( |$)| e /.test(t.name), q); }
-  const um = (re: RegExp) => Object.values(ITEM_TPL).find((t) => re.test(t.name))!.id; assert.equal(n(um(/^Montante de Mestre$/), "heroico"), "Montante Sublime de Mestre"); assert.equal(n(um(/^Botas de Grão-Mestre$/), "lendario"), "Botas Imortais de Grão-Mestre"); assert.equal(n(um(/^Maça e Escudo Obra-Prima$/), "raro"), "Maça e Escudo Nobres Obra-Prima"); assert.equal(n(um(/^Montante de Mestre$/)), "Montante de Mestre");
+ok("peça feita à mão: o nome é o da linha dela (de Aprendiz a de Grão-Mestre), com a raridade na frente, e a cor é a da raridade", () => {
+  const id = Object.values(ITEM_TPL).find((t) => t.name === "Montante de Mestre")!.id, it = (grade: Grade) => ({ tpl: id, grade, mae: { stat: "atk" as const, value: 9, grade: "lendario" as Grade } });
+  assert.equal(nomeItem(it("lendario")), "[Lendário] Montante de Mestre"); assert.equal(nomeItem(it("raro")), "[Raro] Montante de Mestre");
+  assert.equal(corItem(it("lendario")), "#ffa53a"); assert.equal(corItem(it("heroico")), "#c070ff"); assert.equal(corItem(it("raro")), "#4aa8ff");
 });
 ok("maestria: toda peça feita à mão tem uma, a peça antiga ganha a verde uma vez só, e ofício e capricho melhoram sem nunca passar do limite", () => {
   const r = new Rng(5), t = Object.values(ITEM_TPL).filter((q) => q.fonte === "feito" && q.slot), soma = (l: ItemInstance[], g: Grade) => l.filter((it) => it.mae!.grade === g).length / l.length; assert.ok(t.length > 100);
