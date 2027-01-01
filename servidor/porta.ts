@@ -3,13 +3,14 @@ import { WebSocketServer, type WebSocket } from "ws";
 import { MSG_MAX, PASSO_MS, VERSAO, leDoJogo, type DoJogo, type DoServidor } from "../src/sim/rede/protocolo";
 import { Banco } from "./banco";
 import { Contas } from "./contas";
+import { Portaria } from "./portaria";
 import { Chao } from "./chao";
 import { PASSO_LUTA } from "./luta";
 import { Mundo, type Linha } from "./mundo";
 import { TESTE } from "../src/sim/teste";
 
 // A PORTA. Recebe quem chega, confere cada mensagem, põe freio em quem manda demais e passa adiante. Uma ligação com defeito nunca derruba as outras.
-export interface Opcoes { banco: string; porta: number; host: string; ensaio: boolean; origens: string[]; atrasDeProxy?: boolean; dado?: () => number; convite?: boolean; chao?: Chao }
+export interface Opcoes { banco: string; porta: number; host: string; ensaio: boolean; origens: string[]; atrasDeProxy?: boolean; dado?: () => number; convite?: boolean; chao?: Chao; jogo?: string /* mundo de teste: o banco do jogo de verdade, só pra conferir quem tem conta */ }
 const LIGACOES_MAX = 600, POR_LUGAR = 12, SEM_ENTRAR_MS = 60e3, VIVO_MS = 30e3, FILA_MAX = 1024 * 1024;
 // quantas mensagens por segundo, e quantas de uma vez: andar sai dez vezes por segundo, o resto é clique de gente
 const RITMO: Record<"ando" | "conta" | "outra", [number, number]> = { ando: [15, 30], conta: [0.5, 5], outra: [14, 50] };
@@ -18,7 +19,7 @@ const local = (h: string) => ["127.0.0.1", "::1", "localhost"].includes(h);
 export async function abre(o: Opcoes) {
   // com o mundo rodando no jogo de cada um, dá pra mandar um personagem inventado. Assim só abre na própria máquina
   if (o.ensaio && !local(o.host)) throw new Error("Servidor de ensaio só abre em 127.0.0.1: nele o jogo manda o personagem, e qualquer um poderia inventar o seu.");
-  const b = new Banco(o.banco), contas = new Contas(b, o.convite ?? false), m = new Mundo(b, o.ensaio, o.dado, o.ensaio ? undefined : o.chao ?? new Chao()), porLugar = new Map<string, number>(), todos = new Set<WebSocket & { vivo?: boolean }>(), quem = new Map<WebSocket, () => string | null>();
+  const b = new Banco(o.banco), contas = new Contas(b, o.convite ?? false, o.jogo ? new Portaria(o.jogo) : null), m = new Mundo(b, o.ensaio, o.dado, o.ensaio ? undefined : o.chao ?? new Chao()), porLugar = new Map<string, number>(), todos = new Set<WebSocket & { vivo?: boolean }>(), quem = new Map<WebSocket, () => string | null>();
   // senha trocada, ou conta bloqueada: as outras ligações dela caem
   const soltaOutros = (conta: string, menos: WebSocket | null, texto = "A senha desta conta foi trocada.") => { for (const [w, c] of quem) if (w !== menos && c() === conta) { if (w.readyState === w.OPEN) w.send(JSON.stringify({ t: "fora", texto } satisfies DoServidor)); w.close(4005, "conta"); } };
   const lugarDe = (r: IncomingMessage) => (o.atrasDeProxy ? String(r.headers["x-forwarded-for"] ?? "").split(",").pop()!.trim() : "") || r.socket.remoteAddress || "?";
@@ -46,7 +47,7 @@ export async function abre(o: Opcoes) {
       if (x.t === "ping") return manda({ t: "pong", n: x.n });
       if (x.t === "conta.cria" || x.t === "conta.entra" || x.t === "conta.volta" || x.t === "conta.resgata") {
         if (conta || ocupado) return;
-        if (x.t === "conta.volta") { const r = contas.volta(x.chave); if (!r) return erro(x.t, "Entre de novo com a sua senha."); (conta = r.conta), (chave = x.chave), (login = r.login); return bonecos(); }
+        if (x.t === "conta.volta") { const r = contas.volta(x.chave); if (!r) return erro(x.t, "Entre de novo com a sua senha."); (conta = r.conta), (chave = r.chave ?? x.chave), (login = r.login); return bonecos(); }
         ocupado = true;
         try { const r = await (x.t === "conta.cria" ? contas.cria(x.login, x.senha, lugar, x.convite) : x.t === "conta.resgata" ? contas.resgata(x.login, x.codigo, x.senha, lugar) : contas.entra(x.login, x.senha, lugar)); if ("erro" in r) { if (r.erro.startsWith("Muitas tentativas")) m.cerca.nota("senha", { conta: null, login: x.login.trim().toLowerCase().slice(0, 24), boneco: "" }); else if (r.erro.startsWith("Muitos convites")) m.cerca.nota("convite", { conta: null, login: "", boneco: "" }); return erro(x.t, r.erro); } (conta = r.conta), (chave = r.chave), (login = r.login); if (x.t === "conta.resgata") soltaOutros(conta, s); bonecos(r.resgate); } finally { ocupado = false; }
         return;

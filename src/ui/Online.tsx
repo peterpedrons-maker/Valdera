@@ -15,7 +15,7 @@ export function useLinha(l: Linha | null) {
 
 type Modo = "entra" | "cria" | "esqueci";
 function Conta({ l, opcoes }: { l: Linha; opcoes: () => void }) {
-  const [modo, setModo] = useState<Modo>(() => (conviteGuardado() ? "cria" : "entra")), [login, setLogin] = useState(""), [senha, setSenha] = useState(""), [outra, setOutra] = useState(""), [cod, setCod] = useState(""), [convite, setConvite] = useState(conviteGuardado), [erro, setErro] = useState(""), [indo, setIndo] = useState(false);
+  const [modo, setModo] = useState<Modo>(() => (!l.teste && conviteGuardado() ? "cria" : "entra")), [login, setLogin] = useState(""), [senha, setSenha] = useState(""), [outra, setOutra] = useState(""), [cod, setCod] = useState(""), [convite, setConvite] = useState(conviteGuardado), [erro, setErro] = useState(""), [indo, setIndo] = useState(false);
   const nova = modo !== "entra", falta = login.trim().length < 3 || senha.length < (nova ? SENHA_MIN : 1) || (nova && senha !== outra) || (modo === "cria" && l.convite && convite.trim().length < 8) || (modo === "esqueci" && cod.replace(/[^\w]/g, "").length < 16);
   const troca = (m: Modo) => (setModo(m), setErro(""), setSenha(""), setOutra(""));
   const vai = async () => {
@@ -26,7 +26,7 @@ function Conta({ l, opcoes }: { l: Linha; opcoes: () => void }) {
   };
   return (
     <form className="box mpanel entrar" onSubmit={(e) => (e.preventDefault(), void vai())}>
-      {modo === "esqueci" ? <h2>Esqueci a senha</h2> : (
+      {l.teste ? <><h2>Mundo de teste</h2><p className="dim">Use o mesmo login e senha do jogo.</p></> : modo === "esqueci" ? <h2>Esqueci a senha</h2> : (
         <div className="abas" role="tablist">
           {([["entra", "Entrar"], ["cria", "Criar conta"]] as const).map(([k, n]) => <button key={n} type="button" role="tab" aria-selected={modo === k} className={modo === k ? "on" : ""} onClick={() => troca(k)}>{n}</button>)}
         </div>
@@ -39,7 +39,7 @@ function Conta({ l, opcoes }: { l: Linha; opcoes: () => void }) {
       {nova && <p className="dim">{senha && senha.length < SENHA_MIN ? `Pelo menos ${SENHA_MIN} letras ou números.` : outra && outra !== senha ? "As duas senhas estão diferentes." : modo === "cria" ? "Use uma senha só daqui. Ninguém consegue ler ela, nem quem cuida do servidor." : "É o código que apareceu quando você criou a conta. Perdeu ele também? Peça outro a quem cuida do servidor."}</p>}
       {erro && <p className="alert" role="alert">{erro}</p>}
       <div className={modo === "esqueci" ? "row" : "row so"}>{modo === "esqueci" && <button type="button" className="plate" onClick={() => troca("entra")}>Voltar</button>}<button className="plate main" disabled={falta || indo}>{indo ? "Um instante…" : modo === "cria" ? "Criar conta" : modo === "esqueci" ? "Trocar a senha" : "Entrar"}</button></div>
-      {modo !== "esqueci" && <div className="row pe">{modo === "entra" && <button type="button" className="sorte fraco" onClick={() => troca("esqueci")}>Esqueci a senha</button>}<button type="button" className="sorte fraco" onClick={opcoes}>Opções</button></div>}
+      {modo !== "esqueci" && <div className="row pe">{modo === "entra" && !l.teste && <button type="button" className="sorte fraco" onClick={() => troca("esqueci")}>Esqueci a senha</button>}<button type="button" className="sorte fraco" onClick={opcoes}>Opções</button></div>}
     </form>
   );
 }
@@ -93,12 +93,12 @@ function Personagens({ l, sai, opcoes, novo, entra, conta }: { l: Linha; sai: ()
             <div className="apaga"><p>Pra apagar de vez, escreva <b>{p.nome}</b>:</p><input value={apaga} maxLength={14} aria-label="Nome do personagem pra apagar" onChange={(e) => setApaga(e.target.value)} />
               <div className="row"><button type="button" className="plate" onClick={() => setApaga(null)}>Não</button><button type="button" className="plate main" disabled={apaga.trim().toLowerCase() !== p.nome.toLowerCase()} onClick={() => void tira()}>Apagar</button></div></div>
           )}
-          <div className="row pe"><button type="button" className="sorte fraco" onClick={conta}>Conta {l.login}</button><button type="button" className="sorte fraco" onClick={opcoes}>Opções</button></div>
+          <div className="row pe">{!l.teste && <button type="button" className="sorte fraco" onClick={conta}>Conta {l.login}</button>}<button type="button" className="sorte fraco" onClick={opcoes}>Opções</button></div>
         </div>
       </section>
       <footer className="base duplo">
         {erro && <p className="alert" role="alert">{erro}</p>}
-        <button className="plate" onClick={sai}>Sair da conta</button><button className="plate main" disabled={indo} onClick={() => void vai()}>{indo ? "Entrando…" : "Entrar no mundo"}</button>
+        {!l.teste && <button className="plate" onClick={sai}>Sair da conta</button>}<button className="plate main" disabled={indo} onClick={() => void vai()}>{indo ? "Entrando…" : "Entrar no mundo"}</button>
       </footer>
     </>
   );

@@ -86,6 +86,21 @@ try {
       const Y = await abre(op({ banco: join(pasta, "verdade.db"), ensaio: false })); try { const C = await new Cli(Y.porta).abre(); await C.joga("teste.c", "Comum", "cacador"); assert.equal(C.d.level, 1); for (const [i, [a, ...x]] of [["testeNivel", 50, 0], ["testeSolta", "lobo", 5, 1], ["testeCura"]].entries()) { C.m({ t: "faz", n: 900 + i, a: a as string, args: x }); const r = (await C.ate(() => C.l.find((q) => q.t === "feito" && q.n === 900 + i), String(a))) as { r: Resposta }; assert.ok(!r.r.ok, `${a} valeu no jogo de verdade`); } assert.equal(Y.m.L!.jog.get(C.eu)!.ch.d.level, 1); C.fecha(); } finally { await Y.fecha(); }
     });
   }
+  if (!process.env.SO || process.env.SO === "teste") await ok("mundo de teste: só entra quem tem conta no jogo, com a mesma senha ou a chave do navegador; o banco do jogo não muda", async () => {
+    const jogo = join(pasta, "jogo.db"), G = await abre(op({ banco: jogo, ensaio: false })), g = await new Cli(G.porta).abre(); await g.joga("petra", "Petra", "mago"); await g.ate(() => g.d, "petra"); const chave = (g.l.find((q) => q.t === "conta") as { chave: string }).chave;
+    const h = await new Cli(G.porta).abre(); await h.conta("dono.jogo"); G.b.poeDono(G.b.conta("dono.jogo")!.id, true); const foto = () => { const d = new DatabaseSync(jogo, { readOnly: true }); try { return JSON.stringify([d.prepare("SELECT * FROM contas ORDER BY id").all(), d.prepare("SELECT * FROM chaves ORDER BY resumo").all(), d.prepare("SELECT COUNT(*) n FROM bonecos").all()]); } finally { d.close(); } }, antes = foto();
+    TESTE.ligado = true; const X = await abre(op({ banco: join(pasta, "teste2.db"), ensaio: false, jogo })), novo = () => new Cli(X.porta).abre();
+    try {
+      let c = await novo(); assert.equal((await c.conta("fulano")).t, "erro", "criou conta no teste"); assert.equal(X.b.contas().length, 0);
+      for (const [login, senha] of [["petra", "senha-errada-1"], ["ninguem", SENHA]]) { c = await novo(); const r = await c.pede({ t: "conta.entra", login, senha }, "conta", "erro"); assert.equal(r.t, "erro", login); }
+      c = await novo(); let r = (await c.pede({ t: "conta.entra", login: "petra", senha: SENHA }, "conta", "erro")) as { t: string; chave: string; login: string; bonecos: unknown[] }; assert.equal(r.t, "conta"); assert.equal(r.bonecos.length, 0, "personagem do jogo não vem");
+      c = await novo(); r = (await c.pede({ t: "conta.volta", chave }, "conta", "erro")) as typeof r; assert.equal(r.t, "conta", "a chave do navegador serve"); assert.notEqual(r.chave, chave); assert.equal(r.login, "petra"); const daqui = r.chave;
+      assert.equal((await c.pede({ t: "boneco.cria", nome: "Petra", cls: "ladino" }, "conta", "erro")).t, "conta"); assert.equal(X.b.contas().length, 1, "é uma conta só");
+      const v = await new Cli(G.porta).abre(); assert.equal((await v.pede({ t: "conta.volta", chave: daqui }, "conta", "erro")).t, "erro", "a chave do teste não abre o jogo");
+      c = await novo(); assert.equal((await c.pede({ t: "conta.resgata", login: "petra", codigo: "AAAA-AAAA-AAAA-AAAA", senha: "outra-senha-9" }, "conta", "erro")).t, "erro"); c = await novo(); await c.pede({ t: "conta.entra", login: "dono.jogo", senha: SENHA }, "conta", "erro"); assert.ok(X.b.donos().has(G.b.conta("dono.jogo")!.id));
+      assert.equal(foto(), antes, "o banco do jogo mudou"); G.b.bloqueia(G.b.conta("petra")!.id, "prova"); c = await novo(); assert.equal((await c.pede({ t: "conta.volta", chave: daqui }, "conta", "erro")).t, "erro", "bloqueado lá, bloqueado aqui"); c = await novo(); assert.equal((await c.pede({ t: "conta.entra", login: "petra", senha: SENHA }, "conta", "erro")).t, "erro");
+    } finally { TESTE.ligado = false; await X.fecha(); await G.fecha(); }
+  });
   if (process.env.SO === "teste") { console.log(`Servidor, só o mundo de teste: ${n} prova.`); process.exit(0); }
   // ---- masmorra de grupo, num servidor só dela (`SO=grupo npm run online` roda só isto)
   if (!process.env.SO || process.env.SO === "grupo") {

@@ -118,6 +118,8 @@ O navegador é de quem joga, e com F12 dá pra mexer em tudo o que está nele. N
 
 Um segundo servidor no mesmo PC (`VALDERA_TESTE=1`, pasta e banco próprios, portas 8788 e 8791, túnel na 8443), com a página em `…/teste/` (servidor, conta e convite guardados à parte: `PAGINA_TESTE` em `src/rede/linha.ts`). Quem entra chega no campo gramado do Campo de Prova com todas as habilidades abertas e, na janela "Campo de Teste", escolhe o nível (a roupa média acompanha), a arma e que inimigos invocar. Invocado só ataca quem chamou, o grupo dele ou quem bater, some quando ele sai, e não larga nada. Regras em `src/sim/teste.ts`; no jogo de verdade essas ações respondem que não existem.
 
+Só entra quem já tem conta no jogo, com o mesmo login e senha; quem já está logado naquele navegador entra sem digitar. `servidor/portaria.ts` confere no banco do jogo (`VALDERA_JOGO`), só lendo e fechando em seguida; não se cria conta nem se troca senha no teste, e bloqueado lá é bloqueado aqui.
+
 Publicar só ele: `tools/casa-teste.sh <clone do site>`. O `tools/casa-nova.sh` do jogo não apaga `/teste/`.
 
 ## Saque, efeitos dos outros e Retorno

@@ -78,6 +78,7 @@ export class Linha {
     if (m.t === "oi") {
       (this.ensaio = m.ensaio), (this.tranco = !!m.tranco), (this.faccoes = !!m.faccoes), (this.teste = !!m.teste), (this.convite = m.convite);
       if (this.chave) this.manda({ t: "conta.volta", chave: this.chave });
+      else if (this.teste && le("valdera-conta")) this.manda({ t: "conta.volta", chave: le("valdera-conta")! }); // quem já entrou no jogo por este navegador não digita nada
       else this.muda("ligada");
       clearInterval(this.relogio), (this.relogio = window.setInterval(() => this.manda({ t: "ping", n: Math.round(performance.now()) }), 4000));
     } else if (m.t === "conta") {
@@ -87,7 +88,9 @@ export class Linha {
       if (this.eu) { const eu = this.eu; return void renova().then((r) => r || this.manda({ t: "boneco.entra", id: eu })); }
       this.muda("ligada");
     } else if (m.t === "erro" && m.de === "conta.volta") {
-      guarda(CHAVE, null), (this.login = ""), this.muda("ligada");
+      const velha = this.chave, doJogo = this.teste ? le("valdera-conta") : null; guarda(CHAVE, null), (this.login = "");
+      if (velha && doJogo && !this.eu) return this.manda({ t: "conta.volta", chave: doJogo });
+      this.muda("ligada");
       if (this.eu) return this.larga("Sua entrada venceu. Entre de novo com a senha.");
     } else if (m.t === "erro" && m.de === "oi") {
       // o jogo e o servidor são de versões diferentes. Se não há página nova pra buscar, é o servidor que ainda está trocando

@@ -32,6 +32,14 @@ export class Banco {
   }
   conta(login: string) { return this.db.prepare("SELECT id, login, senha, sal, resgate, bloqueada FROM contas WHERE login = ?").get(login) as LinhaConta | undefined; }
   contaPorId(id: string) { return this.db.prepare("SELECT id, login, senha, sal, resgate, bloqueada FROM contas WHERE id = ?").get(id) as LinhaConta | undefined; }
+  // mundo de teste: a conta do jogo ganha uma ficha aqui, sem senha nenhuma (quem confere a senha é a portaria). Login igual feito antes, à mão, cede o nome
+  espelha(id: string, login: string, dono: boolean) {
+    this.junto(() => {
+      this.db.prepare("UPDATE contas SET login = login || '~' || substr(id, 1, 8) WHERE login = ? AND id <> ?").run(login, id);
+      this.db.prepare("INSERT INTO contas (id, login, senha, sal, criada) VALUES (?, ?, '', '', ?) ON CONFLICT(id) DO UPDATE SET login = excluded.login").run(id, login, Date.now());
+      this.db.prepare("UPDATE contas SET dono = ? WHERE id = ?").run(dono ? "1" : null, id);
+    });
+  }
   // conta e convite na mesma tacada: dois usando o último uso ao mesmo tempo, só um entra
   criaConta(c: Omit<LinhaConta, "bloqueada">, convite: string | null): "ok" | "login" | "convite" {
     return this.junto(() => {

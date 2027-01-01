@@ -9,7 +9,7 @@ import { abre } from "./porta";
 TESTE.ligado = process.env.VALDERA_TESTE === "1";
 const E = process.env, banco = E.VALDERA_BANCO ?? "dados/valdera.db";
 mkdirSync(dirname(banco), { recursive: true });
-const s = await abre({ banco, porta: Number(E.VALDERA_PORTA ?? 8787), host: E.VALDERA_HOST ?? "127.0.0.1", ensaio: E.VALDERA_ENSAIO === "1", origens: (E.VALDERA_ORIGENS ?? "http://localhost:8085,http://127.0.0.1:8085,http://localhost:4173,http://127.0.0.1:4173").split(","), atrasDeProxy: E.VALDERA_PROXY === "1", convite: E.VALDERA_CONTAS === "convite" || (E.VALDERA_CONTAS !== "livre" && !["127.0.0.1", "localhost", "::1", undefined].includes(E.VALDERA_HOST)) });
+const s = await abre({ banco, porta: Number(E.VALDERA_PORTA ?? 8787), host: E.VALDERA_HOST ?? "127.0.0.1", ensaio: E.VALDERA_ENSAIO === "1", jogo: TESTE.ligado ? E.VALDERA_JOGO || undefined : undefined, origens: (E.VALDERA_ORIGENS ?? "http://localhost:8085,http://127.0.0.1:8085,http://localhost:4173,http://127.0.0.1:4173").split(","), atrasDeProxy: E.VALDERA_PROXY === "1", convite: E.VALDERA_CONTAS === "convite" || (E.VALDERA_CONTAS !== "livre" && !["127.0.0.1", "localhost", "::1", undefined].includes(E.VALDERA_HOST)) });
 console.log(`Servidor aberto na porta ${s.porta}. Personagens em ${banco}.`);
 let indo = false;
 const fecha = () => { if (indo) return; indo = true; setTimeout(() => process.exit(1), 8000).unref(); void s.fecha().then(() => process.exit(0)); };

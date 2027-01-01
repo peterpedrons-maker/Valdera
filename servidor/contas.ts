@@ -1,6 +1,7 @@
 import { createHash, randomBytes, randomUUID, scrypt, timingSafeEqual } from "node:crypto";
 import { LOGIN, SENHA_MAX, SENHA_MIN } from "../src/sim/rede/protocolo";
 import type { Banco } from "./banco";
+import type { DoJogo, Portaria } from "./portaria";
 
 // CONTAS. A senha nunca é guardada nem escrita em registro nenhum: fica só o resultado do scrypt, com sal próprio de cada conta.
 const VALE_MS = 30 * 864e5, FALSA = { senha: Buffer.alloc(64).toString("hex"), sal: "0".repeat(32) };
@@ -12,6 +13,7 @@ const sorteia = (n: number) => { let s = ""; while (s.length < n) for (const b o
 const junta = (s: string) => s.replace(/(.{4})(?=.)/g, "$1-");
 export const limpaCodigo = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]/g, "");
 export const novoConvite = () => junta(sorteia(8)), novoResgate = () => junta(sorteia(16)); // 39 bits com freio; 78 bits
+const SO_DO_JOGO = "No mundo de teste entra quem já tem conta no jogo: use o mesmo login e senha.";
 type Entrou = { conta: string; login: string; chave: string; resgate?: string };
 
 // quem erra muito espera: por endereço e por login, pra não dar pra tentar senha à vontade nem de um lugar só nem de muitos
@@ -28,7 +30,9 @@ export class Freio {
 export class Contas {
   private porLugar = new Freio(20, 10 * 60e3); private porLogin = new Freio(8, 10 * 60e3); private novas = new Freio(6, 60 * 60e3); private fazendo = 0;
   private convitesErrados = new Freio(10, 10 * 60e3);
-  constructor(private b: Banco, readonly porConvite = false) {}
+  constructor(private b: Banco, readonly porConvite = false, private jogo: Portaria | null = null) {}
+  // conta do jogo de verdade entrando no mundo de teste
+  private recebe(c: DoJogo): Entrou { this.b.espelha(c.id, c.login, c.dono === "1"); return { conta: c.id, login: c.login, chave: this.novaChave(c.id) }; }
   private novaChave(conta: string) { const chave = randomBytes(32).toString("base64url"); this.b.poeChave(resumo(chave), conta, Date.now() + VALE_MS); return chave; }
   private async pesada<T>(f: () => Promise<T>): Promise<T | null> { if (this.fazendo >= 8) return null; this.fazendo++; try { return await f(); } finally { this.fazendo--; } }
   // a senha serve? devolve o que há de errado com ela
@@ -37,6 +41,7 @@ export class Contas {
     return senha.toLowerCase().includes(login) ? "A senha não pode ter o login dentro." : null;
   }
   async cria(login: string, senha: string, lugar: string, convite?: string): Promise<{ erro: string } | Entrou> {
+    if (this.jogo) return { erro: SO_DO_JOGO };
     login = login.trim().toLowerCase();
     if (!LOGIN.test(login)) return { erro: "O login tem de 3 a 24 letras sem acento, números, ponto ou traço." };
     const ruim = this.senhaRuim(login, senha), cod = this.porConvite ? junta(limpaCodigo(convite ?? "")) : null;
@@ -56,17 +61,24 @@ export class Contas {
     login = login.trim().toLowerCase();
     if (this.porLugar.preso(lugar) || this.porLogin.preso(login)) return { erro: "Muitas tentativas. Espere dez minutos." };
     // login que não existe demora o mesmo tanto: não dá pra descobrir quem tem conta pelo tempo da resposta
-    const c = senha.length <= SENHA_MAX ? this.b.conta(login) : undefined, k = await this.pesada(() => mistura(senha.slice(0, SENHA_MAX), c?.sal ?? FALSA.sal));
+    const c = senha.length <= SENHA_MAX ? (this.jogo ? this.jogo.porLogin(login) : this.b.conta(login)) : undefined, k = await this.pesada(() => mistura(senha.slice(0, SENHA_MAX), c?.sal ?? FALSA.sal));
     if (!k) return { erro: "O servidor está cheio de pedidos. Tente de novo em instantes." };
     if (!timingSafeEqual(k, Buffer.from(c?.senha ?? FALSA.senha, "hex")) || !c) return this.porLugar.conta(lugar), this.porLogin.conta(login), { erro: "Login ou senha errados." };
     this.porLogin.solta(login);
     if (c.bloqueada !== null) return { erro: this.fechada(c.bloqueada) }; // só diz pra quem acertou a senha
+    if (this.jogo) return this.recebe(c as DoJogo);
     return { conta: c.id, login: c.login, chave: this.novaChave(c.id) };
   }
-  volta(chave: string): { conta: string; login: string } | null { const id = this.b.chave(resumo(chave)), c = id ? this.b.contaPorId(id) : undefined; return c && c.bloqueada === null ? { conta: c.id, login: c.login } : null; }
+  volta(chave: string): { conta: string; login: string; chave?: string } | null {
+    const id = this.b.chave(resumo(chave));
+    // no teste, a chave guardada pelo jogo também serve, e vira uma chave daqui. Bloqueado lá, bloqueado aqui
+    if (this.jogo) { const q = id ? this.jogo.porId(id) : this.jogo.porChave(resumo(chave)); return !q || q.bloqueada !== null ? null : id ? { conta: q.id, login: q.login } : this.recebe(q); }
+    const c = id ? this.b.contaPorId(id) : undefined; return c && c.bloqueada === null ? { conta: c.id, login: c.login } : null;
+  }
   fechada(porque: string) { return `Esta conta está bloqueada.${porque ? ` Motivo: ${porque}` : ""}`; }
   // esqueceu a senha. O código vale uma vez: sai um novo junto. Login que não existe e código errado dão a mesma resposta
   async resgata(login: string, codigo: string, senha: string, lugar: string): Promise<{ erro: string } | Entrou> {
+    if (this.jogo) return { erro: "A senha se troca no jogo, não aqui." };
     login = login.trim().toLowerCase();
     if (this.porLugar.preso(lugar) || this.porLogin.preso(login)) return { erro: "Muitas tentativas. Espere dez minutos." };
     const ruim = this.senhaRuim(login, senha);
@@ -78,6 +90,7 @@ export class Contas {
   }
   // já dentro da conta: pede a senha de agora, pra quem achou o jogo aberto não levar a conta
   async muda(conta: string, atual: string, senha: string | null, lugar: string): Promise<{ erro: string } | Entrou | { resgate: string }> {
+    if (this.jogo) return { erro: "A senha se troca no jogo, não aqui." };
     const c = this.b.contaPorId(conta);
     if (!c || this.porLogin.preso(c.login) || this.porLugar.preso(lugar)) return { erro: "Muitas tentativas. Espere dez minutos." };
     const ruim = senha === null ? null : this.senhaRuim(c.login, senha);
