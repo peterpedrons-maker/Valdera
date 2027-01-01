@@ -83,7 +83,7 @@ for (const cls of CLS) {
     const c = new Character(fighter(cls, lv, false)); c.d.path = via.id; c.learn();
     for (const d of [...donsDe(cls), ...donsDe(cls), ...donsDe(cls)]) c.poeDons({ ...c.d.dons, [d.id]: (c.d.dons?.[d.id] ?? 0) + 1 });
     assert.equal(c.donsLivres, 0, `${cls} ${lv}: sobrou ponto de passiva`);
-    const t = renderToStaticMarkup(<Skills game={{ ch: c } as never} hud={{ level: lv, sp: c.d.sp, choose: false, bar: [] } as never} start={() => () => {}} place={() => {}} />); assert.ok(!/undefined|NaN/.test(t) && donsDe(cls).every((d) => t.includes(d.name)), `${cls} ${via.id} ${lv}`), n++;
+    const abas = ["classe", "treino", ...PATHS[cls]!.map((p) => p.id)].map((aba) => renderToStaticMarkup(<Skills abre={aba as never} game={{ ch: c } as never} hud={{ level: lv, sp: c.d.sp, choose: false, bar: [] } as never} start={() => () => {}} place={() => {}} />)), t = abas.join(""); assert.ok(!/undefined|NaN/.test(t) && donsDe(cls).every((d) => t.includes(d.name)) && classSkills(cls).every((q) => q.soon || t.includes(q.name)), `${cls} ${via.id} ${lv}`), n += 4;
     for (const r of [{ "maestria-nada": 1 }, { [donsDe(cls)[3].id]: 1 }, Object.fromEntries(donsDe(cls).map((d) => [d.id, 3])), { [donsDe(cls)[0].id]: 4 }, { [donsDe(cls)[0].id]: -1 }, { constructor: 1 }, { [DONS.find((d) => d.cls !== cls)!.id]: 1 }] as Record<string, number>[]) assert.ok(c.poeDons(r), `passou: ${JSON.stringify(r)}`);
     c.refazHabilidades(), assert.ok(!c.d.dons && c.donsLivres === pontosDom(lv));
   }

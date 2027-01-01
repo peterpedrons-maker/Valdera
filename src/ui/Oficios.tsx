@@ -215,7 +215,7 @@ export function Bancada({ game, hud, em, longe }: P & { em: Oficina; longe?: boo
           </div>
         )}
         <ul>
-          {fam === FERR && !b && TODOS.map((o) => { const f = ferrLv(ch, o), k = proxFerr(ch, o), i = "ferr-" + o; return <li key={o}><button className={id === i ? "on" : ""} aria-pressed={id === i} onClick={() => pega(i)}><span className="pic"><Icon of="itens" id={`ferr-${o}-${k ? k.n : f}`} /></span><span className="of-nome"><b>{k?.nome ?? NOME_F(o, f)}</b><small>{k ? OFICIOS[o].nome : "A melhor que existe"}</small></span>{k && !k.falta && <em>pronta</em>}</button></li>; })}
+          {fam === FERR && !b && TODOS.map((o) => { const f = ferrLv(ch, o), k = proxFerr(ch, o), i = "ferr-" + o; return <li key={o}><button className={id === i ? "on" : ""} aria-pressed={id === i} onClick={() => pega(i)}><span className="pic"><Icon of="itens" id={`ferr-${o}-${k ? k.n : f}`} /></span><span className="of-nome"><b>{k?.nome ?? NOME_F(o, f)}</b><small>{k ? `${OFICIOS[o].nome}${f ? ` · você já tem a ${NOME_F(o, f).split(" ").slice(1).join(" ")}` : ""}` : "Você tem a melhor que existe"}</small></span>{k && !k.falta && <em>pronta</em>}</button></li>; })}
           {vis.map((k) => { const v = rende(ch, k), ok = oficioLv(ch, k.of) >= k.nivel; return <li key={k.id}><button className={`${id === k.id ? "on" : ""}${ok && v ? "" : " nao"}`} aria-pressed={id === k.id} onClick={() => pega(k.id)}><span className="pic"><Icon of="itens" id={icone(k.sai[0])} /></span><span className="of-nome"><b>{temTier && !b ? curto(nomeDe(k.sai[0])) : nomeDe(k.sai[0])}</b><small className={ok ? "" : "bad"}>{ok ? efeito(k) ?? OFICIOS[k.of].nome : `${OFICIOS[k.of].nome} ${k.nivel}`}</small></span>{ok && v > 0 && <em>×{v}</em>}{presa === k.id && <i className="alfinete" />}</button></li>; })}
           {!vis.length && (b || fam !== FERR) && <li className="dim vazio">{b ? "Nada com esse nome por aqui." : soFaz ? "Nada pronto pra fazer agora." : eq ? `Aqui não se faz isto pra sua classe. ${em === "forja" ? "O Gaspar, na barraca de panos, faz." : "O Nilo, o ferreiro, faz."}` : "Nada por aqui."}</li>}
         </ul>
@@ -225,7 +225,7 @@ export function Bancada({ game, hud, em, longe }: P & { em: Oficina; longe?: boo
         <div className="grau"><span>{OFICIOS[dono].nome} <b>{lvOf}</b></span><i><u style={{ transform: `scaleX(${noTopo ? 1 : oficioXp(ch, dono) / needOf})` }} /></i></div>
         {of && (p ? (
           <>
-            <header><span className="pic"><Icon of="itens" id={`ferr-${of}-${p.n}`} /></span><div><h4>{p.nome}</h4><p className="dim">{OFICIOS[of].nome}</p></div></header>
+            <header><span className="pic"><Icon of="itens" id={`ferr-${of}-${p.n}`} /></span><div><h4>{p.nome}</h4><p className="dim">{OFICIOS[of].nome}{ferrLv(ch, of) > 0 && <> · no cinto: <b className="good">{NOME_F(of, ferrLv(ch, of))}</b></>}</p></div></header>
             <p>{ferrLv(ch, of) ? `Serve pra ${OFICIOS[of].ponto[GRAUS[p.n - 1]].toLowerCase()}, trabalha mais rápido e acha mais raridade.` : `Sem ela não dá pra trabalhar com ${OFICIOS[of].nome}.`} Fica no cinto, fora da mochila, e não quebra.</p>
             {oficioLv(ch, of) < p.nivel && <p className="risk">Precisa de {OFICIOS[of].nome} {p.nivel}. Você tem {oficioLv(ch, of)}.</p>}
             {p.custa.length > 0 && <ul className="pede">{p.custa.map((c) => ingrediente(c, 1))}</ul>}

@@ -56,10 +56,26 @@ const emUso = (game: P["game"], it: ItemInstance, from: From | "loja" | "obra") 
   const s = tpl(it.tpl).slot, opts = s ? slotsOf(s) : [], no = game.ch.d.equip, w = opts.length === 1 || opts.every((k) => no[k]) ? no[opts[0]] : null;
   return w && w.uid !== it.uid && from !== "obra" && !opts.includes(from as EquipSlot) ? w : null;
 };
-// a ficha com a da peça em uso ao lado: é assim que aparece em todo lugar em que se decide trocar (mochila, saque, loja, leilão, troca, conversa)
+// a comparação: uma tabela só. De um lado a que está no corpo, com a faixa EQUIPADO; do outro a que se está olhando; na ponta, quanto muda.
+// É assim em todo lugar em que se decide trocar (mochila, saque, loja, leilão, troca, conversa)
+const DE_ONDE: Record<string, string> = { bag: "Na mochila", loot: "No saque", loja: "À venda" };
 export function Comparada(p: P & { it: ItemInstance; from: From | "loja"; price?: number; botao?: boolean }) {
   const w = emUso(p.game, p.it, p.from);
-  return w ? <div className="par"><ItemInfo {...p} /><aside><p className="usa">Você está usando</p><ItemInfo game={p.game} hud={p.hud} it={w} from="obra" /></aside></div> : <ItemInfo {...p} />;
+  if (!w) return <ItemInfo {...p} />;
+  const eu = p.game.ch.d.cls, a = statsDe(eu, itemStats(w)), b = statsDe(eu, itemStats(p.it)), tw = tpl(w.tpl), t = tpl(p.it.tpl), n = (v: number, k?: StatKey) => `${(Math.round(v * 10) / 10).toLocaleString("pt-BR")}${k && PCT_STATS.has(k) ? "%" : ""}`;
+  const cab = (it: ItemInstance, usa: boolean) => { const q = tpl(it.tpl); return <div className={usa ? "usa" : ""}><em>{usa ? "Equipado" : DE_ONDE[p.from] ?? "Este"}</em><span className="pic"><Icon of="itens" id={iconOf(it.tpl)} /></span><b style={{ color: GRADE_COLOR[it.grade ?? "comum"] }}>{itemName(it)}</b><small>{GRADE_NAME[it.grade ?? "comum"]} · nível {q.level}</small></div>; };
+  const linhas: { k: string; a: string; b: string; d: number; txt: string }[] = [];
+  const poe = (k: string, x: number, y: number, mostra: (v: number) => string, menor?: boolean) => { const d = Math.round((y - x) * 100) / 100; linhas.push({ k, a: x ? mostra(x) : "–", b: y ? mostra(y) : "–", d: menor ? -d : d, txt: menor ? (d < 0 ? "mais rápido" : "mais lento") : mostra(Math.abs(d)) }); }, red = (v: number, k: StatKey) => (PCT_STATS.has(k) ? Math.round(v * 10) / 10 : Math.round(v)); // a conta é com os números que se veem
+  for (const k of new Set([...Object.keys(a), ...Object.keys(b)]) as Set<StatKey>) poe(STAT_NAMES[k], red(a[k] ?? 0, k), red(b[k] ?? 0, k), (v) => n(v, k));
+  if (tw.arm && t.arm) poe("Tempo do golpe", tw.arm.time, t.arm.time, (v) => `${v.toLocaleString("pt-BR")} s`, true), poe("Alcance", tw.arm.range, t.arm.range, String);
+  if (w.sockets || p.it.sockets) poe("Encaixes", w.sockets ?? 0, p.it.sockets ?? 0, String);
+  return (
+    <div className="cmp">
+      <header>{cab(w, true)}{cab(p.it, false)}</header>
+      <table><tbody>{linhas.map((l) => <tr key={l.k} className={l.d ? "" : "igual"}><td>{l.a}</td><th>{l.k}</th><td className={l.d > 0 ? "good" : l.d < 0 ? "bad" : ""}>{l.b}</td><td className={l.d > 0 ? "good" : l.d < 0 ? "bad" : ""}>{l.d ? `${l.d > 0 ? "▲" : "▼"} ${l.txt}` : "="}</td></tr>)}</tbody></table>
+      <ItemInfo {...p} resto />
+    </div>
+  );
 }
 // quanto a runa dá: o bônus em cima, e embaixo o número certo pra cada nível de runa, na peça mais fraca e na mais forte em que ela entra
 const pct = (k: StatKey, v: number) => `+${v.toLocaleString("pt-BR")}${PCT_STATS.has(k) ? "%" : ""}`;
@@ -90,32 +106,20 @@ function Encaixes({ it, eu }: { it: ItemInstance; eu: ClassId }) {
     </ul>
   );
 }
-export function ItemInfo({ game, hud, it, from, price, botao }: P & { it: ItemInstance; from: From | "loja" | "obra"; price?: number; botao?: boolean }) {
+// `resto`: o que a comparação ainda não disse
+export function ItemInfo({ game, hud, it, from, price, botao, resto }: P & { it: ItemInstance; from: From | "loja" | "obra"; price?: number; botao?: boolean; resto?: boolean }) {
   const t = tpl(it.tpl), eu = game.ch.d.cls, st = statsDe(eu, itemStats(it)), can = !t.slot || meetsReq(it, game.ch.prim, hud.level, game.ch.d.cls);
-  const worn = emUso(game, it, from), cmp = worn ? statsDe(eu, itemStats(worn)) : null;
-  const keys = [...new Set([...Object.keys(st), ...(cmp ? Object.keys(cmp) : [])])] as StatKey[];
+  const keys = Object.keys(st) as StatKey[];
   const base = new Set<string>(Object.keys(t.base ?? {}).map((k) => statDe(eu, k as StatKey))), lenda = lendaDe(it.tpl);
   return (
     <div className="info">
-      <h5 style={{ color: GRADE_COLOR[it.grade ?? "comum"] }}>{itemName(it)}</h5>
+      {!resto && <h5 style={{ color: GRADE_COLOR[it.grade ?? "comum"] }}>{itemName(it)}</h5>}
       {it.por && <p className="obra-de">Obra de <b>{it.por}</b></p>}
-      <p className="dim">{t.kind === "acc" ? `${SLOT_NAME[t.slot!]} · acessório · nível ${t.level}` : t.slot ? `${SLOT_NAME[t.slot]} · ${GRADE_NAME[it.grade ?? "comum"]} · nível ${t.level}` : t.banquete ? "Banquete" : t.petisco ? "Petisco" : t.comida ? "Prato" : t.tonico ? "Tônico" : t.kind === "potion" ? "Poção" : "Material"}</p>
+      {!resto && <p className="dim">{t.kind === "acc" ? `${SLOT_NAME[t.slot!]} · acessório · nível ${t.level}` : t.slot ? `${SLOT_NAME[t.slot]} · ${GRADE_NAME[it.grade ?? "comum"]} · nível ${t.level}` : t.banquete ? "Banquete" : t.petisco ? "Petisco" : t.comida ? "Prato" : t.tonico ? "Tônico" : t.kind === "potion" ? "Poção" : "Material"}</p>}
       {t.engrave && <RunaDa id={t.id} eu={eu} />}
       {t.desc && <p>{descDe(t, game.ch.d.level)}</p>}
-      {t.arm && <p className="arm"><b>{MAOS[t.maos ?? "duas"]}</b>: um golpe a cada {t.arm.time.toLocaleString("pt-BR")} s{t.arm.range > 1 ? `, alcance ${t.arm.range}` : ""}{cmp && tpl(worn!.tpl).arm!.time !== t.arm.time && <em className={t.arm.time < tpl(worn!.tpl).arm!.time ? "good" : "bad"}> {t.arm.time < tpl(worn!.tpl).arm!.time ? "▲ mais rápida" : "▼ mais lenta"}</em>}</p>}
-      {keys.length > 0 && (
-        <ul>
-          {keys.map((k) => {
-            const v = st[k] ?? 0, d = cmp ? v - (cmp[k] ?? 0) : 0, r = Math.round(d * 10) / 10;
-            return (
-              <li key={k} className={base.has(k) ? "" : "mod"}>
-                {st[k] ? fmtStat(k, v) : <span className="dim">{STAT_NAMES[k]}</span>}
-                {cmp && Math.abs(r) >= (PCT_STATS.has(k) ? 0.1 : 0.5) && <em className={d > 0 ? "good" : "bad"}>{d > 0 ? "▲" : "▼"} {PCT_STATS.has(k) ? Math.abs(r) + "%" : Math.round(Math.abs(d))}</em>}
-              </li>
-            );
-          })}
-        </ul>
-      )}
+      {t.arm && !resto && <p className="arm"><b>{MAOS[t.maos ?? "duas"]}</b>: um golpe a cada {t.arm.time.toLocaleString("pt-BR")} s{t.arm.range > 1 ? `, alcance ${t.arm.range}` : ""}</p>}
+      {keys.length > 0 && !resto && <ul>{keys.map((k) => <li key={k} className={base.has(k) ? "" : "mod"}>{fmtStat(k, st[k] ?? 0)}</li>)}</ul>}
       <Encaixes it={it} eu={eu} />
       {t.set && <SetInfo id={t.set} n={game.ch.sets[t.set] ?? 0} magic={!!CLASSES[game.ch.d.cls].magic} />}
       {lenda && <p className={(it.desp ?? 0) >= DESPERTAR_MAX ? "good" : "dim"}>{(it.desp ?? 0) >= DESPERTAR_MAX ? "Desperta: " : `Adormecida, ${it.desp ?? 0} de ${DESPERTAR_MAX} passos. No fim: `}{lenda.poder}</p>}

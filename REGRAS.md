@@ -273,9 +273,9 @@ As datas são as mesmas pra toda classe; os nomes abaixo são os do Guerreiro.
 ### Os dois caminhos
 
 - No **nível 5** você escolhe o **principal**. Do **outro caminho** dá pra pegar metade das habilidades, mais tarde.
-- A janela (tecla K) mostra os dois lado a lado, em árvore: quadrado é habilidade, redondo é passiva. Dá pra montar o plano e só depois confirmar em **Aprender**. Refazer
-  pontos devolve tudo.
-- As armas de cada caminho aparecem no alto dele e acendem quando estão na mão.
+- A janela (tecla K) mostra um de cada vez, em abas: a classe, os dois caminhos e o treino. Habilidades de um lado, passivas do outro, cada lista com os pontos dela em cima, e a
+  escolhida grande ao lado (desenho aprovado pelo dono em 01/01/2027; a árvore de antes estava "muito confusa"). **Refazer pontos** tira um de cada vez ou devolve tudo.
+- As armas de cada caminho aparecem embaixo das passivas e acendem quando estão na mão.
 
 ### Habilidades e passivas da reforma (01/01/2027)
 
