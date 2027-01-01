@@ -494,7 +494,7 @@ export function buildEsquerda(m: number, v: number): Geo {
 }
 // as peças soltas de uma arma: a bola e a corrente do mangual, o pano do estandarte
 export function buildSolta(id: WeaponId, v: number, k = 0): Geo { const s = suporte(v); return id === "banner" ? buildPano(s, v, T[v]) : k ? buildCorrente(s) : buildBola(s, v, T[v]); }
-const suporte = (v: number) => temaS(v, temaDe(v));
+export const suporte = (v: number) => temaS(v, temaDe(v));
 export const livroTema = (v: number, fechado = false): Geo => (fechado ? buildLivroFechado : buildLivro)(suporte(v));
 const temaDe = (v: number) => T[v] ?? T[34];
 

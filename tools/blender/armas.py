@@ -253,8 +253,16 @@ def deslo(p,d):
     for k in 'abc':
         if k in p and isinstance(p[k],list): p[k]=[p[k][i]+d[i] for i in range(3)]
     return p
-def baculo(s):
-    t=s.t; haste(s,-.3,.60,.031,(.32,.36)); s.prims(t['baculo'],k=1.08,centro=(0,0,.58),foco=True); cabo(s,.04,.30,.034,4); s.fio([(.035*math.cos(i*.5),.035*math.sin(i*.5),.38+i/60*.18) for i in range(61)],.008,t['r2'],None); return dict(rot=45,giro=10,folga=1.40,desvio=(-.13,-.13))
+def baculo(s): # o CETRO: curto, de metal, com a cabeça do tema (o id da peça continua "baculo")
+    t=s.t; z=.36; torno([(.022,-.20),(.024,0),(.022,.20),(.021,z)],s.mat(t['g'],'metal'),n=40); cabo(s,-.13,.10,.032,4); s.bola((0,0,-.225),.044,t['g'],'metal',e=(1,1,.9)); s.bola((0,0,-.275),.026,t['x'],'gema')
+    for q,c,r in ((.185,'gd',.036),(.225,'r2',.031),(.30,'gd',.031)): torno([(.02,q-.014),(r,q-.008),(r*1.06,q),(r,q+.008),(.02,q+.014)],s.mat(t[c],'metal'),n=40)
+    for f_ in (0,pi): s.fio([(.0235*math.cos(i*.32+f_),.0235*math.sin(i*.32+f_),.235+i/40*.06) for i in range(41)],.006,t['r2'],'metal')
+    s.prims([desce(p,z) for p in t['cetro']],k=1.12,centro=(0,0,z),vx=.0022); s.foco=[]; return dict(rot=40,giro=10,folga=1.05)
+def desce(p,z):
+    p=dict(p)
+    for k in 'abc':
+        if isinstance(p.get(k),list): p[k]=[p[k][0],p[k][1],p[k][2]+z]
+    return p
 def arco(s):
     t=s.t; A=t['arco']; L=.94; D=A['d']*2.0; esc=lambda p:(-(p[1]*1.0),-p[0],p[2]); Y=lambda u:-D*(1-u*u)+A['r']*1.3*abs(u)**5
     def tira(a,b,r,h,papel=None,g=1):
