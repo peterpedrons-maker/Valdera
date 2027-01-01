@@ -5,7 +5,7 @@ import { teclaDe, trocaTeclas } from "./atalhos";
 import { linkaItem } from "./citar";
 import { NIVEIS_RUNA, daRuna, lendaDe, ondeEntra, refinable, socketed } from "@/sim/craft";
 import { MARTELO, cuidado, desmonta } from "@/sim/desmanche";
-import { scrollId, tierOf } from "@/sim/data/extras";
+import { TIER_NAME, scrollId, tierOf } from "@/sim/data/extras";
 import { Desmanche } from "./Desmanche";
 import { naBigorna } from "./Craft";
 import { praVender } from "./Balcao";
@@ -153,6 +153,7 @@ export function ItemInfo({ game, hud, it, from, price, botao, resto }: P & { it:
       {t.arm && !resto && <p className="arm"><b>{MAOS[t.maos ?? "duas"]}</b>: um golpe a cada {t.arm.time.toLocaleString("pt-BR")} s{t.arm.range > 1 ? `, alcance ${t.arm.range}` : ""}</p>}
       {keys.length > 0 && !resto && <ul>{keys.map((k) => <li key={k} className={base.has(k) ? "" : "mod"}>{fmtStat(k, st[k] ?? 0)}</li>)}</ul>}
       {!resto && <DaPeca it={it} eu={eu} />}
+      {!resto && refinable(it) && <p className="dim">Reforça com pedra de {TIER_NAME[tierOf(t.level)]}</p>}
       {t.set && <SetInfo id={t.set} n={game.ch.sets[t.set] ?? 0} magic={!!CLASSES[game.ch.d.cls].magic} />}
       {t.slot?.startsWith("ring") && (t.base?.critDmg || t.base?.critRate) && <p className="dim">Teto dos 4 anéis juntos: {t.base.critDmg ? "33% de dano crítico" : "10% de taxa crítica"}</p>}
       {t.kind === "material" && from !== "obra" && <OndeUsar game={game} hud={hud} id={t.id} botao={botao} />}

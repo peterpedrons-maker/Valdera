@@ -1,6 +1,6 @@
 import { Terreno } from "./terreno";
 import { CHEGA_T, COVAS, CULTURA, MELHORA, MOVEIS, TERRENO, type Movel, type ObraT } from "../sim/data/terreno";
-import { HORA, cresceu, pronta, querAgua, type Cova, type TerraVista } from "../sim/terreno";
+import { HORA, cresceu, horasDe, pronta, querAgua, type Cova, type TerraVista } from "../sim/terreno";
 import { lendaDe as peixeLenda } from "@/sim/data/peixes";
 import { DISPUTA } from "@/sim/pvp";
 import type { Patio } from "@/sim/rede/espelho";
@@ -892,7 +892,7 @@ export class Game {
   private dizCova(c: Cova | null, meu: boolean): string {
     const n = this.agoraT; if (!c) return meu ? "Plantar" : ""; if (c.c === "mato") return meu ? "Limpar" : "";
     if (pronta(c, n)) return meu ? "Colher" : "Pronta";
-    const min = Math.max(1, Math.ceil(((1 - cresceu(c, n)) * CULTURA[c.c].horas * HORA) / 60e3)), falta = min >= 60 ? `${Math.floor(min / 60)} h${min % 60 ? ` ${min % 60} min` : ""}` : `${min} min`;
+    const min = Math.max(1, Math.ceil(((1 - cresceu(c, n)) * horasDe(c) * HORA) / 60e3)), falta = min >= 60 ? `${Math.floor(min / 60)} h${min % 60 ? ` ${min % 60} min` : ""}` : `${min} min`;
     return querAgua(c, n) ? `Regar. Pronta em ${falta}` : `Regada. Pronta em ${falta}`;
   }
   private vaiNaTerra(id: string) {
@@ -921,7 +921,7 @@ export class Game {
       if (a === "terraPlanta") toca("passo-terra*1.2 passo-folhas@.12"), this.hero.gesto("pega", 0.15, true);
       else if (a === "terraRega") { toca("agua-jorra*.7^1.1 goteira@.25"), this.hero.gesto("pega", 0.15, true); (v?.covas ?? []).forEach((c, k) => { if (c && (i < 0 || i === k) && c.c !== "mato" && !pronta(c, this.agoraT)) this.terreno.agua(k); }); if (i < 0) this.say(`Regou ${r.n} ${r.n === 1 ? "cova" : "covas"}.`, "#9fe0ff"); }
       else if (a === "terraLimpa") { toca("passo-terra*1.3 pedrinha@.15 passo-folhas@.25"), this.hero.gesto("pega", 0.15, true); this.show(r.falta ? "Uma a menos" : "O terreno é seu!", r.falta ? `Falta limpar ${r.falta}` : "Clique numa cova vazia pra plantar"); if (!r.falta) vinheta("missao"); }
-      else if (a === "terraColhe") { toca("tesoura*.5^.9 passo-folhas@.04*1.2 pega-pano@.16"), this.hero.gesto("pega", 0.15, true); for (const [id, n] of r.vem as [string, number][]) this.toast(id, `${nomeDe(id)} ×${n}`, "#d8f0b0"), this.say(`Colheu ${nomeDe(id)} ×${n}.`, "#d8f0b0"); this.overlay.damage(this.head(this.pos, 2.3), `+${r.xp} XP`, "xp"); }
+      else if (a === "terraColhe") { toca("tesoura*.5^.9 passo-folhas@.04*1.2 pega-pano@.16"), this.hero.gesto("pega", 0.15, true); for (const [id, n] of r.vem as [string, number][]) this.toast(id, `${nomeDe(id)} ×${n}`, "#d8f0b0"), this.say(`Colheu ${nomeDe(id)} ×${n}.`, "#d8f0b0"); if (r.resta) this.say(`A árvore continua: ainda dá ${r.resta} ${r.resta === 1 ? "colheita" : "colheitas"}.`, "#d8f0b0"); this.overlay.damage(this.head(this.pos, 2.3), `+${r.xp} XP`, "xp"); }
       else if (a === "terraMelhora") sfx.forge(), vinheta("missao"), this.show(String(r.nome), "Pronto, e é seu");
       if (sobe) this.subiuOficio("plantio", sobe);
       pronto(r), this.save();

@@ -1,4 +1,4 @@
-import { ACCS, ENGRAVE, RARITY_W, accId, scrollId, tierOf, type Rarity } from "./data/extras";
+import { ACCS, ENGRAVE, RARITY_W, accId, accVer, scrollId, tierOf, type Rarity } from "./data/extras";
 import { EQUIP_TPLS, ITEM_TPL, tpl, type ItemTpl } from "./data/items";
 import { CHANCE_LENDA, LENDAS, type Lenda } from "./data/fabrico";
 import { LISO, conjuntoDe } from "./data/conjuntos";
@@ -128,8 +128,10 @@ export function atrasadas(equip: Partial<Record<EquipSlot, ItemInstance | null>>
 export const DA_CLASSE = { so: 0.5, grupo: 0.4 };
 const ARMA_CAI = 0.6; // eram 17 armas e escudos por nível, e agora são 28: cada uma cai menos, e a parte das armaduras continua a mesma
 const PUXA = 0.3; // quantas vezes o sorteio vai pra uma peça atrasada, quando há
+// Chance por abate: [no mapa, dentro de masmorra e gruta, raro e líder, chefe]. Baixa de propósito: mata-se de 200 a 550 por hora (dono, 01/01/2027: "o nosso jogo tem que ter números extremamente baixos")
+export const NUCLEO_CAI: [number, number, number, number] = [0.001, 0.003, 0.03, 0.1], ACC_CAI: [number, number, number, number] = [0.0005, 0.002, 0.03, 0.08], ACC_DESDE = 8;
 // Drop de um monstro. O nível do equipamento acompanha a fonte (N−5 a N+3; às vezes N+5).
-export function rollDrops(m: MonsterTpl, mLevel: number, pLevel: number, cls: ClassId, rng: Rng, uid: () => string, ess = 1, falta: EquipSlot[] = [], daClasse = DA_CLASSE.grupo): Drop[] {
+export function rollDrops(m: MonsterTpl, mLevel: number, pLevel: number, cls: ClassId, rng: Rng, uid: () => string, ess = 1, falta: EquipSlot[] = [], daClasse = DA_CLASSE.grupo, dentro = false): Drop[] {
   const out: Drop[] = [];
   const d = m.drops;
   if (rng.chance(d.gold)) out.push({ kind: "gold", amount: Math.round(ouroDe(mLevel) * rng.range(0.6, 1.5) * (m.boss ? 9 : 1)) });
@@ -154,6 +156,8 @@ export function rollDrops(m: MonsterTpl, mLevel: number, pLevel: number, cls: Cl
   }
   // Relíquia: só de chefe, raro e líder de spot. É o que segura as runas de crítico
   mat(`reliquia-${tier}`, D ? 0.7 : B ? 0.3 + 0.1 * B : m.rare ? 0.25 : m.lider ? 0.1 : 0);
+  const raroL = m.rare || m.lider, chance = (q: [number, number, number, number]) => q[B ? 3 : raroL ? 2 : dentro ? 1 : 0];
+  mat(`nucleo-${tier}`, chance(NUCLEO_CAI));
   mat(`bencao-${tier}`, B ? 0.18 : 0.0025);
   mat(`solvente-${tier}`, B ? 0.18 : 0.0025);
   mat(`precisao-${tier}`, B ? 0.08 : 0.0004);
@@ -163,6 +167,7 @@ export function rollDrops(m: MonsterTpl, mLevel: number, pLevel: number, cls: Cl
   const lenda = m.boss && LENDAS.find((l) => l.chefe === m.id);
   if (lenda && rng.chance(CHANCE_LENDA)) out.push({ kind: "item", item: lendaria(lenda, cls, rng, uid()) });
   // acessórios e capas: cada fonte tem os seus, na versão certa
+  if (mLevel >= ACC_DESDE) mat(accId(rng.pick(ACCS).id, accVer(mLevel)), chance(ACC_CAI));
   for (const q of m.relics ?? []) if (rng.chance(q.p)) mat(accId(rng.pick(ACCS.filter((a) => a.from === q.from)).id, q.v), 1);
   const pecas = d.equip * farto * FARTURA, quantas = m.boss ? (m.garimpo ? 4 : 3) : Math.floor(pecas) + (rng.chance(pecas % 1) ? 1 : 0);
   for (let k = 0; k < quantas; k++) {

@@ -1,8 +1,10 @@
 import { DESPERTAR } from "./fabrico";
+import { TIER_NV } from "./extras";
 import { ITEM_TPL } from "./items";
 import { COLETAS, FERRAMENTA, GRAUS, NIVEL_T, OFICIOS, RECEITAS, RECURSO, REGIOES, type OficioId, type Oficina, type Receita } from "./oficios";
 import { NOME_MAPA } from "./passagens";
 import { PEOPLE, type Person } from "./people";
+import { CULTURAS } from "./terreno";
 
 // ONDE USAR E ONDE CONSEGUIR (REGRAS.md, "Fichas"). Tudo sai das regras que já existem (receitas, balcões, lojas, regiões de coleta): receita ou loja nova aparece nas
 // fichas sozinha. Só o que cai de monstro está escrito à mão, em CAI. A janela é src/ui/Onde.tsx
@@ -39,8 +41,8 @@ export function funcaoDe(id: string): string {
 }
 
 export interface Uso { serv: Serv; faz: string; of?: OficioId; nivel?: number } // `nivel`: o menor que alguma dessas receitas pede
-const curto = (s: string) => s.replace(/ \((Baixo|Médio|Alto)\)$/, ""), nomeD = (id: string) => RECURSO[id]?.nome ?? ITEM_TPL[id].name;
-const ATE: Record<string, string> = { baixo: "até o nível 20", medio: "do nível 21 ao 40", alto: "do nível 41 ao 60" };
+const curto = (s: string) => s.replace(/ \((Enferrujado e Bronze|Ferro e Aço|Temperado e Damasco)\)$/, ""), nomeD = (id: string) => RECURSO[id]?.nome ?? ITEM_TPL[id].name;
+const ATE = TIER_NV as Record<string, string>;
 const junta = (l: string[], max = 3) => (l.length <= max ? l.join(", ").replace(/, ([^,]*)$/, " e $1") : `${l.slice(0, max).join(", ")} e mais ${l.length - max}`);
 const POR = new Map<string, Receita[]>(), SAI = new Map<string, Receita>();
 for (const r of RECEITAS) { SAI.set(r.sai[0], r); for (const [k] of r.entra) POR.set(k, [...(POR.get(k) ?? []), r]); }
@@ -50,6 +52,7 @@ export function usosDe(id: string): Uso[] {
   const ja = prontos.get(id); if (ja) return ja;
   const l: Uso[] = [], t = ITEM_TPL[id], ate = t?.tier ? ATE[t.tier] : "", k = id.replace(/-(baixo|medio|alto)$/, "");
   if (k === "pedra-refino") l.push({ serv: "reforco", faz: `Reforçar arma, escudo e roupa ${ate}` });
+  if (k === "nucleo") l.push({ serv: "reforco", faz: `Reforçar item ${ate}, do +7 em diante` });
   if (["bencao", "precisao", "oleo-tempera"].includes(k)) l.push({ serv: "reforco", faz: `Usar na hora de reforçar item ${ate}` });
   if (t?.engrave) l.push({ serv: "runa", faz: `Pôr no encaixe de um item ${ate}` });
   if (k === "essencia" || k === "essencia-pura") l.push({ serv: "runa", faz: `Prender a runa no encaixe de item ${ate}` });
@@ -63,6 +66,7 @@ export function usosDe(id: string): Uso[] {
     const ofs = new Set(rs.map((r) => r.of));
     l.push({ serv: em as Serv, faz: `Fazer ${junta(nomes.length <= 5 ? nomes.map((n, i) => (i && nomes.every((q) => q.startsWith("Runa ")) ? n.slice(5) : n)) : fams, nomes.length <= 5 ? 5 : 3)}`, ...(ofs.size === 1 ? { of: rs[0].of, nivel: Math.min(...rs.map((r) => r.nivel)) } : {}) });
   }
+  if (k === "reliquia" || RECURSO[id]?.achado && /^(cristal-raro|cerne|flor-rara|tendao-raro)-/.test(id)) l.push({ serv: "reforco", faz: "Reforçar item, do +13 em diante" });
   if (k === "reliquia") l.push({ serv: "passa", faz: "Passar o reforço de peça muito reforçada" });
   if (DESPERTAR.some((p) => p.custa.some(([q]) => q === id))) l.push({ serv: "lendaria", faz: "Despertar item lendário" });
   const fs = COLETAS.flatMap((of) => { const p = FERRAMENTA[of].find((q) => q.custa.some(([c]) => c === id)); return p ? [{ of, p }] : []; });
@@ -79,6 +83,7 @@ export function usosDe(id: string): Uso[] {
 // o que cai de monstro (rollDrops, em loot.ts)
 const CAI: Record<string, string> = {
   reliquia: "Cai de chefe, monstro raro e líder de lugar de caça", "essencia-pura": "Só cai de chefe", essencia: "Cai de chefe sempre, e às vezes de qualquer monstro", cinzel: "Cai de chefe, e muito raro de monstro do nível 15 em diante",
+  nucleo: "Cai de qualquer inimigo, bem raro. Em masmorra cai mais, e de chefe muito mais",
   solvente: "Cai de chefe, e raro de qualquer monstro", bencao: "Cai de chefe, e raro de qualquer monstro", precisao: "Cai de chefe, e muito raro de qualquer monstro", "pedra-refino": "Cai de qualquer monstro",
 };
 export interface Fonte { txt: string; serv?: Serv; gente?: string[]; of?: OficioId; nivel?: number }
@@ -87,7 +92,7 @@ export function fontesDe(id: string): Fonte[] {
   const vende = Object.keys(PEOPLE).filter((p) => PEOPLE[p].sells?.includes(id));
   if (vende.length) l.push({ txt: "Comprar", gente: vende });
   if (r?.em === "moinho") l.push({ txt: "Moer trigo, no moinho do seu terreno", of: r.of, nivel: r.nivel }); else if (r) l.push({ txt: "Fazer", serv: r.em as Serv, of: r.of, nivel: r.nivel });
-  if (q?.of === "plantio") { if (!q.feito) l.push({ txt: "Plantar no seu terreno, no Campo Novo", of: q.of, nivel: NIVEL_T[q.tier] }); }
+  if (q?.of === "plantio") { if (!q.feito) l.push({ txt: "Plantar no seu terreno, no Campo Novo", of: q.of, nivel: CULTURAS.find((c) => c.da === id)?.nivel ?? NIVEL_T[q.tier] }); }
   else if (q && !q.feito) {
     const m = [...new Set(REGIOES.filter((g) => g.of === q.of && g.tier === q.tier && g.mapa).map((g) => NOME_MAPA[g.mapa!]))];
     l.push({ txt: q.of === "couro" ? `${q.achado ? "Achado raro no" : "No"} corpo das feras (${NOME_NIVEL[GRAUS.indexOf(q.tier)]}), com a Faca` : `${q.achado ? "Achado raro em" : "Em"} ${OFICIOS[q.of].ponto[q.tier].toLowerCase()}${m.length ? `: ${junta(m)}` : ""}`, of: q.of, nivel: NIVEL_T[q.tier] });

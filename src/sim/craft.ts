@@ -3,6 +3,7 @@ import { ENGRAVE, ONLY_ENGRAVED, tierOf } from "./data/extras";
 import { DESPERTAR, LENDA, type Lenda } from "./data/fabrico";
 import { ITEM_TPL, tpl } from "./data/items";
 import { gasta, quanto } from "./coleta";
+import { GRAUS, NIVEL_T, RECURSO, materia } from "./data/oficios";
 import { MOD_POOL, bonusDe } from "./loot";
 import type { Rng } from "./rng";
 import { engraveValue } from "./stats";
@@ -28,6 +29,17 @@ export function refineCost(it: ItemInstance, r = it.refine ?? 0) {
   const L = tpl(it.tpl).level;
   return { chance: CHANCE[r] ?? 0, stones: STONES[r] ?? 0, gold: Math.round((30 + L * 12 + L * L * 0.5) * (1 + r * 0.6)) };
 }
+// Do +7 em diante, ouro não basta: cada tentativa pede Núcleo de Reforço, que só cai de inimigo (dono, 01/01/2027: "se ele tiver muito ouro, ele consegue colocar tudo até o infinito").
+// Do +13 em diante, também dois achados raros do material da peça e uma Relíquia. Dando certo ou não, gasta
+const NUCLEOS = [0, 0, 0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 3, 3, 3];
+export const RARO_DE = 12;
+export const nucleoOf = (it: ItemInstance) => `nucleo-${tierOf(tpl(it.tpl).level)}`;
+export const achadoOf = (it: ItemInstance) => { const t = tpl(it.tpl); return `${materia(t.id, t.slot!, t.classes).achado}-${[...GRAUS].reverse().find((g) => NIVEL_T[g] <= t.level) ?? "cru"}`; };
+export function extraRefino(it: ItemInstance, r = it.refine ?? 0): [string, number][] {
+  const l: [string, number][] = NUCLEOS[r] ? [[nucleoOf(it), NUCLEOS[r]]] : [];
+  return r >= RARO_DE ? [...l, [achadoOf(it), 2], [reliquiaDe(it), 1]] : l;
+}
+export const faltaTxt = (id: string) => (id.startsWith("nucleo-") ? "Falta Núcleo de Reforço." : id.startsWith("reliquia-") ? "Falta Relíquia." : `Falta ${RECURSO[id]?.nome ?? "material"}.`);
 export type CraftResult = { ok: false; reason: string } | { ok: true; done: boolean; text: string };
 const no = (reason: string): CraftResult => ({ ok: false, reason });
 
@@ -38,12 +50,15 @@ export function refine(ch: Character, uid: string, o: { bless?: boolean; precise
   if (r >= REFINE_MAX) return no("Já está no máximo.");
   if (!ITEM_TPL[stone] || quanto(ch, stone) < c.stones) return no("Faltam Pedras de Refino.");
   if (ch.d.gold < c.gold) return no("Ouro insuficiente.");
+  const mais = extraRefino(it), falta = mais.find(([id, n]) => quanto(ch, id) < n);
+  if (falta) return no(faltaTxt(falta[0]));
   const nb = bencaosPra(r);
   if (o.bless && quanto(ch, `bencao-${t}`) < nb) return no(nb > 1 ? `Neste nível são ${nb} Pergaminhos de Bênção.` : "Você não tem Pergaminho de Bênção.");
   if (o.precise && !quanto(ch, `precisao-${t}`)) return no("Você não tem Pergaminho de Precisão.");
   if (o.oil && !quanto(ch, `oleo-tempera-${t}`)) return no("Você não tem Óleo de Têmpera.");
   ch.d.gold -= c.gold;
   gasta(ch, stone, c.stones);
+  for (const [id, n] of mais) gasta(ch, id, n);
   if (o.oil) gasta(ch, `oleo-tempera-${t}`, 1);
   if (o.bless && nb) gasta(ch, `bencao-${t}`, nb);
   if (o.precise) gasta(ch, `precisao-${t}`, 1);
@@ -57,15 +72,16 @@ export function refine(ch: Character, uid: string, o: { bless?: boolean; precise
 
 // ------------------------------------------------------------------ passar o reforço
 // A arma nova não obriga a recomeçar: o reforço da velha vai pra ela, mais fraco (2 níveis; 3 a partir do +11), e a velha volta pra +0. Custa o
-// ouro e as pedras de todos os passos até ali, no nível da peça nova, e do +8 em diante uma Relíquia por nível. Só entre peças do mesmo lugar do
+// ouro, as pedras e os Núcleos de todos os passos até ali, no nível da peça nova, e do +8 em diante uma Relíquia por nível (e os achados raros do +13 em diante). Só entre peças do mesmo lugar do
 // corpo, e pra uma até 10 níveis acima: senão se reforçava barato a peça do nível 1 e se passava tudo pra do 50.
 export const PASSA_PERDE = 2, PASSA_SALTO = 10;
 export const reliquiaDe = (it: ItemInstance) => `reliquia-${tierOf(tpl(it.tpl).level)}`;
 export const custoPassa = (de: ItemInstance, para: ItemInstance) => {
   const r = (de.refine ?? 0) - PASSA_PERDE - ((de.refine ?? 0) > REFINE_PISO ? 1 : 0);
-  let stones = 0, gold = 0;
-  for (let k = 0; k < r; k++) { const c = refineCost(para, k); (stones += c.stones), (gold += c.gold); }
-  return { r, stones, gold, reliquias: Math.max(0, r - 7) };
+  let stones = 0, gold = 0; const mais = new Map<string, number>(), rel = Math.max(0, r - 7);
+  for (let k = 0; k < r; k++) { const c = refineCost(para, k); (stones += c.stones), (gold += c.gold); for (const [id, n] of extraRefino(para, k)) if (id !== reliquiaDe(para)) mais.set(id, (mais.get(id) ?? 0) + n); }
+  if (rel) mais.set(reliquiaDe(para), rel);
+  return { r, stones, gold, reliquias: rel, mais: [...mais] };
 };
 export function impedePassar(ch: Character, de: ItemInstance, para: ItemInstance): string | null {
   const a = tpl(de.tpl), b = tpl(para.tpl);
@@ -74,7 +90,8 @@ export function impedePassar(ch: Character, de: ItemInstance, para: ItemInstance
   if (b.level > a.level + PASSA_SALTO) return `Só passa pra uma peça até ${PASSA_SALTO} níveis acima.`;
   const c = custoPassa(de, para);
   if (!ITEM_TPL[stoneOf(para)] || quanto(ch, stoneOf(para)) < c.stones) return "Faltam Pedras de Refino.";
-  if (c.reliquias && quanto(ch, reliquiaDe(para)) < c.reliquias) return "Faltam Relíquias.";
+  const falta = c.mais.find(([id, n]) => quanto(ch, id) < n);
+  if (falta) return faltaTxt(falta[0]);
   return ch.d.gold < c.gold ? "Ouro insuficiente." : null;
 }
 export function passaReforco(ch: Character, deUid: string, paraUid: string): CraftResult {
@@ -83,7 +100,7 @@ export function passaReforco(ch: Character, deUid: string, paraUid: string): Cra
   const c = custoPassa(de, para);
   ch.d.gold -= c.gold;
   gasta(ch, stoneOf(para), c.stones);
-  if (c.reliquias) gasta(ch, reliquiaDe(para), c.reliquias);
+  for (const [id, n] of c.mais) gasta(ch, id, n);
   (para.refine = c.r), (de.refine = 0);
   ch.recompute();
   return { ok: true, done: true, text: `${tpl(para.tpl).name} agora é +${c.r}!` };
@@ -98,7 +115,7 @@ export function engravable(it: ItemInstance): StatKey[] {
 }
 // o que uma runa dá, dito antes de gravar: em que peças entra, e quanto dá em item deste nível, do nível 1 ao 4 da runa
 export const ondeEntra = (k: StatKey): EquipSlot[] => (["weapon", "head", "shoulders", "chest", "hands", "legs", "feet"] as EquipSlot[]).filter((s) => (MOD_POOL[s] ?? []).includes(k) || (ONLY_ENGRAVED[s] ?? []).includes(k));
-export const NIVEIS_RUNA: Partial<Record<Tier, [number, number]>> = { baixo: [1, 20], medio: [21, 40], alto: [41, 50] };
+export const NIVEIS_RUNA: Partial<Record<Tier, [number, number]>> = { baixo: [1, 19], medio: [20, 39], alto: [40, 50] };
 export const daRuna = (k: StatKey, nivel: number) => [1, 2, 3, 4].map((lv) => engraveValue(k, lv, nivel));
 export const ESS_MAX = 10;
 export const engraveChance = (ess: number) => 35 + 6 * ess; // 1 → 41%, 10 → 95%

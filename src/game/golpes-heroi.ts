@@ -397,6 +397,15 @@ export class GolpesHeroi {
       for (let i = 0; i < 4; i++) fx.em(0.05 + i * 0.07, () => V.afterimage(this.hero.rig, "#a8e08a", 0.24, 0.3));
       fx.em(0.36, () => V.dustBurst(me, 12, 2));
     },
+    // as flechas saem no alto do pulo, abertas, e riscam o chão até onde você estava
+    "recuo-leque": ({ p, f, me, c }) => {
+      const { fx, V } = this, yaw = Math.atan2(f.x, f.z);
+      V.dustBurst(p, 14, 2.4), V.ring(p, 1.2, 0.3, "#e8dcc0", 0.16);
+      for (let i = 0; i < 3; i++) fx.em(0.05 + i * 0.07, () => V.afterimage(this.hero.rig, c, 0.22, 0.28));
+      fx.em(0.2, () => { V.light(alto(me, 1.7), c, 2.8, 0.2, 6); for (let i = -3; i <= 3; i++) { const w = yaw + i * 0.3, d = v(Math.sin(w), -0.34, Math.cos(w)); fx.lanca(alto(me, 1.75).addScaledVector(d, 0.4), d, i % 2 ? "#ffffff" : c, 4.4, 0.1, 0.26); } });
+      for (let i = -3; i <= 3; i++) fx.em(0.34 + Math.abs(i) * 0.015, () => { const w = yaw + i * 0.3, o = p.clone().add(v(Math.sin(w) * 2.7, 0, Math.cos(w) * 2.7)); this.G.put("seta", "cai", o, c, 0, { s: 1.3, dur: 0.9, tomba: 0.9, rot: w + Math.PI, raiz: false }), V.dustBurst(o, 4, 1.4); });
+      fx.em(0.38, () => V.dustBurst(me, 10, 1.8));
+    },
     // a mira se acende nos olhos de quem caça: o círculo fecha em volta, risca o chão e sobe com ele
     marca: ({ me, c, f }) => {
       const { fx, V } = this, olho = () => alto(me, 1.62).addScaledVector(f, 0.22);

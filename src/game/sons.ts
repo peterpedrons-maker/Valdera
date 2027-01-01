@@ -258,6 +258,7 @@ const RECEITAS: Record<string, string> = {
   perna: "arco@.15*.9",
   perfurante: "arco@.16^.8 flecha-passa@.2*.8^.85",
   recuo: "couro@.05 passo-terra@.36*1.6",
+  "recuo-leque": "couro@.05 arco@.2*1.1^.9 flecha-passa@.23*.7^1.1 flecha-passa@.27*.6^.95 passo-terra@.37*1.5",
   marca: "aviso@.55*.4",
   trio: "arco@.16*.8 arco@.36*.8^1.03 arco@.56*.9^.96",
   aguia: "aguia@.18",

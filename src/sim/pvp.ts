@@ -14,7 +14,7 @@ export const PVP = {
   mira: 0.6, // da precisão. A de um jogador é feita pra acertar monstro, e sem isto todo golpe em gente acertava 98%: esquiva, couro e passiva de couro não valiam nada
   cura: 0.45, // a cura no meio da luta rende menos: senão quem se cura nunca cai
   // quanto cada classe tira de gente, no nível 20 e no 40 (entre os dois, no meio do caminho). Medido pra cada uma ganhar perto da metade nos dois
-  classe: { paladino: [0.75, 0.56], clerigo: [1.22, 1.05], mago: [0.97, 1.29], cacador: [1.29, 1.37], barbaro: [1, 1.03], ladino: [1.24, 1.28], bardo: [1.63, 1.7], guerreiro: [0.86, 0.82] } as Record<string, [number, number]>,
+  classe: { paladino: [0.77, 0.58], clerigo: [1.44, 1.24], mago: [1.03, 1.37], cacador: [1.31, 1.39], barbaro: [1, 1.03], ladino: [1.26, 1.3], bardo: [1.63, 1.7], guerreiro: [0.77, 0.73] } as Record<string, [number, number]>,
   controle: 0.5, // atordoar, prender e atrasar duram a metade em gente, e depois vem a resistência de sempre
   conta: 3, // segundos de contagem antes de valer
   dura: 180, // depois disso é empate

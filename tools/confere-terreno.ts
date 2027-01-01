@@ -24,8 +24,8 @@ ok("o quintal não vaza", [...V[0]].every((k) => { const [x, z] = k.split(",").m
 ok("a porta liga os dois chãos", PORTALS.filter((p) => F.some((f) => floorAt(p.x, p.z) === FLOORS.indexOf(f))).length === 2);
 // ---- os dados
 for (const c of CULTURAS) ok(`${c.nome} dá um recurso que existe`, RECURSO[c.da]); for (const k of OBRAS_T) for (const p of MELHORA[k]) ok(`${p.nome}: materiais existem`, p.custa.every(([id]) => RECURSO[id]));
-ok("toda colheita vira alguma coisa", CULTURAS.filter((c) => !c.erva).every((c) => RECEITAS.some((r) => r.entra.some(([id]) => id === c.da)))); ok("18 pratos e 3 pães da horta", RECEITAS.filter((r) => r.grupo === "Da horta").length === 21 && RECEITAS.filter((r) => r.grupo === "Da horta").every((r) => ITEM_TPL[r.sai[0]]));
-ok("colheita não se vende a comerciante", !Object.keys(ITEM_TPL).some((id) => CULTURAS.some((c) => c.da === id)));
+ok("toda colheita vira alguma coisa", CULTURAS.filter((c) => !c.erva).every((c) => RECEITAS.some((r) => r.entra.some(([id]) => id === c.da)))); ok("30 pratos, 3 pães, 4 sucos e 2 doces da horta", RECEITAS.filter((r) => r.grupo === "Da horta").length === 39 && RECEITAS.filter((r) => r.grupo === "Da horta").every((r) => ITEM_TPL[r.sai[0]]));
+ok("cada colheita entra em pelo menos dois pratos", CULTURAS.filter((c) => !c.erva).every((c) => RECEITAS.filter((r) => r.entra.some(([id]) => id === c.da)).length >= 2)); ok("colheita não se vende a comerciante", !Object.keys(ITEM_TPL).some((id) => CULTURAS.some((c) => c.da === id)));
 // ---- plantar, regar, colher, com o relógio na mão
 const novo = (nome: string, nv = 30) => { const d = newCharacter(nome, "guerreiro"); d.level = nv; d.gold = 1e6; const ch = new Character(d); ch.learn(); ch.recompute(); d.hp = ch.stats.hpMax; return ch; };
 { const ch = novo("Ana"), t0 = 1e12; ch.d.terra = terraNova(); ok("com mato não planta", !planta(ch, 0, "trigo", t0).ok); ch.d.terra.covas = [null, null, null, null];
@@ -34,6 +34,9 @@ const novo = (nome: string, nv = 30) => { const d = newCharacter(nome, "guerreir
   ok("cedo não colhe", !colhe(ch, 0, t0 + 1.9 * HORA).ok && ch.d.terra.covas[0]); const r = colhe(ch, 0, t0 + 2 * HORA); ok("colhe o dobro", r.ok && tem(ch, "trigo-cru") === 8 && !ch.d.terra.covas[0]); ok("ganha Plantio", (ch.d.of?.plantio?.[0] ?? 1) > 1);
   planta(ch, 1, "trigo", t0); ok("sem regar rende a metade, e nunca morre", pronta(ch.d.terra.covas[1]!, t0 + 900 * HORA) && rendeCova(ch.d.terra.covas[1]!) === 4 && cresceu(ch.d.terra.covas[1]!, t0 + 900 * HORA) === 1); ok("depois de pronta não rega", !rega(ch.d.terra, 1, t0 + 3 * HORA).ok);
   ch.d.terra.covas[1] = null; ch.d.of!.plantio = [20, 0]; planta(ch, 1, "erva-baixo", t0); colhe(ch, 1, t0 + 6 * HORA); ok("canteiro de ervas dá folha, raiz e flor", tem(ch, "folha-baixo") === 4 && tem(ch, "raiz-baixo") === 1 && tem(ch, "flor-baixo") === 1); }
+// árvore de fruta: a primeira demora, depois dá de novo no mesmo pé, cinco vezes ao todo
+{ const ch = novo("Nina"); ch.d.terra = { ...terraNova(), covas: [null, null, null, null] }; ch.d.of = { ...ch.d.of, plantio: [30, 0] }; let t = 1e12; ok("planta a macieira", planta(ch, 0, "pomo", t).ok); ok("antes das 12 horas não dá fruta", !colhe(ch, 0, t + 11.9 * HORA).ok); t += 12 * HORA; ok("dá a primeira", colhe(ch, 0, t).ok && ch.d.terra.covas[0]?.v === 1 && tem(ch, "pomo-baixo") === 4);
+  for (let k = 2; k <= 5; k++) { ok(`antes de 8 horas não dá a ${k}ª`, !colhe(ch, 0, t + 7.9 * HORA).ok); t += 8 * HORA; ok(`dá a ${k}ª`, colhe(ch, 0, t).ok); } ok("depois da quinta a cova fica livre", ch.d.terra.covas[0] === null && tem(ch, "pomo-baixo") === 20); }
 // ---- no servidor
 const L = new Luta(new Chao()), aberto = new Set<string>();
 const quem = (id: string, a: string): Quem => { const J = L.jog.get(id)!, t = L.terraEm(id); return { ch: J.ch, W: J.W, cofre: { inv: [], gold: 0 } as never, rng: new Rng(1), onde: () => L.mapa(id)!, perto: () => false, terra: t && { dono: t.ch, meu: t.meu, andar: t.andar, x: t.x, z: t.z }, ...(a.startsWith("terra") && { viagem: { vai: (d) => (!d ? L.vaiPraTerra(id, id) : aberto.has(d) ? L.vaiPraTerra(id, d) : "fechado"), sai: () => L.deixa(id), lista: () => [] } }) }; };

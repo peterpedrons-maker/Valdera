@@ -101,8 +101,9 @@ poe("pesca", [
   ["perola", ["Pérola fosca", "Pérola de rio", "Pérola negra", "Pérola verde", "Pérola azul", "Pérola dourada"], 0, "Achado raro. Melhora a Vara.", "achado"],
 ]);
 // a colheita do terreno próprio (terreno.ts). Não nasce no mundo, e comerciante não compra. Cada uma é de uma faixa só, então uma não serve no lugar da outra
-for (const [id, nome, tier] of [["trigo", "Trigo", "cru"], ["milho", "Milho", "baixo"], ["batata", "Batata", "medio"], ["cenoura", "Cenoura", "frio"], ["repolho", "Repolho", "alto"], ["abobora", "Abóbora", "topo"]] as [string, string, Grau][])
-  RECURSO[`${id}-${tier}`] = { id: `${id}-${tier}`, nome, tier, of: "plantio", peso: 0, junto: true, serve: id === "trigo" ? "No moinho vira farinha; no fogão, mingau e empadão." : "Sopão, empadão, massa e pão, no fogão." };
+for (const [id, nome, tier] of [["trigo", "Trigo", "cru"], ["milho", "Milho", "baixo"], ["batata", "Batata", "medio"], ["cenoura", "Cenoura", "frio"], ["repolho", "Repolho", "alto"], ["abobora", "Abóbora", "topo"],
+  ["cebola", "Cebola", "cru"], ["tomate", "Tomate", "baixo"], ["feijao", "Feijão", "medio"], ["pimenta", "Pimenta", "frio"], ["uva", "Uva", "alto"], ["melancia", "Melancia", "topo"], ["pomo", "Maçã", "baixo"], ["laranja", "Laranja", "frio"]] as [string, string, Grau][])
+  RECURSO[`${id}-${tier}`] = { id: `${id}-${tier}`, nome, tier, of: "plantio", peso: 0, junto: true, serve: id === "trigo" ? "No moinho vira farinha; no fogão, mingau e empadão." : id === "pomo" || id === "laranja" ? "Suco e doce, no fogão." : id === "uva" || id === "melancia" ? "Cozido, salada e suco, no fogão." : ["cebola", "tomate", "feijao", "pimenta"].includes(id) ? "Cozido e salada, no fogão." : "Sopão, empadão, massa e pão, no fogão." };
 RECURSO["farinha-cru"] = { id: "farinha-cru", nome: "Farinha", tier: "cru", of: "plantio", peso: 0, feito: true, serve: "Pão, empadão e massa de qualquer nível, no fogão." };
 export const SACO_MAX = 999;
 export const recursosDe = (of: OficioId, tier: Grau) => Object.values(RECURSO).filter((q) => q.of === of && q.tier === tier);

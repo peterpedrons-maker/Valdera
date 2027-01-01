@@ -1,7 +1,7 @@
 import { MANA_GRUPO_S, POCAO_GRUPO_S } from "./grupo";
 import { PRATOS, type Comida, type Petisco, type Tonico } from "./cozinha";
 import { CONJUNTOS } from "./conjuntos";
-import { EXTRAS } from "./extras";
+import { EXTRAS, TIER_NAME, TIER_NV, TIER_SERVE } from "./extras";
 import { LENDAS, LINHAS } from "./fabrico";
 import { offDe, type ClassId, type EquipSlot, type Maos, type ArmorSlot, type OffModel, type Primary, type StatKey, type Stats, type Tier, type WeaponModel } from "../types";
 
@@ -312,9 +312,8 @@ for (const { price, ...q } of PRATOS) add({ ...q, price, kind: "potion", level: 
 add({ id: "elixir-p", name: "Elixir de Campo", kind: "potion", level: 6, size: [1, 1], stack: 200, price: 9, heal: { hp: 170, mp: 75 }, desc: "Recupera 170 de HP e 75 de MP de um gole só. Não se vende: só quem mexe com erva faz." });
 add({ id: "elixir-m", name: "Elixir do Breu", kind: "potion", level: 18, size: [1, 1], stack: 200, price: 30, heal: { hp: 600, mp: 260 }, desc: "Recupera 600 de HP e 260 de MP de um gole só. Não se vende: só quem mexe com erva faz." });
 add({ id: "elixir-g", name: "Elixir da Geada", kind: "potion", level: 42, size: [1, 1], stack: 200, price: 130, heal: { hp: 1150, mp: 520 }, desc: "Recupera 1.150 de HP e 520 de MP de um gole só. Não se vende: só quem mexe com erva faz." });
-add({ id: "pedra-refino-baixo", name: "Pedra de Refino (Baixo)", kind: "material", level: 1, tier: "baixo", size: [1, 1], stack: 200, price: 6, desc: "Material de refino do Ferreiro, pra itens até o nível 20." });
-add({ id: "pedra-refino-medio", name: "Pedra de Refino (Médio)", kind: "material", level: 21, tier: "medio", size: [1, 1], stack: 200, price: 26, desc: "Material de refino do Ferreiro, pra itens do nível 21 ao 40." });
-add({ id: "pedra-refino-alto", name: "Pedra de Refino (Alto)", kind: "material", level: 41, tier: "alto", size: [1, 1], stack: 200, price: 80, desc: "Material de refino do Ferreiro, pra itens do nível 41 ao 60." });
+for (const [t, level, price] of [["baixo", 1, 6], ["medio", 20, 26], ["alto", 40, 80]] as [Tier, number, number][])
+  add({ id: `pedra-refino-${t}`, name: `Pedra de Refino (${TIER_NAME[t]})`, kind: "material", level, tier: t, size: [1, 1], stack: 200, price, desc: `Reforça arma, escudo e roupa ${TIER_NV[t]}: ${TIER_SERVE[t]}.` });
 
 export const ITEM_TPL: Record<string, ItemTpl> = Object.fromEntries(T.map((t) => [t.id, t]));
 // treinos das duas armas de cada classe, na ordem: a inicial e a outra

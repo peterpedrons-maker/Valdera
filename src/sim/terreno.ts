@@ -7,13 +7,15 @@ import { COLHE, COVAS, COVAS_N, CULTURA, MELHORA, MOVEIS, OBRAS_T, TERRA_NV, typ
 // relógio de verdade (ms), e cresce com a pessoa fora do jogo. Nada morre: sem regar, só rende menos.
 export const HORA = 3600e3;
 // `c`: o que está plantado, ou "mato" (o terreno vem tomado, e limpar as quatro primeiras covas é a primeira tarefa); `t`: quando foi plantado; `r`: as regas (1, 2)
-export interface Cova { c: string; t: number; r: number }
+// `v`: árvore, quantas vezes já foi colhida
+export interface Cova { c: string; t: number; r: number; v?: number }
 export type Visita = "ninguem" | "amigos" | "guilda"; // "guilda": amigos e guilda
 export interface Terra { covas: (Cova | null)[]; tem: Partial<Record<ObraT, number>>; visita: Visita }
 export const terraNova = (): Terra => ({ covas: Array.from({ length: COVAS_N[0] }, () => ({ c: "mato", t: 0, r: 0 })), tem: {}, visita: "amigos" });
 export const casaN = (t: Terra) => 1 + (t.tem.casa ?? 0);
+export const horasDe = (c: Cova) => { const q = CULTURA[c.c]; return q.arvore && c.v ? q.arvore.volta : q.horas; };
 // de 0 a 1
-export const cresceu = (c: Cova, agora: number) => (c.c === "mato" ? 1 : Math.min(1, Math.max(0, (agora - c.t) / (CULTURA[c.c].horas * HORA))));
+export const cresceu = (c: Cova, agora: number) => (c.c === "mato" ? 1 : Math.min(1, Math.max(0, (agora - c.t) / (horasDe(c) * HORA))));
 export const pronta = (c: Cova, agora: number) => c.c !== "mato" && cresceu(c, agora) >= 1;
 // duas regas: uma na primeira metade, outra na segunda
 export const querAgua = (c: Cova, agora: number) => { const k = cresceu(c, agora); return c.c !== "mato" && k < 1 && !(c.r & (k < 0.5 ? 1 : 2)); };
@@ -47,9 +49,10 @@ export function colhe(ch: Character, i: number, agora: number): R {
   const q = CULTURA[c.c], n = rendeCova(c), vem: [string, number][] = q.erva ? [[q.da, n], [`raiz-${q.tier}`, Math.floor(n / 3)], [`flor-${q.tier}`, Math.floor(n / 4)]] : [[q.da, n]];
   if (vem.some(([id, k]) => (ch.d.rec?.[id] ?? 0) + k > SACO_MAX)) return nao("O saco não aguenta mais disso.");
   for (const [id, k] of vem) poeSaco(ch, id, k);
-  t.covas[i] = null;
+  const h = horasDe(c), v = (c.v ?? 0) + 1, resta = q.arvore ? q.arvore.vezes - v : 0;
+  t.covas[i] = resta > 0 ? { c: c.c, t: agora, r: 0, v } : null;
   const xp = xpColeta(ch.d.level, q.tier) * 2; ch.gainXp(xp);
-  return { ok: true, vem, xp, subiu: aprende(ch, "plantio", XP_T[q.tier] * q.horas * 6), tier: GRAUS.indexOf(q.tier) };
+  return { ok: true, vem, xp, subiu: aprende(ch, "plantio", XP_T[q.tier] * h * 6), ...(q.arvore && { resta }), tier: GRAUS.indexOf(q.tier) };
 }
 // o próximo passo de uma obra, e o que falta pra ela
 export function proxT(ch: Character, k: ObraT) {

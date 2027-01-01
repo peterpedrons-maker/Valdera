@@ -33,8 +33,10 @@ export type Resposta = { ok: boolean; reason?: string } & Record<string, unknown
 const nao = (reason: string): Resposta => ({ ok: false, reason }), sim = (o: object = {}): Resposta => ({ ok: true, ...o }), LONGE = nao("Chegue mais perto.");
 // quantas vezes o preço do item a loja cobra. O de nível 1 fica barato pra quem começa; dali em diante acompanha o que se ganha caçando: poção sai por um terço a pouco mais de
 // um inimigo, pedra e essência por dois a cinco. Com o mesmo número pra tudo, do 20 em diante a loja era quase de graça (pedido dos jogadores)
-const LOJA = (id: string) => { const { kind, level: n } = ITEM_TPL[id]; return kind === "potion" ? 2 * (1 + (n - 1) / 14) : kind === "material" ? 4 * (n > 40 ? 5 : n > 20 ? 3 : 1) : n > 1 ? 6 : 4; };
-export const precoCompra = (id: string, npc: string) => Math.ceil(ITEM_TPL[id].price * LOJA(id) * (PEOPLE[npc]?.preco ?? 1));
+const LOJA = (id: string) => { const { kind, level: n } = ITEM_TPL[id]; return kind === "potion" ? 2 * (1 + (n - 1) / 14) : kind === "material" ? 4 * (n >= 40 ? 5 : n >= 20 ? 3 : 1) : n > 1 ? 6 : 4; };
+// a Pedra de Refino é mais cara que o resto (dono, 01/01/2027), e a venda dela continua igual
+const PEDRA_LOJA: Record<string, number> = { "pedra-refino-baixo": 40, "pedra-refino-medio": 600, "pedra-refino-alto": 3000 };
+export const precoCompra = (id: string, npc: string) => Math.ceil((PEDRA_LOJA[id] ?? ITEM_TPL[id].price * LOJA(id)) * (PEOPLE[npc]?.preco ?? 1));
 // peça vende por pouco: cai muito, e o ouro tem que vir da caça (`ouroDe`, em loot.ts), não da loja. Poção, material e joia (sem raridade) valem o preço cheio. Caiu pela metade em 01/01/2027 (dono: "diminua a quantidade de ouro ao vender no NPC"): do nível 20 em diante, vender rendia mais que a moeda
 export const RECOMPRA = 42; // uma mochila cheia: quem vendeu tudo de uma vez pode voltar atrás em tudo
 export const precoVenda = (it: ItemInstance) => Math.max(1, Math.round(tpl(it.tpl).price * (!it.grade ? 1 : { comum: 0.09, encantado: 0.19, raro: 0.55, heroico: 1.12, lendario: 2.25 }[it.grade])));

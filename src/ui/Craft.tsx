@@ -5,7 +5,7 @@ import { sfx } from "@/game/audio";
 import { quanto, nomeDe } from "@/sim/coleta";
 import { DESPERTAR, DESPERTAR_BASE, DESPERTAR_MAX, LENDAS } from "@/sim/data/fabrico";
 import { RECURSO } from "@/sim/data/oficios";
-import { ESS_MAX, PASSA_PERDE, REFINE_MAX, bencaosPra, chanceRefino, custoPassa, reliquiaDe, impedeDespertar, impedePassar, lendaDe, engravable, engraveChance, engraveGold, fallTo, levelOdds, refinable, refineCost, socketed, stoneOf, type CraftResult } from "@/sim/craft";
+import { ESS_MAX, PASSA_PERDE, REFINE_MAX, bencaosPra, chanceRefino, custoPassa, extraRefino, faltaTxt, impedeDespertar, impedePassar, lendaDe, engravable, engraveChance, engraveGold, fallTo, levelOdds, refinable, refineCost, socketed, stoneOf, type CraftResult } from "@/sim/craft";
 import { SCROLL_NAME, scrollId, tierOf } from "@/sim/data/extras";
 import { ITEM_TPL, iconOf, tpl } from "@/sim/data/items";
 import { PCT_STATS, STAT_NAMES, corItem, engraveValue, itemStats } from "@/sim/stats";
@@ -81,7 +81,8 @@ export function Forge({ game, hud }: P) {
   const r = it?.refine ?? 0, max = r >= REFINE_MAX, c = it && !max ? refineCost(it) : null, t = it ? tierOf(tpl(it.tpl).level) : "baixo", B = `bencao-${t}`, X = `precisao-${t}`, O = `oleo-tempera-${t}`, cada = bencaosPra(r);
   const nb = quanto(game.ch, B), nx = quanto(game.ch, X), no = quanto(game.ch, O), useO = oil && no > 0, useB = bless && cada > 0 && nb >= cada, useX = precise && nx > 0, risco = RISCO.find(([n]) => chanceRefino(r, { precise: useX, oil: useO }) >= n)!, to = fallTo(r);
   const now = it && itemStats(it), next = it && !max ? itemStats({ ...it, refine: r + 1 }) : null, up = next ? (Object.keys(tpl(it!.tpl).base ?? {}) as StatKey[]).filter((k) => next[k] !== now![k]) : [];
-  const pode = !!c && !bate && hud.gold >= c.gold && quanto(game.ch, stoneOf(it!)) >= c.stones;
+  const mais = it && !max ? extraRefino(it) : [], faltam = mais.find(([id, n]) => quanto(game.ch, id) < n);
+  const pode = !!c && !bate && hud.gold >= c.gold && quanto(game.ch, stoneOf(it!)) >= c.stones && !mais.some(([id, n]) => quanto(game.ch, id) < n);
   // três marteladas, e só então se sabe: o pedido sai junto com a última
   const martela = () => { if (!pode) return; setBate(true), setFim(null), sfx.forge(), (relogio.current = window.setTimeout(() => game.refine(it!.uid, useB, useX, useO, (q) => (setBate(false), setFim({ ok: q.ok && q.done, text: q.ok ? q.text : q.reason, k: Math.random() }))), 1050)); };
   useEffect(() => { if (!bate) return; const t = setTimeout(() => setBate(false), 5000); return () => clearTimeout(t); }, [bate]);
@@ -104,6 +105,7 @@ export function Forge({ game, hud }: P) {
           <div className="meio-r"><ul className="ganho">{up.map((k) => <li key={k}><span>{STAT_NAMES[k]}</span><b>{Math.round(now![k]!)}</b><i>▸</i><b className="vai">{Math.round(next![k]!)}</b><em>+{Math.round(next![k]! - now![k]!)}</em></li>)}</ul>
           <div className="casas">
             <Casa id={stoneOf(it)} nome="Pedra de Refino" tem={quanto(game.ch, stoneOf(it))} pede={c.stones} on obriga />
+            {mais.map(([id, n]) => <Casa key={id} id={id} nome={id.startsWith("nucleo-") ? "Núcleo de Reforço" : id.startsWith("reliquia-") ? "Relíquia" : nomeDe(id)} tem={quanto(game.ch, id)} pede={n} on obriga />)}
             {cada > 0 && <Casa id={B} nome="Bênção" tem={nb} pede={cada} on={useB} pega={() => (sfx.click(), setBless(!useB))} />}
             <Casa id={X} nome="Precisão" tem={nx} pede={1} on={useX} pega={() => (sfx.click(), setPrecise(!useX))} />
             <Casa id={O} nome="Óleo" tem={no} pede={1} on={useO} pega={() => (sfx.click(), setOil(!useO))} />
@@ -115,7 +117,7 @@ export function Forge({ game, hud }: P) {
           {c && it && <>
             <div className="veredito"><b className={risco[2]}>{risco[1]}</b><span>{chanceRefino(r, { precise: useX, oil: useO }) >= 100 ? "" : useB ? `Se falhar, continua +${r}.` : !cada ? "Se falhar, só o material se perde." : `Se falhar, volta pra +${to}.`} {r + 1 === 7 ? "No +7 a arma ganha aura." : r < 7 ? "" : "A peça nunca quebra."}</span></div>
             <div className="paga"><span className={hud.gold < c.gold ? "bad" : ""}><Coins n={c.gold} /></span><Btn main disabled={!pode} onClick={martela}>{bate ? "Martelando…" : `Reforçar pra +${r + 1}`}</Btn></div>
-            {!pode && !bate && <p className="dim">{hud.gold < c.gold ? "Falta ouro." : "Faltam Pedras de Refino: compre aqui mesmo, em Comprar, ou faça com o Nilo."}</p>}
+            {!pode && !bate && <p className="dim">{hud.gold < c.gold ? "Falta ouro." : quanto(game.ch, stoneOf(it)) < c.stones ? "Faltam Pedras de Refino: compre aqui mesmo, em Comprar, ou faça com o Nilo." : faltam?.[0].startsWith("nucleo-") ? "Falta Núcleo de Reforço: ninguém vende. Cai de inimigo, e bem mais em masmorra e de chefe." : faltam ? faltaTxt(faltam[0]) : ""}</p>}
           </>}
           {fim && <p key={fim.k} className={`result ${fim.ok ? "good" : "bad"}`} role="status">{fim.text}</p>}
         </div>
@@ -147,7 +149,7 @@ export function Passa({ game, hud }: P) {
             <h4>{itemName(para)}</h4>
             {c.r > (para.refine ?? 0) && <><p className="good">Vai pra +{c.r}</p><ul className="gain">{up.map((k) => <li key={k}><span>{STAT_NAMES[k]}</span><span>{Math.round(now![k]!)} <em>▸ {Math.round(next![k]!)}</em></span></li>)}</ul></>}
             <p className="risk">{itemName(de)} volta pra +0.</p>
-            <div className="cost"><Have game={game} hud={hud} id={stoneOf(para)} need={c.stones} />{c.reliquias > 0 && <Have game={game} hud={hud} id={reliquiaDe(para)} need={c.reliquias} />}<span className={hud.gold < c.gold ? "bad" : ""}><Coins n={c.gold} /></span></div>
+            <div className="cost"><Have game={game} hud={hud} id={stoneOf(para)} need={c.stones} />{c.mais.map(([id, n]) => <Have key={id} game={game} hud={hud} id={id} need={n} />)}<span className={hud.gold < c.gold ? "bad" : ""}><Coins n={c.gold} /></span></div>
             {nao && <p className="dim">{nao}</p>}
             <Btn main disabled={!!nao} onClick={() => game.passaReforco(de.uid, para.uid, feito)}>Passar o reforço</Btn>
             <p className="dim">Não falha.</p>

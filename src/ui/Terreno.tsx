@@ -33,7 +33,7 @@ function Plantar({ game, hud, i, fecha }: P & { i: number; fecha: () => void }) 
     <li key={c.id}>
       <button disabled={c.nivel > lv || hud.gold < c.ouro} onClick={() => game.terra("terraPlanta", [i, c.id], fecha)}>
         <span className="pic"><Icon of="itens" id={ic(c.da)} /></span>
-        <span><b>{c.nome}</b><small>{c.nivel > lv ? `Plantio ${c.nivel}` : `Pronto em ${horas(c.horas)}. Rende de ${COLHE.base} a ${COLHE.base + 2 * COLHE.porRega}`}</small></span>
+        <span><b>{c.nome}</b><small>{c.nivel > lv ? `Plantio ${c.nivel}` : `Pronto em ${horas(c.horas)}. Rende de ${COLHE.base} a ${COLHE.base + 2 * COLHE.porRega}${c.arvore ? `, ${c.arvore.vezes} vezes, de ${c.arvore.volta} em ${c.arvore.volta} horas` : ""}`}</small></span>
         {c.nivel <= lv && <em className={hud.gold < c.ouro ? "bad" : ""}><Coins n={c.ouro} /></em>}
       </button>
     </li>

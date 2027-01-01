@@ -60,8 +60,24 @@ export const doTerreno = (o: Obra, c: CenaMina, r: () => number, i: number): Geo
 type Par = { g: Geo[]; f: THREE.BufferGeometry[] }; // `f`: folha recortada, com o material dela
 const PES: [number, number][] = [-0.58, 0, 0.58].flatMap((x) => [-0.58, 0, 0.58].map((z): [number, number] => [x, z]));
 const lamina = (p: V3, L: number, a: number, cai: number, c: string, t: string, w = 0.05): Geo => folha([p[0] + cos(a) * L * 0.42, p[1] + L * 0.3, p[2] + sin(a) * L * 0.42], [L * 0.5, 0.012, w], c, t, [0, -a, cai]);
-function pes(id: string, k: number, r: () => number): Par {
+// árvore de fruta: uma por cova, no meio. `velha`: já deu a primeira colheita, e daí em diante só a flor e a fruta mudam
+function fruteira(id: string, k: number, velha: boolean, r: () => number): Par {
+  const g: Geo[] = [], f: THREE.BufferGeometry[] = [], lar = id === "laranja", e = velha ? 1 : 0.3 + k * 0.175, H = 1.15 * e, R = 0.72 * e;
+  g.push(pau([0, 0.08 + H / 2, 0], H, 0.085 * e + 0.015, [0.04, 0, 0.03]));
+  if (e > 0.45) for (let q = 0; q < 3; q++) { const a = q * 2.1 + 0.4; g.push(pau([cos(a) * 0.17 * e, 0.06 + H + 0.1 * e, sin(a) * 0.17 * e], 0.5 * e, 0.04 * e, [sin(a) * 0.75, 0, -cos(a) * 0.75])); }
+  for (let q = 0; q < (e > 0.45 ? 5 : 1); q++) { const a = q * 1.57 + 0.3, d = q < 4 && e > 0.45 ? R * 0.42 : 0; f.push(placed(bush(q + (lar ? 40 : 30), lar ? "deep" : "green", null), [cos(a) * d, H * 0.82 + (q > 3 ? R * 0.5 : (q % 2) * 0.08), sin(a) * d], 0.62 * e + 0.12, a)); }
+  const pos = Array.from({ length: 15 }, (_, q): V3 => { const a = q * 2.4, y = -0.15 + ((q * 7) % 15) / 15 * 0.95, s = Math.sqrt(Math.max(0.12, 1 - (y - 0.2) ** 2)); return [cos(a) * R * 0.74 * s, H + 0.14 * e + y * R * 0.66, sin(a) * R * 0.74 * s]; });
+  if (k === 2 && e > 0.45) for (const p of pos) g.push(folha(p, [0.045, 0.03, 0.045], lar ? "#f0ead8" : "#f0b8c8", "#ffffff"));
+  if (k >= 3) pos.forEach((p, q) => { const v = k > 3 ? 0.085 : 0.05; g.push(smooth(ball(v), k > 3 ? (lar ? "#e07818" : "#b8202a") : "#7a9a34", p, [1, 0.94, 1], k > 3 ? (lar ? "#ffb850" : q % 3 ? "#f0503c" : "#f0a04a") : "#c0dc70", DETAIL.none)); });
+  if (k > 3) for (let q = 0; q < 3; q++) g.push(smooth(ball(0.08), lar ? "#e07818" : "#b8202a", [0.55 * cos(q * 2 + 1), 0.15, 0.55 * sin(q * 2 + 1)], 1, lar ? "#ffb850" : "#f0503c", DETAIL.none));
+  if (r() < 2) f.push(placed(standing(CELL.grass, 0.4, 0.2, 3, "#4e7434", "#a8cc64", 3), [0.2, 0.08, 0.25], 1, 1));
+  return { g, f };
+}
+function pes(id: string, k: number, r: () => number, velha = false): Par {
+  if (id === "pomo" || id === "laranja") return fruteira(id, k, velha, r);
   const g: Geo[] = [], f: THREE.BufferGeometry[] = [], t = 0.25 + k * 0.19;
+  // estaca e arame: a uva sobe por uma latada, uma carreira de cada vez
+  if (id === "uva") for (const x of [-0.58, 0, 0.58]) { for (const z of [-0.84, 0.84]) g.push(mad(0.06, 1.1, 0.06, [x, 0.55, z])); for (const y of [0.55, 0.98]) g.push(corda([[x, y, -0.84], [x, y - 0.02, 0], [x, y, 0.84]], 0.012)); }
   PES.forEach(([x0, z0], n) => {
     const x = x0 + (r() - 0.5) * 0.14, z = z0 + (r() - 0.5) * 0.14, a = r() * 6;
     if (!k) { for (const s of [0, PI]) g.push(folha([x + cos(a + s) * 0.05, 0.16, z + sin(a + s) * 0.05], [0.06, 0.012, 0.032], "#5e9a3a", "#b4e07a", [0, -a - s, 0.5])); return; }
@@ -86,6 +102,29 @@ function pes(id: string, k: number, r: () => number): Par {
       for (let q = 0; q < 3 + k; q++) { const b = a + q * 1.9, d = 0.12 + (q % 3) * 0.1 * t; g.push(folha([x + cos(b) * d, 0.16 + (q % 2) * 0.07, z + sin(b) * d], [0.1 * t + 0.04, 0.016, 0.1 * t + 0.04], "#3a6a2c", "#84b850", [0.15, -b, 0.1])); }
       if (k === 2 && n % 4 === 0) g.push(smooth(new THREE.ConeGeometry(0.07, 0.1, 6), "#e8a020", [x, 0.28, z], 1, "#ffe070", DETAIL.none, [PI, 0, 0]));
       if (k >= 3 && n % 2 === 0) { const R = k > 3 ? 0.2 : 0.11; for (let q = 0; q < 8; q++) g.push(folha([x + cos(q * 0.785) * R * 0.42, 0.08 + R * 0.72, z + sin(q * 0.785) * R * 0.42], [R * 0.62, R * 0.76, R * 0.5], k > 3 ? "#cc5c14" : "#8a9a34", k > 3 ? "#ffa848" : "#c8d468", [0, -q * 0.785, 0])); g.push(pc(cyl(0.018, 0.03, 0.1, 6), "#5a6a2a", [x, 0.1 + R * 1.45, z], { tex: 0, top: "#8aa04a", r: [0.2, 0, 0.2] })); }
+    } else if (id === "cebola") {
+      for (let q = 0; q < 5; q++) { const b = a + q * 1.256, h = 0.16 + k * 0.075; g.push(pc(cyl(0.006, 0.016, h, 5), "#3e7a3a", [x + cos(b) * 0.025, 0.1 + h / 2, z + sin(b) * 0.025], { tex: 0, top: "#9ad468", r: [sin(b) * 0.26, 0, -cos(b) * 0.26] })); }
+      if (k >= 2) { const R = 0.04 + k * 0.022; g.push(smooth(lathe([[0.001, 0], [R * 0.7, R * 0.15], [R, R * 0.7], [R * 0.75, R * 1.3], [R * 0.2, R * 1.75], [0.001, R * 1.8]], 12), "#b8703a", [x, 0.07, z], 1, "#f0c890", DETAIL.none)); }
+    } else if (id === "tomate") {
+      const h = 0.34 + k * 0.17; g.push(mad(0.03, h + 0.2, 0.03, [x, 0.08 + (h + 0.2) / 2, z]), pc(cyl(0.012, 0.02, h, 5), "#4e7a34", [x + 0.035, 0.08 + h / 2, z], { tex: 0, top: "#86b850" }));
+      for (let q = 0; q < 4 + k * 2; q++) { const b = a + q * 2.4, y = 0.16 + (h * q) / (4 + k * 2); g.push(folha([x + cos(b) * 0.1, y, z + sin(b) * 0.1], [0.085, 0.014, 0.05], "#35682c", "#82bc54", [0, -b, -0.25])); }
+      if (k >= 3) for (let q = 0; q < 5; q++) { const b = a + q * 2.5, y = 0.2 + q * h * 0.16; g.push(smooth(ball(k > 3 ? 0.062 : 0.04), k > 3 ? "#c0281c" : "#7a9a34", [x + cos(b) * 0.1, y, z + sin(b) * 0.1], [1, 0.9, 1], k > 3 ? "#ff7a5a" : "#c0dc70", DETAIL.none)); }
+    } else if (id === "feijao") {
+      const h = 0.3 + k * 0.2; g.push(mad(0.028, h + 0.16, 0.028, [x, 0.08 + (h + 0.16) / 2, z]));
+      for (let q = 0; q < 5 + k * 3; q++) { const b = a + q * 0.9, y = 0.12 + (h * q) / (5 + k * 3); g.push(folha([x + cos(b) * 0.065, y, z + sin(b) * 0.065], [0.06, 0.014, 0.05], "#3a7030", "#94cc5c", [0, -b, -0.3])); }
+      if (k === 2) for (let q = 0; q < 3; q++) g.push(folha([x + cos(a + q * 2) * 0.09, 0.3 + q * 0.14, z + sin(a + q * 2) * 0.09], [0.024, 0.02, 0.024], "#c8a0e0", "#ffffff"));
+      if (k >= 3) for (let q = 0; q < 6; q++) { const b = a + q * 2.2, y = 0.3 + q * h * 0.12; g.push(folha([x + cos(b) * 0.1, y, z + sin(b) * 0.1], [0.018, 0.1, 0.018], k > 3 ? "#b89a4a" : "#5a9a3a", k > 3 ? "#f0dc98" : "#b0e078", [0.15, -b, 0.15])); }
+    } else if (id === "pimenta") {
+      for (let q = 0; q < 6 + k * 3; q++) { const b = a + q * 2.4, d = 0.05 + (q % 3) * 0.055 * t; g.push(folha([x + cos(b) * d, 0.14 + t * 0.14 + (q % 4) * 0.06 * t, z + sin(b) * d], [0.075 * t + 0.03, 0.014, 0.045 * t + 0.012], "#2c5e2c", "#6eb04c", [0.1, -b, 0.15])); }
+      if (k >= 3) for (let q = 0; q < 7; q++) { const b = a + q * 0.9, d = 0.12 + (q % 2) * 0.05; g.push(smooth(lathe([[0.001, 0], [0.012, 0.03], [0.022, 0.09], [0.016, 0.125], [0.001, 0.13]], 8), k > 3 ? "#c01818" : "#5a8a2c", [x + cos(b) * d, 0.2 + (q % 3) * 0.06, z + sin(b) * d], 1.15, k > 3 ? "#ff6a3a" : "#a8d860", DETAIL.none, [0.3 * sin(b), 0, 0.3])); }
+    } else if (id === "uva") {
+      const h = [0, 0.4, 0.7, 0.98, 0.98][k]; g.push(pc(cyl(0.02, 0.035, h, 6), "#5e4430", [x, 0.08 + h / 2, z], { tex: 0, top: "#8a6a48" }));
+      for (let q = 0; q < 4 + k * 3; q++) { const s = q % 2 ? 1 : -1, y = k > 1 ? [0.55, 0.98][q % 4 > 1 ? 1 : 0] * (q % 4 > 1 && k < 3 ? 0.7 : 1) : 0.2 + q * 0.06; g.push(folha([x + (r() - 0.5) * 0.16, y + 0.05 + (r() - 0.5) * 0.08, z + s * (k > 1 ? (q / (4 + k * 3)) * 0.3 : 0.06)], [0.095, 0.018, 0.085], "#3e6e2e", "#96c458", [0.5 * s, r() * 6, 0.35])); }
+      if (k >= 3) for (const [dx, dy, dz] of [[0.13, 0.56, 0.12], [-0.13, 0.72, -0.16], [0.13, 0.98, -0.1], [-0.12, 1.02, 0.2]] as const) for (let q = 0; q < 10; q++) { const c = q < 4 ? 0 : q < 7 ? 1 : q < 9 ? 2 : 3, e = [0.05, 0.036, 0.022, 0][c]; g.push(smooth(ball(0.044), k > 3 ? "#4a2068" : "#7a9a44", [x + dx + cos(q * 1.7) * e, dy - c * 0.062, z + dz + sin(q * 1.7) * e], 1, k > 3 ? "#b080e0" : "#c8e088", DETAIL.none)); }
+    } else if (id === "melancia") {
+      if (n % 2 && k < 4) return;
+      for (let q = 0; q < 4 + k; q++) { const b = a + q * 1.7, d = 0.1 + (q % 3) * 0.11 * t; g.push(folha([x + cos(b) * d, 0.14 + (q % 2) * 0.05, z + sin(b) * d], [0.085 * t + 0.04, 0.014, 0.06 * t + 0.03], "#3a6e38", "#8cc064", [0.1, -b, 0.1])); }
+      if (k >= 3 && n % 2 === 0) { const R = k > 3 ? 0.21 : 0.11; g.push(smooth(ball(R), "#2e6a2c", [x, 0.08 + R * 0.8, z], [1.25, 0.9, 1], "#5aa04a", DETAIL.none, [0, a, 0])); for (let q = 0; q < 7; q++) { const b = (q / 7) * 6.283; g.push(mv([folha([0, R * 0.82 + 0.08 + sin(b) * R * 0.86, cos(b) * R * 0.955], [R * 0.98, R * 0.1, R * 0.1], "#a8d078", "#e0f4b0")], x, z, a)[0]); } }
     } else {
       // ervas: a mesma touceira, na cor da faixa, e a flor quando amadurece
       const q = ["cru", "baixo", "medio", "frio", "alto", "topo"].indexOf(id.slice(5)), flor = ["#f4f0ff", "#c890e8", "#ffc04a", "#8ad8ff", "#e8f8ff", "#ffe88a"][q], pal = ["green", "funda", "orange", "breuAzul", "pinho", "gold"][q];
@@ -216,7 +255,7 @@ export class Terreno {
     this.luzes = [...this.casaL.map((l): [number, number, number, number] => [l[0], l[1], l[2], 2.6]), ...(t.lampioes ? LP.map(([a, b], k): [number, number, number, number] => [a + (k === 1 ? -0.46 : 0.46), 1.95, b, 4.2]) : [])];
     v!.covas.forEach((c, i) => {
       const k = c && c.c !== "mato" ? Math.min(4, Math.floor(cresceu(c, agora) * 4 + 1e-6)) : 0, seca = !!c && querAgua(c, agora);
-      this.troca(10 + i, c ? `${c.c}${k}${seca || !c.r}${i}` : "vazia", () => { const r = rng(i * 31 + 7), q = c?.c === "mato" ? matagal(r, i + 1) : c ? pes(c.c, k, r) : { g: [], f: [] }; if (c?.c !== "mato") q.g.unshift(...canteiro(!!c && !seca && c.r > 0, r)); const o = this.obj(q); o.position.set(COVAS[i][0] + 0.5, 0, COVAS[i][1] + 0.5); return o; });
+      this.troca(10 + i, c ? `${c.c}${k}${seca || !c.r}${i}${c.v ? "v" : ""}` : "vazia", () => { const r = rng(i * 31 + 7), q = c?.c === "mato" ? matagal(r, i + 1) : c ? pes(c.c, k, r, !!c.v) : { g: [], f: [] }; if (c?.c !== "mato") q.g.unshift(...canteiro(!!c && !seca && c.r > 0, r)); const o = this.obj(q); o.position.set(COVAS[i][0] + 0.5, 0, COVAS[i][1] + 0.5); return o; });
     });
     for (let i = 10 + v!.covas.length; i < 22; i++) if (this.chaves[i]) this.larga(i);
     if (this.pas) this.pas.rotation.z = this.t * 0.55;

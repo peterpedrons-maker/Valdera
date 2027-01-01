@@ -59,18 +59,21 @@ for (const [f, nome, efs, mais, entra] of DUPLOS) G.forEach((g, i) => {
 });
 // ---- da horta: o que se planta no terreno próprio (data/terreno.ts). Dois efeitos menores, em pares que a caça e o peixe não dão
 const HORTA = ["trigo-cru", "milho-baixo", "batata-medio", "cenoura-frio", "repolho-alto", "abobora-topo"];
-const DA_HORTA: [string, string[], [Efeito, number[]][], number, (g: string, h: string) => [string, number][]][] = [
+const HORTA2 = ["cebola-cru", "tomate-baixo", "feijao-medio", "pimenta-frio", "uva-alto", "melancia-topo"];
+const DA_HORTA: [string, string[], [Efeito, number[]][], number, (g: string, h: string) => [string, number][], string[]?][] = [
   ["sopao", ["Mingau de Trigo", "Canjica de Milho", "Sopão de Batata", "Creme de Cenoura", "Sopão de Repolho", "Creme de Abóbora"], [["hpMax", [3.5, 5, 6.5, 8, 9.5, 11]], ["def", [4.5, 6, 7.5, 9, 10.5, 12]]], 1, (g, h) => [[h, 5], [`raiz-${g}`, 1]]],
   ["empadao", ["Empadão da Roça", "Empadão de Milho", "Empadão de Batata", "Empadão de Cenoura", "Empadão de Repolho", "Empadão de Abóbora"], [["atk", [2.5, 3.5, 4.5, 5.5, 6.5, 7.5]], ["critRate", [1.2, 1.6, 2, 2.4, 2.8, 3.2]]], 3, (g, h) => [["farinha-cru", 3], [h, 3], [`oleo-${g}`, 1]]],
   ["massa", ["Macarrão Caseiro", "Macarrão com Milho", "Nhoque de Batata", "Macarrão com Cenoura", "Macarrão com Repolho", "Nhoque de Abóbora"], [["atk", [2.5, 3.5, 4.5, 5.5, 6.5, 7.5]], ["mpRegen", [10, 15, 20, 25, 30, 35]]], 5, (g, h) => [["farinha-cru", 4], [h, 2], [`folha-${g}`, 1]]],
+  ["cozido", ["Cebola Assada", "Cozido de Tomate", "Feijoada", "Carne Apimentada", "Assado com Uvas", "Assado com Melancia"], [["hpMax", [3.5, 5, 6.5, 8, 9.5, 11]], ["atkSpd", [2, 2.8, 3.6, 4.4, 5.2, 6]]], 4, (g, h) => [[h, 4], [`carne-${g}`, 2]], HORTA2],
+  ["salada", ["Salada de Cebola", "Salada de Tomate", "Salada de Feijão", "Salada Apimentada", "Salada de Uva", "Salada de Melancia"], [["def", [4.5, 6, 7.5, 9, 10.5, 12]], ["critRate", [1.2, 1.6, 2, 2.4, 2.8, 3.2]]], 6, (g, h) => [[h, 3], [`folha-${g}`, 3], [`oleo-${g}`, 1]], HORTA2],
 ];
-for (const [f, nomes, efs, mais, entra] of DA_HORTA) G.forEach((g, i) => {
+for (const [f, nomes, efs, mais, entra, de] of DA_HORTA) G.forEach((g, i) => {
   const id = `${f}-${SUF[i]}`;
   MAO.forEach((m, q) => {
     const c = efs.map(([e, v]): [Efeito, number] => [e, Math.round(v[i] * m.k * 10) / 10]);
     PRATOS.push({ id: comMao(id, q), name: nomes[i] + (m.nome ? ` ${m.nome}` : ""), price: PRECO[i] * (1 + q), icon: f, ...(q && { ver: q }), comida: { ...Object.fromEntries(c), dur: m.min * 60 }, desc: `${c.map(([e, n]) => DIZ[e](br(n))).join(" e ")} por ${m.min} minutos. ${REGRA}` });
   });
-  RECEITAS_C.push({ id, of: "cozinha", em: "cozinha", nivel: N[i] + mais, grupo: "Da horta", sai: [id, 5], entra: entra(g, HORTA[i]), ouro: PRECO[i] * 11, xp: Math.round(XP[i] * 1.1), fino: true });
+  RECEITAS_C.push({ id, of: "cozinha", em: "cozinha", nivel: N[i] + mais, grupo: "Da horta", sai: [id, 5], entra: entra(g, (de ?? HORTA)[i]), ouro: PRECO[i] * 11, xp: Math.round(XP[i] * 1.1), fino: true });
 });
 // ---- petiscos: três tamanhos, 10 minutos
 const PET = [0, 2, 4], ERVA = { flor: ["Trevo", "Malva", "Lanterna", "Flor de Sal", "Flor-de-gelo", "Flor-do-vento"], raiz: ["Raiz Miúda", "Raiz Doce", "Raiz Amarga", "Raiz de Pedra", "Raiz Fria", "Raiz de Sol"] };
@@ -92,6 +95,13 @@ for (const [f, nome, ef, v, mais, entra, diz] of PETISCOS) PET.forEach((i, k) =>
   const id = `pao-${SUF[i]}`;
   PRATOS.push({ id, name, price: Math.max(1, Math.round(PRECO[i] * 0.7)), icon: "pao", petisco: { hpRegen: hp, mpRegen: mp, dur: 600 }, desc: `+${hp}% de recuperação de vida e +${mp}% de mana por 10 minutos. Petisco: soma com o prato, e um toma o lugar do outro.` });
   RECEITAS_C.push({ id, of: "cozinha", em: "cozinha", nivel: N[i] + 1, grupo: "Da horta", sai: [id, 5], entra, ouro: PRECO[i] * 8, xp: Math.round(XP[i] * 0.8) });
+});
+// fruta: suco e doce, petiscos de dois efeitos pequenos
+([["suco", 1, "Suco de Maçã", { moveSpd: 3, mpRegen: 10 }, [["pomo-baixo", 3]], 8], ["suco", 3, "Suco de Laranja", { moveSpd: 4, mpRegen: 16 }, [["laranja-frio", 3]], 8], ["suco", 4, "Suco de Uva", { moveSpd: 5, mpRegen: 21 }, [["uva-alto", 4]], 7], ["suco", 5, "Suco de Melancia", { moveSpd: 6, mpRegen: 26 }, [["melancia-topo", 4]], 7],
+  ["doce", 1, "Torta de Maçã", { xp: 2.5, hpRegen: 35 }, [["farinha-cru", 3], ["pomo-baixo", 3]], 10], ["doce", 3, "Bolo de Laranja", { xp: 3.5, hpRegen: 60 }, [["farinha-cru", 3], ["laranja-frio", 3]], 10]] as [string, number, string, Omit<Petisco, "dur">, [string, number][], number][]).forEach(([f, i, name, p, entra, mais]) => {
+  const id = `${f}-${SUF[i]}`, diz = f === "suco" ? `Anda ${br(p.moveSpd!)}% mais rápido e +${p.mpRegen}% de recuperação de mana` : `+${br(p.xp!)}% de experiência ao derrubar inimigos e +${p.hpRegen}% de recuperação de vida`;
+  PRATOS.push({ id, name, price: Math.max(1, Math.round(PRECO[i] * 0.7)), icon: f, petisco: { ...p, dur: 600 }, desc: `${diz} por 10 minutos. Petisco: soma com o prato, e um toma o lugar do outro.` });
+  RECEITAS_C.push({ id, of: "cozinha", em: "cozinha", nivel: N[i] + mais, grupo: "Da horta", sai: [id, 5], entra, ouro: PRECO[i] * 8, xp: Math.round(XP[i] * 0.8) });
 });
 // ---- banquete: um só, serve o grupo inteiro que está perto
 ([[2, "Banquete da Vila", { hpMax: 7, atk: 5, def: 8 }], [4, "Banquete do Castelo", { hpMax: 10, atk: 7, def: 12 }], [5, "Banquete de Aurem", { hpMax: 12, atk: 8.5, def: 14 }]] as [number, string, Omit<Comida, "dur">][]).forEach(([i, name, c]) => {

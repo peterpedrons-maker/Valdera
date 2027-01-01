@@ -246,6 +246,22 @@ ok("Luz Viva: o dano do Clérigo cura quem está pior, e a cura dele queima quem
   b.ch.d.hp = b.ch.stats.hpMax; a.ch.d.hp = 10; P.hitMob(m, 3, { skill: true, act: { done: false } }); roda(); assert.ok(a.ch.d.hp > 10, "sozinho no aperto, cura ele mesmo");
   a.ch.d.hp = a.ch.stats.hpMax; b.ch.d.hp = Math.round(b.ch.stats.hpMax * 0.3); a.ch.d.mp = 1e4; W.cds = {}; W.gcd = 0; W.pendingHit = []; quieto.angry = false; W.cast("alento"); assert.ok(b.ch.d.hp > b.ch.stats.hpMax * 0.3, "Alento curou o amigo"); assert.ok(W.pendingHit.some((h) => h.mob === m && h.power === 0.4), "queima quem está na briga"); assert.ok(!W.pendingHit.some((h) => h.mob === quieto), "curar não chama quem está quieto");
 });
+ok("arqueiro correndo e atirando: quem é de perto alcança. Atirar andando deixa mais lento e a flecha mais fraca, parado não", () => {
+  const campo = { blocked: (x: number, z: number) => Math.abs(x) > 40 || Math.abs(z) > 40, passa: () => true };
+  const dois = (c: ClassId, lv: number, s: number) => { const rng = new Rng(s), A = new Arena(true), l = ([c, "cacador"] as ClassId[]).map((k, i) => { const ch = new Character(fighter(k, lv, false)), W = new TileWorld(ch, campo as never, rng, [], [i ? 14 : 8, 0], V(), V, () => false, A); W.eu = "j" + i; W.companheiro = () => false; W.moveTo(i ? 14 : 8, 0); return { W, ch, sk: Object.keys(ch.d.skills).filter((id) => SKILL[id] && !["passive", "revive", "monta", "channel"].includes(SKILL[id].kind)) }; }); l[0].W.duelo = l[1].W.duelo = { a: l[0].W, b: l[1].W, x: 0, z: 0, conta: 0, t: 99 }; return { A, a: l[0], b: l[1], rng }; };
+  for (const c of ["guerreiro", "barbaro", "paladino", "ladino"] as ClassId[]) { let acertos = 0, t = 0;
+    for (let s = 1; s <= 6; s++) { const { A, a, b, rng } = dois(c, 30, s * 7); for (let k = 0; a.W.duelo && k < 30; k += DT, t += DT) { const q = Math.atan2(b.W.me.z, b.W.me.x) + 0.5; if (!b.W.me.path.length) b.W.walkTo(Math.round(Math.cos(q) * 14), Math.round(Math.sin(q) * 14));
+      for (const j of [a, b]) { const m = j.W.rivais[0]; if (!m) continue; if (j.W.target !== m && !m.sim.hide) j.W.attack(m); if (!j.W.chan && rng.chance(0.2)) { const id = rng.pick(j.sk); if (cabe(j.W, id) && (j === a || !SKILL[id].conj)) j.W.cast(id); } } const v = b.ch.d.hp; A.passa(DT); if (b.ch.d.hp < v) acertos++; for (const j of [a, b]) j.W.events.length = 0; } }
+    assert.ok((acertos / t) * 10 > 1.8, `${c}: ${((acertos / t) * 10).toFixed(1)} acertos em 10 s`); }
+  // a penalidade: 30% mais lento por um segundo e flecha 25% mais fraca; o Passo de Caça corta pela metade
+  const tira = (corre: boolean, caca = false) => { const { A, b } = dois("guerreiro", 30, 3), W = b.W, m = W.rivais[0]; if (caca) W.buffs.push({ id: "passo-caca", t: 99, max: 99, v: 0 } as never); for (let i = 0; i < 10; i++) A.passa(DT); const v = W.vel; W.attack(m); W.me.atk = 0; if (corre) W.walkTo(14, 12); let p = 0; for (let i = 0; i < 12 && !p; i++) A.passa(DT), (p = W.pendingHit.find((h) => h.auto)?.power ?? 0); return [p, W.vel / v]; };
+  const parado = tira(false), anda = tira(true), caca = tira(true, true); assert.deepEqual(parado, [1, 1]); assert.ok(Math.abs(anda[0] - 0.75) < 1e-6 && Math.abs(anda[1] - 0.7) < 1e-6, String(anda)); assert.ok(Math.abs(caca[0] - 0.875) < 1e-6 && Math.abs(caca[1] - 0.85) < 1e-6, String(caca));
+});
+ok("Recuo com Leque: pula três pra trás, pega quem ficou na frente, e divide a recarga com o Salto para Trás", () => {
+  const { A, l: [a] } = monta("mina-1", 30, ["cacador"]), W = a.W, l = A.mobs.filter((q) => !q.sim.tpl.boss); assert.ok(a.ch.skillLv("recuo-leque") > 0, "aprende sozinha"); const B = new Arena(true), ch = a.ch, M = new TileWorld(ch, { blocked: (x: number, z: number) => Math.abs(x) > 20 || Math.abs(z) > 20, passa: () => true } as never, new Rng(4), [{ monster: "urso", x: 12, z: 12, radius: 3, groups: 1, groupSize: [4, 4], respawn: 9999, levels: [30, 30] }] as never, [0, 0], V(), V, () => false, B); void W, void l;
+  const q = B.mobs, pos: [number, number][] = [[2, 0], [2, 2], [-2, 0], [9, 0]]; B.occ.clear(); pos.forEach(([x, z], k) => { const m = q[k]; (m.x = m.fx = m.pos.x = x), (m.z = m.fz = m.pos.z = z), (m.sim.hp = m.sim.stats.hpMax = 1e7), (m.sim.stats.eva = 0), B.occ.add(key(x, z)), (m.stun = 99); }); M.target = q[0]; M.cds = {}; M.gcd = 0; ch.d.mp = 999; M.auto = false as never; (M as unknown as { minhaVez(d: number): void }).minhaVez(0.01); M.cast("recuo-leque"); assert.ok(M.me.x <= -3 || M.me.fx <= 0, `foi pra ${M.me.x}`); assert.ok((M.cds["recuo-leque"] ?? 0) > 11 && (M.cds.recuo ?? 0) > 11, "a recarga é das duas");
+  for (let t = 0; t < 1; t += DT) M.meusGolpes(DT); const d = q.slice(0, 4).map((m) => m.sim.stats.hpMax - m.sim.hp); assert.ok(d[0] > 0 && d[1] > 0, `frente: ${d}`); assert.equal(d[2], 0, "pegou quem estava atrás"); assert.equal(d[3], 0, "pegou longe");
+});
 ok("duelo: as oito classes, todas contra todas, no nível 20 e no 40", () => {
   const tempos: number[] = [], ganha: Record<string, number> = {}, lutas: Record<string, number> = {};
   for (const lv of [20, 40]) for (let i = 0; i < 8; i++) for (let j = i; j < 8; j++) for (const s of (process.env.SEM ?? "1,2").split(",").map(Number)) {
@@ -328,8 +344,8 @@ ok("golpe largo: pega quem está colado no alvo e na briga, nunca quem está lon
   }
 });
 ok("flecha que atravessa: só Tiro Certeiro e Tiro Triplo, de longe também, e só em quem está colado no alvo", () => {
-  assert.deepEqual(classSkills("cacador").filter((s) => largo(s)).map((s) => s.id).sort(), ["certeiro", "trio"]);
-  for (const id of ["certeiro", "trio"]) {
+  assert.deepEqual(classSkills("cacador").filter((s) => largo(s)).map((s) => s.id).sort(), ["certeiro", "flecha-cravada", "perna", "trio", "veneno"]);
+  for (const id of ["certeiro", "trio", "perna", "veneno", "flecha-cravada"]) {
     const ch = new Character(fighter("cacador", 20, false)), W = new TileWorld(ch, { blocked: (x: number, z: number) => Math.abs(x) > 20 || Math.abs(z) > 20, passa: () => true } as never, new Rng(4), [{ monster: "urso", x: 12, z: 12, radius: 3, groups: 1, groupSize: [4, 4], respawn: 9999, levels: [20, 20] }] as never, [0, 0], V(), V, () => false, new Arena(true)), l = W.mobs;
     const pos: [number, number][] = [[5, 0], [5, 1], [8, 5]]; W.A.occ.clear(); l.slice(3).forEach((m) => ((m.x = m.fx = m.pos.x = -15), (m.z = m.fz = m.pos.z = -15))); pos.forEach(([x, z], k) => { const m = l[k]; (m.x = m.fx = m.pos.x = x), (m.z = m.fz = m.pos.z = z), (m.sim.hp = m.sim.stats.hpMax = 1e7), W.A.occ.add(key(x, z)), (m.stun = 99); });
     W.target = l[0]; (W as unknown as { minhaVez(d: number): void }).minhaVez(0.01); ch.d.mp = 999; W.auto = false as never; W.cast(id); for (let t = 0; t < 2; t += DT) W.meusGolpes(DT);

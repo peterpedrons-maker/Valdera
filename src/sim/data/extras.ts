@@ -2,12 +2,18 @@ import type { EquipSlot, StatKey, Tier } from "../types";
 import type { ItemTpl } from "./items";
 
 // Tudo que entra nos sistemas de item (REGRAS.md, seção 12): runas, essência, Relíquia,
-// Cinzel, solvente, pergaminhos de refino, acessórios e capas. Por enquanto os tiers
-// Baixo (itens até o nível 20), Médio (21 a 40) e Alto (41 a 60) e as versões +0 a +2 dos acessórios.
+// Cinzel, solvente, pergaminhos de refino, Núcleo de Reforço, acessórios e capas. São três faixas, e cada uma é de DOIS materiais inteiros (dono, 01/01/2027: "o tipo
+// tem que seguir o item, e não o aprimoramento"): até o 19 Enferrujado e Bronze, do 20 ao 39 Ferro e Aço, do 40 em diante Aço Temperado e Damasco.
 
 // ------------------------------------------------------------------ tiers
-export const TIER_NAME: Record<Tier, string> = { baixo: "Baixo", medio: "Médio", alto: "Alto", altissimo: "Altíssimo", supremo: "Supremo" };
-const TIER_MAX: [Tier, number][] = [["baixo", 20], ["medio", 40], ["alto", 60], ["altissimo", 80], ["supremo", 100]];
+export const TIER_NAME: Record<Tier, string> = { baixo: "Enferrujado e Bronze", medio: "Ferro e Aço", alto: "Temperado e Damasco", altissimo: "Altíssimo", supremo: "Supremo" };
+export const TIER_NV: Partial<Record<Tier, string>> = { baixo: "do nível 1 ao 19", medio: "do nível 20 ao 39", alto: "do nível 40 ao 50" };
+// o resto que se veste em cada faixa: couro, pele e pano não são de metal, e usam a pedra do mesmo nível
+export const TIER_SERVE: Partial<Record<Tier, string>> = {
+  baixo: "Enferrujado, Bronze, Couro Batido, Pele de Javali e Linho", medio: "Ferro, Aço, Couro Reforçado, Couro Fervido, Pele de Urso, Pele de Lobo Negro, Veludo e Lã Fina",
+  alto: "Aço Temperado, Aço Damasco, Couro de Lagarto, Couro de Foca, Pele de Hiena, Pele de Lobo Branco, Algodão Real e Seda",
+};
+const TIER_MAX: [Tier, number][] = [["baixo", 19], ["medio", 39], ["alto", 60], ["altissimo", 80], ["supremo", 100]];
 export const tierOf = (level: number): Tier => TIER_MAX.find(([, n]) => level <= n)![0];
 
 // ------------------------------------------------------------------ gravação
@@ -41,7 +47,12 @@ export const RUNA: Partial<Record<StatKey, string>> = { atk: "da Lâmina", hpMax
 export const scrollId = (s: StatKey, t: Tier) => `gravacao-${s}-${t}`;
 
 // ------------------------------------------------------------------ acessórios: itens fixos, sem sorteio
-export const ACC_MAX = 2; // versões que já existem no jogo (o plano vai até +7)
+export const ACC_MAX = 6; // versões que já existem no jogo (o plano vai até +7)
+// o nível de cada versão: as três primeiras são do Vale, e dali em diante uma pra cada faixa do mundo (20, 30, 40 e 50)
+const ACC_NV = [0, 4, 8, 20, 30, 40, 50], ACC_PRECO = [1, 3.2, 9, 14, 24, 40, 64];
+export const accNivel = (c: { level: number }, n: number) => (n < 3 ? c.level + n * 4 : ACC_NV[n]);
+// a versão que cai de um inimigo do nível tal
+export const accVer = (L: number) => (L >= 48 ? 6 : L >= 38 ? 5 : L >= 28 ? 4 : L >= 18 ? 3 : L >= 12 ? 1 : 0);
 interface Acc { id: string; name: string; slot: EquipSlot; level: number; a: [StatKey, number, number]; b: [StatKey, number, number]; price: number; visual?: string; from: string }
 // [atributo, valor no +0, valor no +7]
 export const ACCS: Acc[] = [
@@ -69,10 +80,10 @@ export const accId = (id: string, n: number) => (n ? `${id}-${n}` : id);
 // ------------------------------------------------------------------ os itens
 const one = { size: [1, 1] as [number, number] };
 // [tier, até que nível, quanto o preço cresce]
-const TIERS: [Tier, string, number][] = [["baixo", "até o nível 20", 1], ["medio", "do nível 21 ao 40", 4], ["alto", "do nível 41 ao 60", 12]];
+const TIERS: [Tier, string, number][] = [["baixo", TIER_NV.baixo!, 1], ["medio", TIER_NV.medio!, 4], ["alto", TIER_NV.alto!, 12]];
 export const EXTRAS: ItemTpl[] = [
   ...TIERS.flatMap(([T, ate, K]): ItemTpl[] => {
-    const tag = `(${TIER_NAME[T]})`, level = { baixo: 1, medio: 21, alto: 41 }[T as "baixo"];
+    const tag = `(${TIER_NAME[T]})`, level = { baixo: 1, medio: 20, alto: 40 }[T as "baixo"];
     return [
       ...(Object.keys(ENGRAVE) as StatKey[]).map((s): ItemTpl => ({
         id: scrollId(s, T), name: `Runa ${RUNA[s]} ${tag}`, kind: "material", level, tier: T, stack: 50, engrave: s, ...one,
@@ -81,17 +92,18 @@ export const EXTRAS: ItemTpl[] = [
       })),
       { id: `essencia-${T}`, name: `Essência Rúnica ${tag}`, kind: "material", level, tier: T, stack: 200, price: 10 * K, desc: "Prende a runa no encaixe: de 1 a 10 de cada vez. Quanto mais, maior a chance e melhor o resultado. Também entra na receita de toda runa.", ...one },
       { id: `essencia-pura-${T}`, name: `Essência Pura ${tag}`, kind: "material", level, tier: T, stack: 50, price: 900 * K, desc: "Só cai de chefe. Sem ela, uma runa nunca chega ao nível 4.", ...one },
-      { id: `reliquia-${T}`, name: `Relíquia ${tag}`, kind: "material", level, tier: T, stack: 50, price: 600 * K, desc: `Pedaço de coisa antiga, que só monstro raro, líder e chefe guardam. É material de runa, não se abre nem se usa sozinha: faz as mais fortes, que são Fúria, Carrasco, Mestre, Sorte e Limite.`, ...one },
+      { id: `reliquia-${T}`, name: `Relíquia ${tag}`, kind: "material", level, tier: T, stack: 50, price: 600 * K, desc: `Pedaço de coisa antiga, que só monstro raro, líder e chefe guardam. É material: não se abre nem se usa sozinha. Faz as runas mais fortes (Fúria, Carrasco, Mestre, Sorte e Limite), e do +13 em diante o reforço pede uma.`, ...one },
       { id: `cinzel-${T}`, name: `Cinzel ${tag}`, kind: "material", level, tier: T, stack: 20, price: 1600 * K, desc: `Abre mais 1 encaixe num item ${ate}. Nunca falha, mas cada item só aceita um na vida.`, ...one },
       { id: `solvente-${T}`, name: `Solvente ${tag}`, kind: "material", level, tier: T, stack: 50, price: 180 * K, desc: "Limpa um encaixe, pra pôr outra runa. A que estava nele se perde.", ...one },
+      { id: `nucleo-${T}`, name: `Núcleo de Reforço ${tag}`, kind: "material", level, tier: T, stack: 200, price: 150 * K, desc: `Do +7 em diante, reforçar item ${ate} pede Núcleo. Ninguém vende: cai de inimigo, e bem mais em masmorra e de chefe.`, ...one },
       { id: `bencao-${T}`, name: `Pergaminho de Bênção ${tag}`, kind: "material", level, tier: T, stack: 50, price: 320 * K, desc: "No refino: se falhar, o item não volta de nível. Do +10 pra cima vão três por tentativa.", ...one },
       { id: `oleo-tempera-${T}`, name: `Óleo de Têmpera ${tag}`, kind: "material", level, tier: T, stack: 50, price: 120 * K, desc: "No refino: +3% de chance naquela tentativa (do +10 pra cima, um décimo a mais da chance). Soma com o Pergaminho de Precisão.", ...one },
       { id: `precisao-${T}`, name: `Pergaminho de Precisão ${tag}`, kind: "material", level, tier: T, stack: 50, price: 700 * K, desc: "No refino: +10% de chance naquela tentativa (do +10 pra cima, quase um terço a mais da chance).", ...one },
     ];
   }),
   ...ACCS.flatMap((c) => Array.from({ length: ACC_MAX + 1 }, (_, n): ItemTpl => ({
-    id: accId(c.id, n), name: c.name + (n ? ` +${n}` : ""), kind: "acc", slot: c.slot, level: c.level + n * 4, icon: c.id, ver: n, ...one,
-    base: Object.fromEntries([at(c.a, n), at(c.b, n)]), price: Math.round(c.price * [1, 3.2, 9][n]), visual: c.visual,
-    desc: n === 0 ? `Vendido pela Joalheira. As versões melhores caem em ${c.from}.` : `Cai em ${c.from}. Só cai pronto: ninguém melhora um acessório.`,
+    id: accId(c.id, n), name: c.name + (n ? ` +${n}` : ""), kind: "acc", slot: c.slot, level: accNivel(c, n), icon: c.id, ver: n, ...one,
+    base: Object.fromEntries([at(c.a, n), at(c.b, n)]), price: Math.round(c.price * ACC_PRECO[n]), visual: c.visual,
+    desc: n === 0 ? `Vendido pela Joalheira. As versões melhores só caem de inimigo.` : n < 3 ? `Cai em ${c.from}. Só cai pronto: ninguém melhora um acessório.` : `Cai de inimigo perto do nível ${ACC_NV[n]}, e bem mais em masmorra e de chefe. Só cai pronto: ninguém melhora um acessório.`,
   }))),
 ];

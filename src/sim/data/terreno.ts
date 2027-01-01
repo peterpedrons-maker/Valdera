@@ -37,13 +37,17 @@ function dentro(): AndarMina {
 export const TERRENO_ANDARES = [quintal, dentro];
 
 // ------------------------------------------------------------------ o que se planta: uma colheita por faixa do ofício, e as ervas de cada faixa
-export interface Cultura { id: string; nome: string; tier: Grau; nivel: number; horas: number; ouro: number; da: string; erva?: boolean }
+export interface Cultura { id: string; nome: string; tier: Grau; nivel: number; horas: number; ouro: number; da: string; erva?: boolean; arvore?: { volta: number; vezes: number } } // `arvore`: depois da primeira colheita dá de novo a cada `volta` horas, `vezes` ao todo
 const C = (id: string, nome: string, tier: Grau, nivel: number, horas: number, ouro: number): Cultura => ({ id, nome, tier, nivel, horas, ouro, da: `${id}-${tier}` });
 const E = (nome: string, tier: Grau, nivel: number, horas: number, ouro: number): Cultura => ({ id: `erva-${tier}`, nome: `Canteiro de ${nome}`, tier, nivel, horas, ouro, da: `folha-${tier}`, erva: true });
 export const CULTURAS: Cultura[] = [
   C("trigo", "Trigo", "cru", 1, 2, 4), C("milho", "Milho", "baixo", 10, 4, 12), C("batata", "Batata", "medio", 20, 6, 30), C("cenoura", "Cenoura", "frio", 30, 8, 60), C("repolho", "Repolho", "alto", 40, 12, 110), C("abobora", "Abóbora", "topo", 50, 16, 180),
   E("Erva-mansa", "cru", 3, 3, 6), E("Erva-do-trigal", "baixo", 13, 5, 16), E("Folha-do-breu", "medio", 23, 7, 38), E("Folha-funda", "frio", 33, 9, 75), E("Folha-de-geada", "alto", 43, 13, 135), E("Folha-estrela", "topo", 53, 16, 210),
 ];
+CULTURAS.push(
+  C("cebola", "Cebola", "cru", 5, 3, 6), C("tomate", "Tomate", "baixo", 15, 5, 15), C("feijao", "Feijão", "medio", 25, 7, 36), C("pimenta", "Pimenta", "frio", 35, 9, 70), C("uva", "Uva", "alto", 45, 13, 130), C("melancia", "Melancia", "topo", 55, 16, 200),
+  { ...C("pomo", "Macieira", "baixo", 18, 12, 80), arvore: { volta: 8, vezes: 5 } }, { ...C("laranja", "Laranjeira", "frio", 38, 16, 400), arvore: { volta: 10, vezes: 5 } },
+);
 export const CULTURA: Record<string, Cultura> = Object.fromEntries(CULTURAS.map((c) => [c.id, c]));
 export const COLHE = { base: 4, porRega: 2 }; // sem regar saem 4; com as duas regas, 8
 
