@@ -5,7 +5,7 @@ import { regraDoMapa } from "./regra-mapa";
 import { quedaDe, repDe } from "./faccoes";
 import { CAVERNA_X } from "./data/faixas";
 import { passaSalas, type SalaViva } from "./salas";
-import { AVISADO, esmaga, porte, porteEspecial, esperaPocao, goleDe, POCAO_S, VERMELHO } from "./data/grupo";
+import { AVISADO, esmaga, porte, porteEspecial, esperaPocao, goleDe, VERMELHO } from "./data/grupo";
 import { Apoios, monta, type Recebido } from "./apoio";
 import { APOIO, APOIO_LONGE, CURA_ALIADO, CURA_LONGE, type TipoApoio } from "./data/apoio";
 import type { MecDef } from "./data/mec-chefes";
@@ -317,6 +317,7 @@ export const DOI_EM_GRUPO = 1.07; // masmorra de grupo: o bicho bate mais, pela 
 export const ODIO_TANQUE = 5, ODIO_CURA = 0.5, ODIO_TROCA = 1.2;
 // que tipo de habilidade precisa de inimigo, e qual serve pra sair de perto dele
 export const ATACA = new Set<SkillKind>(["melee", "rush", "bolt", "line", "cone", "arc", "blast", "leap", "curse", "flank", "hook", "plow", "ring"]);
+const ATRAS = 2; // esquiva com todo o alcance tomado de inimigo: quantos passos a mais ela anda pra achar chão livre
 const ESCAPE = new Set<SkillKind>(["back", "blink", "channel"]);
 const EM_AREA = new Set<SkillKind>(["blast", "leap", "ring", "cone", "arc", "line", "plow", "ground", "trap"]), RASPAO = 0.35;
 // matou quem estava lutando: ele guarda a vida que está por este tempo, pra dar pra voltar correndo. Vale pra chefe e pra bicho comum. Passou, se cura aos
@@ -612,6 +613,7 @@ export class TileWorld {
   private esferas: { tiles: [number, number][]; i: number; t: number; pace: number; power: number; o: HitOpts; vistos: Set<Mob> }[] = [];
   props: { id: number; kind: "espinhos" | "totem-brasa" | "totem-guerra" | "sino-vigilia" | "totem-pedra" | "historia-pescador"; x: number; z: number; t: number; age: number; tick: number; power: number; root: number }[] = [];
   private propId = 1;
+  golpeM = 0; // de quanto é a recarga do golpe básico que está correndo (o giro no botão de atacar)
   private tiroT = 0; // atirou andando agora há pouco (só o arqueiro)
   // quanto a flecha perde por sair correndo, e liga a lentidão. 1 pra quem está parado e pras outras classes
   private naCorrida(): number {
@@ -1043,13 +1045,6 @@ export class TileWorld {
       // em cima (ou do lado) de um inimigo, é investida nele. No chão vazio, é só a corrida: pra frente, pro lado ou pra fugir
       const m = this.alvos.filter((q) => q.sim.state !== "dead" && !q.sim.hide && Math.hypot(q.x - x, q.z - z) <= 1.05 && cheb(q.x, q.z, me.x, me.z) <= R && this.sees(me.x, me.z, q.x, q.z)).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0];
       if (m) return { tipo, x: m.x, z: m.z, r: 0.6, R, mob: m, ok: true };
-      // apontou pra trás dele: a corrida ia parar no peito do inimigo sem bater. É nele
-      const dx = x - me.x, dz = z - me.z, d = Math.max(Math.abs(dx), Math.abs(dz));
-      for (let i = 1; i <= Math.min(R, Math.round(d)); i++) {
-        const p = Math.round(me.x + (dx * i) / d), q = Math.round(me.z + (dz * i) / d), no = this.map.blocked(p, q) ? undefined : this.alvos.find((k) => k.x === p && k.z === q && k.sim.state !== "dead" && !k.sim.hide);
-        if (no) return { tipo, x: no.x, z: no.z, r: 0.6, R, mob: no, ok: true };
-        if (this.map.blocked(p, q)) break;
-      }
     }
     let to = this.reta(x, z, R, tipo);
     // sumindo, inimigo nenhum atrapalha, nem mesa ou barril: só parede segura
@@ -1090,17 +1085,17 @@ export class TileWorld {
     return !!f && f[0] === x && f[1] === z && volta.length <= n + 9;
   }
   escapou(kind: SkillKind) { ESCAPE.has(kind) ? (this.deixa = this.target) : ATACA.has(kind) && (this.deixa = null); }
-  // anda em linha reta até (x, z), sem passar do alcance nem de parede. Correndo, para antes de quem está no caminho; sumindo, atravessa
+  // anda em linha reta até (x, z), sem passar do alcance nem de parede. Inimigo no caminho não segura: a pessoa passa por dentro dele (dono, 01/01/2027) e para no quadrado livre. Com o
+  // fim ocupado, para no último livre antes dele; sem nenhum livre no alcance, sai até ATRAS passos depois do bando
   private reta(x: number, z: number, R: number, tipo: Mira["tipo"]): [number, number] | null {
     const me = this.me, dx = x - me.x, dz = z - me.z, d = Math.max(Math.abs(dx), Math.abs(dz)), n = Math.min(R, Math.round(d));
     let to: [number, number] | null = null, a = me.x, b = me.z;
     if (tipo === "area" && n === 0) return [me.x, me.z];
-    for (let i = 1; i <= n; i++) {
+    for (let i = 1; i <= (tipo === "area" ? n : n + ATRAS) && (i <= n || !to); i++) {
       const p = Math.round(me.x + (dx * i) / d), q = Math.round(me.z + (dz * i) / d);
       if (this.map.blocked(p, q) || !this.open(a, b, p - a, q - b)) break;
       if (tipo !== "area" && (this.map.portal?.(p, q) || this.map.casa?.(p, q))) break;
       if (tipo === "area" || this.free(p, q)) to = [p, q];
-      else if (tipo === "corre") break;
       (a = p), (b = q);
     }
     return to;
@@ -1193,7 +1188,7 @@ export class TileWorld {
     const cheia = id === "abalo" && this.mec.cheia, mp = skillMp(s, n), v = skillVal(s, n) * (this.buff("luz-severa") && (s.kind === "heal" || LUZ_VIVA.queima[id]) ? LEVA2.severa.cura : 1) * (s.unit !== "s" && !s.power && !SEM_VONTADE.has(id) && (s.kind === "heal" || s.kind === "buff" || CURAM.has(id)) ? this.will : 1);
     const solta = id !== "corda-solta" ? this.buff("corda-solta") : undefined, gumes = s.power && !fuga ? this.buff("dois-gumes") : undefined;
     const paga = gumes ? 0 : id === "peso-ferro" ? Math.max(mp, this.ch.d.mp) : Math.round(mp * (solta ? 1 - Math.min(0.9, solta.v / 100) : 1));
-    if (this.ch.d.mp < paga) return warn(this.ch.impeto ? "Falta Ímpeto. Bata mais." : "Mana insuficiente.");
+    if (this.ch.d.mp < paga && !this.bebeMana(paga)) return warn(this.ch.impeto ? "Falta Ímpeto. Bata mais." : this.semMana());
     if (s.exec) {
       const q = t;
       if (q && q.sim.state !== "dead" && q.sim.hp > q.sim.stats.hpMax * s.exec) return warn("Ele ainda aguenta. Só com menos de um quarto da vida.");
@@ -1426,7 +1421,7 @@ export class TileWorld {
     } else if (s.kind === "back" || s.kind === "blink") {
       const [dx, dz] = this.away(s.kind === "blink");
       let to: [number, number] | null = s.kind === "blink" && !lugar ? this.some(me.x + dx * s.range!, me.z + dz * s.range!, s.range!) : null;
-      if (s.kind === "back") for (let i = 1; i <= s.range!; i++) {
+      if (s.kind === "back") for (let i = 1; i <= s.range! + ATRAS && (i <= s.range! || !to); i++) {
         const x = me.x + dx * i, z = me.z + dz * i;
         if (this.map.blocked(x, z) || this.map.portal?.(x, z)) break;
         if (this.free(x, z)) to = [x, z];
@@ -1638,7 +1633,7 @@ export class TileWorld {
     const now = this.cancao, some = (id: string) => { const b = this.buff(id); if (b) b.t = b.max = ECO; };
     if (now === s.id) return some(s.id), void this.events.push({ k: "silencio" }); // tocar de novo é parar de tocar
     const mp = skillMp(s, n);
-    if (this.ch.d.mp < mp) return warn("Mana insuficiente.");
+    if (this.ch.d.mp < mp && !this.bebeMana(mp)) return warn(this.semMana());
     this.ch.spendMp(mp);
     if (now) some(now);
     this.buffs = this.buffs.filter((b) => b.id !== s.id);
@@ -1945,9 +1940,19 @@ export class TileWorld {
     if (this.ch.usePotion(tplId)) {
       this.potCd = 1;
       if (gole) this.cds[gole] = cheia;
-      this.events.push({ k: "heal", n: Math.round(this.ch.d.hp - hp), pot: true });
+      if (gole !== "pocao-mana") this.events.push({ k: "heal", n: Math.round(this.ch.d.hp - hp), pot: true }); // mana é gole quieto
     }
   }
+
+  // MANA SOZINHA (dono, 01/01/2027): usou habilidade sem mana, bebe a melhor poção da mochila e a habilidade sai na hora. Sem gesto, sem número e sem som.
+  // Gole misto (elixir) não entra: ele gasta a recarga da vida, e quem escolhe a hora dela é a pessoa
+  private frascoDeMana() { return ["f", "g", "r", "m", "p"].map((t) => `pocao-mana-${t}`).find((id) => this.ch.count(id) > 0); }
+  private bebeMana(falta: number): boolean {
+    const id = this.frascoDeMana(); if (!id || this.ch.impeto || this.cds["pocao-mana"] > 0 || !this.ch.usePotion(id)) return false;
+    this.cds["pocao-mana"] = esperaPocao("pocao-mana", this.pocaoPesa);
+    return this.ch.d.mp >= falta;
+  }
+  private semMana() { return !this.frascoDeMana() ? "Sem mana. Acabaram as poções de mana." : this.cds["pocao-mana"] > 1 ? `Sem mana. Outra poção daqui a ${Math.ceil(this.cds["pocao-mana"])} s.` : "Sem mana."; }
 
   // ---- tônico (data/cozinha.ts): um de cada vez, bebe-se até no meio da luta, e a espera é a mesma pra todos
   ton: { id: TonicoId; t: number; max: number; tick: number; v: number; tpl: string } | null = null;
@@ -2740,7 +2745,7 @@ export class TileWorld {
     if (this.protT > 0) this.protT = Math.max(0, this.protT - dt);
     if (this.pvpT > 0) this.pvpT = Math.max(0, this.pvpT - dt);
     { const o = this.target?.gente; if (o && !this.duelo && (o.escondido || !hostil(this, o))) this.target = null; } // correu pra cidade, sumiu ou caiu
-    if (!this.pocaoPesa) for (const g of ["pocao-vida", "pocao-mana"]) if (this.cds[g] > POCAO_S) this.cds[g] = POCAO_S; // acabou a briga: volta a ser um piscar
+    if (!this.pocaoPesa) for (const g of ["pocao-vida", "pocao-mana"] as const) if (this.cds[g] > esperaPocao(g, false)) this.cds[g] = esperaPocao(g, false); // acabou a briga: volta a ser um piscar
     pulsa(this, dt);
     this.mec.update(dt);
     this.updateMe(dt);
@@ -3166,7 +3171,7 @@ export class TileWorld {
       this.apeia();
       this.face(m, q.x, q.z);
       m.atk = ch.arm.time / (1 + ch.stats.atkSpd / 100 + this.val("furia") + this.val("sede") + this.val("fervor") + this.val("hino-tempestade") + this.ap("velocidade") + this.mec.pressa + (this.cancao ? this.ch.dom("pe-ritmo") / 100 : 0)) * (R > 1 && this.stillT <= 0.12 && !this.buff("passo-caca") ? CORRENDO : 1);
-      m.swing = 0.5;
+      m.swing = 0.5, (this.golpeM = m.atk);
       this.events.push({ k: "swing" });
       const fly = R > 1 ? 0.26 + d * 0.05 : 0.24, corre = R > 1 ? this.naCorrida() : 1;
       if (R > 1) this.events.push({ k: "shot", id: q.id, t: fly, kind: "auto" });

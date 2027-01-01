@@ -339,9 +339,10 @@ export const NPCS: NpcDef[] = [
 ];
 // mercado das outras cidades (sim/data/mercado.ts): o rosto e a roupa saem daqui, um jeito pra cada um
 const PELE = ["#8a5638", "#eab48e", "#c08058", "#f0c4a0", "#7a4a30", "#d09a74", "#a86c48"], CABELO: [string, string][] = [["#1e1a1c", "#4a3a40"], ["#a8582a", "#e09a5a"], ["#8a8a90", "#d8d8e0"], ["#3a2a20", "#6a5040"], ["#6a4a2a", "#a8804c"], ["#2a1e1a", "#5a4238"], ["#c9a05a", "#ecd49a"]];
-const PANO = { joias: ["#7a3a78", "#3a6a7a", "#8a4a3a", "#5a7a4a", "#9a7a2a"], runas: ["#4a5a78", "#5a4a78", "#3a5a5a", "#6a5a4a", "#48506a"], leilao: ["#7a2f4a", "#2f4a7a", "#6a5a2a", "#4a6a4a", "#7a4a2a"] }, CALCA = ["#3a3a4a", "#4a3a34", "#34403e", "#3e3646"];
-const PAPEL = { joias: ["Joalheiro", "Joalheira"], runas: ["Gravador", "Gravadora"], leilao: ["Leiloeiro", "Leiloeira"] };
-NPCS.push(...MERCADO.map((m, i): NpcDef => {
+const PANO = { joias: ["#7a3a78", "#3a6a7a", "#8a4a3a", "#5a7a4a", "#9a7a2a"], runas: ["#4a5a78", "#5a4a78", "#3a5a5a", "#6a5a4a", "#48506a"], leilao: ["#7a2f4a", "#2f4a7a", "#6a5a2a", "#4a6a4a", "#7a4a2a"], armazem: ["#4a5a7a", "#6a7a4a"] }, CALCA = ["#3a3a4a", "#4a3a34", "#34403e", "#3e3646"];
+const PAPEL = { joias: ["Joalheiro", "Joalheira"], runas: ["Gravador", "Gravadora"], leilao: ["Leiloeiro", "Leiloeira"], armazem: ["Armazém", "Armazém"] };
+// quem guarda o armazém entra por último na conta, pra não trocar a cara de quem já existia
+NPCS.push(...[...MERCADO.filter((m) => m.ramo !== "armazem"), ...MERCADO.filter((m) => m.ramo === "armazem")].map((m, i): NpcDef => {
   const [hair1, hair2] = CABELO[(i * 3 + 1) % CABELO.length], fem = !!m.fem, j = Math.floor(i / 3);
   return { id: m.id, name: m.name, role: PAPEL[m.ramo][fem ? 1 : 0], novo: true, app: A({ female: fem, skin: PELE[(i * 2 + j) % PELE.length], hair: fem ? (["braid", "swept", "short"] as const)[(i + j) % 3] : (["short", "calvo", "swept", "wild"] as const)[(i + j) % 4], hair1, hair2, beard: fem ? "none" : (["short", "big", "long", "none"] as const)[(i * 3 + j) % 4], shirt: PANO[m.ramo][j % 5], pants: CALCA[(i + j) % 4] }),
     eq: { chest: fem ? "vestido" : "tunica", ...(m.ramo === "runas" && { shoulders: "avental" }), ...(m.ramo === "leilao" && { hands: "luvas-seda" }), feet: "botas-couro" }, x: m.x, z: m.z, face: 0, clip: N.sell, say: m.say };

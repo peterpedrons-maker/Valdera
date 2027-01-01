@@ -90,7 +90,7 @@ export const CASAS: Casa[] = [
   v("posto-estalagem", "estalagem", "Estalagem do Arrieiro", -17, 343 + E, 12),
   v("posto-botica", "mezinha", "Botica da Matilde", -2, 343 + E, 10),
   v("posto-forja", "forja", "Forja do Bento", 24, 343 + E, 10, 3, "pedra"),
-  v("posto-deposito", "deposito", "Depósito da milícia", 23, 367 + E, 10),
+  v("posto-deposito", "deposito", "Armazém da Milícia", 23, 367 + E, 10),
   v("posto-quartel", "guarda", "Quartel do Posto", -16, 367 + E, 12),
   // ---- Légua Sete: vilarejo da Estrada Velha, na metade de cima
   v("legua-estalagem", "estalagem", "Estalagem da Légua Sete", 8, -208 + E, 12),
@@ -113,7 +113,7 @@ export const CASAS: Casa[] = [
   v("lanterna-forja", "forja", "Forja do Baltasar", -364, 111 + D, 10, 3, "pedra"),
   v("lanterna-estalagem", "estalagem", "Estalagem da Lanterna", -350, 111 + D, 12),
   v("lanterna-botica", "mezinha", "Botica da Guiomar", -336, 111 + D, 10),
-  v("lanterna-deposito", "deposito", "Depósito da madeira", -359, 137 + D, 10),
+  v("lanterna-deposito", "deposito", "Armazém da Madeira", -359, 137 + D, 10),
   v("lanterna-marcenaria", "marcenaria", "Marcenaria do Caetano", -330, 138 + D, 12),
   // ---- Boa Volta: vilarejo dos parentes dos quarenta
   v("volta-estalagem", "estalagem", "Estalagem dos Quarenta", 179, -125 + D, 12),
@@ -124,7 +124,7 @@ export const CASAS: Casa[] = [
   v("porto-forja", "forja", "Forja do Belmiro", 172, -255 + F, 10, 3, "pedra"),
   v("porto-botica", "mezinha", "Botica da Amparo", 187, -255 + F, 10),
   v("porto-peixaria", "peixaria", "Peixaria da Rosalva", 185, -231 + F, 12),
-  v("porto-deposito", "deposito", "Depósito do Porto", 160, -231 + F, 10),
+  v("porto-deposito", "deposito", "Armazém do Porto", 160, -231 + F, 10),
   // ---- Tabuado: vilarejo do sul do Brejo
   v("tabuado-estalagem", "estalagem", "Estalagem do Tabuado", 286, 125 + F, 12),
   v("tabuado-botica", "mezinha", "Botica do Domício", 314, 125 + F, 10),
@@ -132,7 +132,7 @@ export const CASAS: Casa[] = [
   // ---- Vila da Penhora: a cidade que nasceu em volta do leilão (Campos de Altamonte). Estalagem não tem: as camas foram arrematadas
   v("penhora-forja", "forja", "Forja do Clemente", 168, 302 + A, 10, 3, "pedra"),
   v("penhora-botica", "mezinha", "Botica da Filipa", 184, 302 + A, 10),
-  v("penhora-deposito", "deposito", "Casa da Penhora", 224, 302 + A, 14),
+  v("penhora-deposito", "deposito", "Armazém da Penhora", 224, 302 + A, 14),
   v("penhora-guarda", "guarda", "Posto dos Onze", 246, 302 + A, 12, 3, "pedra"),
   v("penhora-casa", "lar", "Casa da Leocádia", 172, 336 + A, 10, 1),
   // ---- Seara: os que desertaram pra colher, e colheram
@@ -153,7 +153,7 @@ export const CASAS: Casa[] = [
   v("marcozero-estalagem", "estalagem", "Estalagem do Metro e Meio", -84, 294 + H, 14),
   v("marcozero-botica", "mezinha", "Botica do Eustáquio", -61, 294 + H, 10),
   v("marcozero-forja", "forja", "Forja do Heraldo", -12, 294 + H, 12, 3, "pedra"),
-  v("marcozero-deposito", "deposito", "Depósito de Corrente", 9, 294 + H, 12),
+  v("marcozero-deposito", "deposito", "Armazém de Corrente", 9, 294 + H, 12),
   v("marcozero-canteiro", "canteiro", "Oficina dos Marcos", -78, 318 + H, 12, 3, "pedra"),
   v("marcozero-casa", "lar", "Casa do Leopoldo", -8, 318 + H, 10, 1),
   // Fala Baixa: porta forrada de lã, pra não bater
@@ -163,7 +163,7 @@ export const CASAS: Casa[] = [
   v("mare-estalagem", "estalagem", "Estalagem da Preamar", 271, 184 + S, 14),
   v("mare-botica", "mezinha", "Botica do Salustiano", 290, 184 + S, 10),
   v("mare-forja", "forja", "Forja da Leopoldina", 325, 184 + S, 12, 3, "pedra"),
-  v("mare-deposito", "deposito", "Alfândega de Cima", 343, 184 + S, 12),
+  v("mare-deposito", "deposito", "Armazém da Alfândega", 343, 184 + S, 12),
   v("mare-mestre", "lar", "Capitania do Porto", 302, 219 + S, 12, 1),
   v("mare-canteiro", "canteiro", "Oficina de Velas", 273, 219 + S, 10),
   // Poço Doce: a vila de uma água só

@@ -88,7 +88,8 @@ ok("do +7 em diante o reforço pede Núcleo, e do +13 também achado raro e Rel�
 });
 ok("a pedra é do material inteiro, e custa o combinado no balcão", () => {
   const faixa = new Map<string, Set<string>>(); for (const t of EQUIP_TPLS) if (t.faixa) (faixa.get(t.faixa) ?? faixa.set(t.faixa, new Set()).get(t.faixa)!).add(tierOf(t.level)); for (const [f, s] of faixa) assert.equal(s.size, 1, `${f} usa mais de uma pedra`);
-  assert.deepEqual(["Enferrujado", "Bronze", "Ferro", "Aço", "Aço Temperado", "Aço Damasco"].map((f) => [...faixa.get(f)!][0]), ["baixo", "baixo", "medio", "medio", "alto", "alto"]); assert.deepEqual(["baixo", "medio", "alto"].map((t) => precoCompra(`pedra-refino-${t}`, "nilo")), [40, 600, 3000]);
+  assert.deepEqual(["Enferrujado", "Bronze", "Ferro", "Aço", "Aço Temperado", "Aço Damasco"].map((f) => [...faixa.get(f)!][0]), ["baixo", "baixo", "medio", "medio", "alto", "alto"]); assert.deepEqual(["baixo", "medio", "alto"].map((t) => precoCompra(`pedra-refino-${t}`, "nilo")), [40, 90, 140]);
+  assert.deepEqual(["p", "m", "r", "g", "f"].map((t) => precoCompra(`pocao-mana-${t}`, "nilo")), [8, 25, 50, 85, 120]); for (const p of Object.values(PEOPLE)) for (const id of p.sells ?? []) assert.ok(precoCompra(id, Object.keys(PEOPLE).find((k) => PEOPLE[k] === p)!) > precoVenda({ uid: "x", tpl: id, qty: 1 }), `${id}: comprar e revender dá lucro`);
   for (const t of Object.values(ITEM_TPL)) assert.ok(!/\((Baixo|Médio|Alto)\)/.test(t.name), t.name);
 });
 ok("Núcleo e acessório: raros, caem em todo mapa e masmorra, mais em masmorra e de chefe", () => {
@@ -175,7 +176,7 @@ ok("economia: o ouro da caça vale bem mais que vender o que cai (metade do que 
     const ms = Object.values(ZONAS).flat().map((z) => MONSTERS[z.monster]).filter((q) => q && !q.boss && !q.rare && q.levels[0] <= L && q.levels[1] >= L - 2); assert.ok(ms.length, `ninguém no ${L}`); let moeda = 0, venda = 0; const N = 30000;
     for (let i = 0; i < N; i++) for (const d of rollDrops(ms[i % ms.length], L, L, "mago", r, () => "u")) d.kind === "gold" ? (moeda += d.amount) : d.item.grade && tpl(d.item.tpl).kind !== "acc" && (venda += precoVenda(d.item));
     moeda /= N, venda /= N, por.push([L, moeda, venda]); assert.ok(moeda / venda > 1.25 && moeda / venda < 4, `nível ${L}: ${moeda.toFixed(0)} em moeda, ${venda.toFixed(0)} vendendo`);
-    const pot = precoCompra(`pocao-vida-${L >= 42 ? "f" : L >= 28 ? "g" : L >= 18 ? "r" : "m"}`, "berta") / (moeda + venda); assert.ok(pot > 0.25 && pot < 1.4, `nível ${L}: poção custa ${pot.toFixed(2)} abates`);
+    const pot = precoCompra(`pocao-vida-${L >= 42 ? "f" : L >= 28 ? "g" : L >= 18 ? "r" : "m"}`, "berta") / (moeda + venda); assert.ok(pot > 0.2 && pot < 0.9, `nível ${L}: poção custa ${pot.toFixed(2)} abates`);
   }
   console.log("  por abate (moeda + venda):", por.map(([L, a, b]) => `${L}: ${a.toFixed(0)} + ${b.toFixed(0)}`).join(", "));
   for (const p of Object.values(PEOPLE)) for (const id of p.sells ?? []) assert.ok(precoCompra(id, "berta") * (p.preco ?? 1) > precoVenda({ uid: "a", tpl: id, qty: 1 }), `${id}: compra barato e vende caro`);

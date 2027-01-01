@@ -254,7 +254,7 @@ export const NOTAS: Nota[] = [
   T(N.corte, 0, 3, "Corte Novo", "Quatro dias de machado e vinte tocos. No quinto a teia já fechava o caminho, e largaram até a lenha."),
   T(L.oak, 2, 5, "Carvalho Ancião", "Já estava no mapa antes de Tresvias. Os pastores contam que ele cresce pra baixo também."),
   T(N.vinhedo, 8, 6, "Lagar", "A primeira uva saiu com espinho. Pisaram assim mesmo, uma vez só."),
-  T(L.hut, 2, 4, "Cabana da Tereza", "Três varas, uma rede e nenhum relógio. O peixe é que sabe a hora."),
+  T(L.hut, 1, 0, "Varas da Tereza", "Três varas, uma rede e nenhum relógio. O peixe é que sabe a hora."),
   T(N.capela, 0, 6, "Capela do Vau", "Quem ia atravessar o rio parava pra rezar. Fizeram a ponte, e o telhado caiu de falta de reza."),
   T([BRIDGE.x, BRIDGE.z], 2.6, riverW(BRIDGE.x) + 5, "Ponte do Rio Manso", "Pedra do Morro, trazida por cima da serra. O balseiro ajudou a descarregar, e foi o único que perdeu com ela."),
   T([PINGUELA.x, PINGUELA.z], 1, riverW(PINGUELA.x) + 4, "Pinguela", "Um de cada vez, diz a placa. Embaixo alguém riscou: “os lobos vêm de três”."),

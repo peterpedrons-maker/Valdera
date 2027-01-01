@@ -6,7 +6,7 @@ import { BAR, FILEIRAS } from "@/sim/character";
 import { useBarras } from "./atalhos";
 import { iconOf } from "@/sim/data/items";
 import { SKILL } from "@/sim/data/skills";
-import { Icon, hideTip } from "./kit";
+import { Giro, Icon, hideTip } from "./kit";
 import { MENU, Sela, type P } from "./Hud";
 import type { WinId } from "./Windows";
 
@@ -93,6 +93,7 @@ export function Acoes({ game, hud, placing, place }: P & { placing: string | nul
       {leva && createPortal(<div className="leva-hab" style={{ left: pega.x, top: pega.y }} aria-hidden="true"><Icon of={leva.kind === "s" ? "golpes" : "itens"} id={leva.kind === "s" ? leva.id : iconOf(leva.id)} /></div>, document.body)}
       <button className={`tq ataque${hud.target ? " em" : ""}`} aria-label={hud.target ? "Trocar de alvo" : "Atacar o mais perto"} onPointerDown={(e) => (e.preventDefault(), game.ataca())}>
         {arma ? <Icon of="itens" id={iconOf(arma)} /> : <Icon of="menu" id="batalha" />}
+        <Giro {...hud.golpe} />
         <em>{hud.target ? "Trocar" : "Atacar"}</em>
       </button>
       {Array.from({ length: BAR }, (_, k) => botao(k))}

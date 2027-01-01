@@ -1047,7 +1047,7 @@ export const PEOPLE: Record<string, Person> = {
   eloi: { hello: "Mestre Abílio disse que se eu acertar cem blocos no esquadro eu viro oficial. Acertei quatro. Um era pequeno." },
 };
 // o mercado das outras cidades (mercado.ts): joalheria, runas, leilão, e o ferreiro que também fabrica e vende arma
-for (const m of MERCADO) PEOPLE[m.id] = m.ramo === "joias" ? { hello: m.hello, sells: JOIAS, buys: true } : m.ramo === "runas" ? { hello: m.hello, service: "gravacao", oficina: "runas", sells: RUNAS_V, buys: true } : { hello: m.hello, service: "leilao" };
+for (const m of MERCADO) if (PEOPLE[m.id]) throw new Error(`mercado.ts: já existe alguém com o id ${m.id}`); else PEOPLE[m.id] = m.ramo === "joias" ? { hello: m.hello, sells: JOIAS, buys: true } : m.ramo === "runas" ? { hello: m.hello, service: "gravacao", oficina: "runas", sells: RUNAS_V, buys: true } : { hello: m.hello, service: m.ramo };
 const ARMAS_V = PEOPLE.nilo.sells!.filter((id) => id.endsWith("-enferrujado") && !/^(head|chest|shoulders|hands|legs|feet)-/.test(id)).map((id) => id.slice(0, id.lastIndexOf("-")));
 for (const [id, faixas] of Object.entries(FERREIROS)) { const p = PEOPLE[id]; (p.oficina ??= "forja"), (p.sells = [...p.sells!, ...faixas.flatMap((f) => ARMAS_V.map((a) => `${a}-${f}`))]); }
 

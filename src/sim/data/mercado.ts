@@ -2,10 +2,10 @@ import { MEIO } from "./faixas"; // e não o mapa de cada um: people.ts importa 
 
 // MERCADO DAS OUTRAS CIDADES (Petry, 31/12/2026: "mais lojas nas cidades, só achei joalheiros na primeira"). Em cada cidade com poleiro de grifo há joalheria, gravação de runas
 // e leilão, como em Tresvias, e o ferreiro de lá também fabrica e vende arma do nível da região. Todos encostados em parede, longe de porta, da pedra e do grifo: o caminho fica livre.
-export type Ramo = "joias" | "runas" | "leilao";
+export type Ramo = "joias" | "runas" | "leilao" | "armazem";
 export interface Mercador { id: string; name: string; fem?: true; ramo: Ramo; x: number; z: number; hello: string; say: [string, string] }
 const M = (Z: number) => (id: string, name: string, fem: 0 | 1, ramo: Ramo, x: number, z: number, hello: string, a: string, b: string): Mercador => ({ id, name, ...(fem && { fem: true as const }), ramo, x, z: Z + z, hello, say: [a, b] });
-const E = M(MEIO.estrada), O = M(MEIO.morro), D = M(MEIO.breu), F = M(MEIO.brejo), A = M(MEIO.altamonte), H = M(MEIO.floresta), S = M(MEIO.salinas), N = M(MEIO.passo), K = M(MEIO.garganta), G = M(MEIO.ferrovale);
+const E = M(MEIO.estrada), O = M(MEIO.morro), D = M(MEIO.breu), F = M(MEIO.brejo), B = M(MEIO.baixada), A = M(MEIO.altamonte), H = M(MEIO.floresta), S = M(MEIO.salinas), N = M(MEIO.passo), K = M(MEIO.garganta), G = M(MEIO.ferrovale);
 export const MERCADO: Mercador[] = [
   // Posto da Estrada: todo mundo está de passagem
   E("marcelina", "Marcelina", 1, "joias", -11, 372, "Joia de viagem: pequena, boa e fácil de esconder na bota. Olhe com calma, que a estrada espera.", "Anel cabe em qualquer bagagem.", "Comprei na capital, vendo no caminho. É isso que é estrada."),
@@ -15,6 +15,9 @@ export const MERCADO: Mercador[] = [
   O("cipriano", "Cipriano", 0, "joias", -10, 348, "Os outros tiram a pedra grande. Eu fico com a pequena que brilha, e ninguém reclama.", "Achei esta no cascalho. No cascalho!", "Pedra boa não precisa ser grande."),
   O("felicia", "Felícia", 1, "runas", 18, 348, "Meu pai gravava nome em lápide. Eu gravo runa em couraça. É o mesmo cinzel e um freguês mais animado.", "Segure firme, que a pedra pula.", "Errei uma vez só. O nome dele era comprido."),
   O("amancio", "Amâncio", 0, "leilao", 7, 356, "Aqui em cima se vende muito e se compra calado. Ponha o preço no livro e vá trabalhar.", "Lote novo! Martelo usado, mas pouco.", "Vendido, e sem precisar descer o morro."),
+  // ARMAZÉM nas cidades que não tinham (dono, 01/01/2027). Nas outras ele já mora numa casa
+  O("valdo", "Valdo", 0, "armazem", 9, 348, "Armazém. É o mesmo cofre de Tresvias: guarde aqui, pegue em qualquer cidade.", "Pode deixar comigo!", "Guardou aqui, pega em qualquer cidade."),
+  B("noemia", "Noêmia", 1, "armazem", -348, 203, "Armazém. É o mesmo cofre de Tresvias: guarde aqui, pegue em qualquer cidade.", "Mochila cheia? Deixe comigo.", "Aqui nada some."),
   // Pouso da Lanterna: escuro, resina, vigília
   D("rosenda", "Rosenda", 1, "joias", -345, 116, "No escuro daqui, um brilho no dedo ajuda a achar a própria mão. Falo sério: leve dois.", "Este acende um pouco. Não pergunte por quê.", "Limpei a resina. Quase toda."),
   D("osvaldo", "Osvaldo", 0, "runas", -360, 116, "Gravo à luz de três lampiões. Quando um apaga sozinho, eu paro e a gente conversa.", "Runa torta no Breu vira outra coisa.", "Terceiro lampião apagado. Hoje fecho cedo."),

@@ -21,7 +21,7 @@ import { DOM, domDesc } from "@/sim/data/talentos";
 import { BAR, FILEIRAS, descDe } from "@/sim/character";
 import { ferozVale } from "@/sim/data/spots";
 import { atalhoDe, deFabrica, doMouse, mudaBarras, poeTecla, teclaDe, trocaTeclas, useBarras, usadas, useTeclas, useTroca, voltaTeclas, teclaLivre } from "./atalhos";
-import { Btn, Bar, Icon, hideTip, tipFor, Face } from "./kit";
+import { Btn, Bar, Giro, Icon, hideTip, tipFor, Face } from "./kit";
 import { SkillInfo, type StartRef } from "./Skills";
 import { ILLS } from "@/game/perigo";
 import { COR_CANAL } from "@/game/social";
@@ -220,7 +220,7 @@ export function SpotBox({ hud }: { hud: Hud }) {
   );
 }
 
-export function Tracker({ game, hud, open }: P & { open: () => void }) {
+export function Tracker({ game, hud, open }: P & { open: (id: string) => void }) {
   const list = hud.quests.filter((q) => !q.done);
   const fresh = !hud.quests.length, licao = !fresh && !hud.social.dentro ? licaoAgora(hud.level, game.ch.d.quests ?? {}) : null, mestre = licao && acha({ game, hud }, [donoDe(licao)]);
   return (
@@ -238,7 +238,7 @@ export function Tracker({ game, hud, open }: P & { open: () => void }) {
         </button>
       )}
       {list.map((q) => (
-        <button key={q.id} className={`q${q.ready ? " ready" : ""}${q.dia ? " dia" : ""}`} onClick={open}>
+        <button key={q.id} className={`q${q.ready ? " ready" : ""}${q.dia ? " dia" : ""}`} onClick={() => open(q.id)}>
           <b>{q.title}{q.dia && <small>do dia</small>}</b>
           {q.ready ? <span>Volte e fale com {q.giver}</span> : <span>{q.name} <em>{q.n} / {q.need}</em></span>}
           {!q.ready && q.alvos?.map((a) => <span key={a.nome} className={`alvo${a.ok ? " ok" : ""}`}>{a.nome}</span>)}
@@ -348,6 +348,10 @@ export function Hotbar({ game, hud, wide, start, placing, place }: P & { wide: b
     <div className="hotbar">
       {wide ? (
         <>
+          {troca === null && (() => { const a = game.ch.d.equip.weapon?.tpl, t = game.ch.arm.time; return (
+            <button className={`slot sp golpe-b${hud.target ? " em" : ""}`} aria-label="Ataque básico" onClick={() => (hideTip(), game.ataca())} {...tipFor(() => <><h5>Ataque básico</h5><p>Marca o inimigo mais perto e bate sozinho. O giro mostra quando sai o próximo golpe.</p><p className="dim">{a ? ITEM_TPL[a].name : "Sem arma"}: um golpe a cada {t.toLocaleString("pt-BR")} s, menos a sua velocidade de ataque.</p></>)}>
+              {a ? <Icon of="itens" id={iconOf(a)} /> : <Icon of="menu" id="batalha" />}<Giro {...hud.golpe} />
+            </button>); })()}
           {Array.from({ length: Math.max(n, placing ? 2 : 1) }, (_, k) => k).reverse().map((k) => <div key={k} className="line">{row(k)}</div>)}
           {troca !== null && (
             <div className="troca-teclas" role="status">

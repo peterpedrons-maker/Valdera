@@ -970,7 +970,7 @@ O jogo em grupo se apoia em três papéis, e toda masmorra de grupo é pensada p
 Toda classe continua podendo jogar sozinha.
 
 **Cura em companheiro rende mais** (`CURA_ALIADO` em `data/apoio.ts`): o Clérigo cura o dobro nele, o Refrão do Bardo rende cinco vezes mais no grupo e dá um véu curto. Em si mesmo, no jogo
-solo e no duelo, nada muda. **Poção tem recarga só na masmorra de grupo** (`esperaPocao` em `data/grupo.ts`):
+solo e no duelo, nada muda. **A recarga longa da poção é só da masmorra de grupo** (fora dela, 1,5 s a de vida e 2 s a de mana) (`esperaPocao` em `data/grupo.ts`):
 30 segundos a de vida e 12 a de mana. No resto do jogo, masmorra comum inclusive, 1,5 segundo (pedido do dono). Era 1 segundo, e um tanque bebia 96 numa luta e dispensava quem curasse. Medido com robô sozinho em cinco
 masmorras e oito classes: com 12 segundos, o tempo, as mortes e as poções gastas ficam iguais aos de antes.
 
@@ -1357,7 +1357,7 @@ Dona Cinza, A Sede e Khaled: de 4 a 5 minutos sozinho.
 - **A peça atrasada vem primeiro:** 30% das vezes o sorteio vai pra um espaço vazio, ou com coisa de uns cinco níveis abaixo, de quem matou (`atrasadas`, `loot.ts`), e só com o que já dá pra vestir. No 20 com roupa de 10, uns 90 monstros trocam tudo.
 - **Vender:** equipamento comum vale 18% do preço, encantado 38%, raro 110%, heroico 225% e lendário 450%. É a metade do que já foi: o ouro tem que vir da caça, não da loja.
 - **Ouro que cai** (`ouroDe`, em `src/sim/loot.ts`): `3 + 2,6 × nível × (1 + nível ÷ 20)` no meio da faixa. Cresce mais que o nível, igual ao preço das peças. Em todo nível, moeda e venda ficam parecidas (`npm run itens` mede).
-- **Comprar** (`LOJA`, em `src/sim/acoes.ts`): o de nível 1 é barato; dali em diante o preço acompanha o que se ganha. Poção custa de um terço a pouco mais de um inimigo, pedra e essência de dois a cinco, equipamento liso uns vinte.
+- **Comprar** (`FIXO` e `LOJA`, em `src/sim/acoes.ts`; dono, 01/01/2027): poção de vida ou de mana 8, 25, 50, 85 e 120, de metade a pouco menos do ouro de um inimigo do nível dela; Pedra de Refino 40, 90 e 140; Essência Rúnica 40, 100 e 150; equipamento liso uns vinte inimigos. Comprar sai sempre mais caro que vender (`npm run itens`).
 - **Poções de loja:** Pequena (1), Média (10), Reforçada (18), Grande (28) e Forte (42).
 - **Da sua classe:** sozinho, umas 6 em cada 10 peças (7 em 10 com roupa atrasada). Em grupo, cada monstro sorteia um dos que estão por perto, e a peça sai pensada pra ele umas 5 em 10 vezes: não importa quem deu o último golpe. O resto vem variado, pra trocar e vender (`DA_CLASSE`, `loot.ts`). **Em grupo**, com alguém por perto, a chance de cair item sobe 5% (`SORTE_GRUPO`).
 
@@ -1447,6 +1447,9 @@ Vale pra todo inimigo, chefe também (`xpPorNivel`, em `progression.ts`). Em gru
 - **Força por nível da habilidade** (`cresce`, em `skills.ts`): quanto a habilidade ganha do nível 1 ao 19 dela; sem o campo, 82%. A Chuva de Flechas usa 110%: começa um pouco mais fraca e chega ao fim com a mesma força (em 31/12/2026 ela caiu um terço no começo; o dono achou demais, e em 01/01/2027 voltou quase toda, junto com mais força no Leque, na Perfurante, na Explosiva, no Ricochete e na Barragem: contra bando a Caçadora era a mais lenta das oito).
 - **Mão esquerda na janela do personagem:** com arma de duas mãos, a casa mostra a própria arma, apagada e sem inverter. Com arma de uma mão, ela fica livre pra peça da esquerda da classe.
 - **Runa diz quanto dá** (`RunaDa`, em `Windows.tsx`): o bônus em verde na loja e na ficha, a tabela por nível da runa e da peça, e em que peças entra. Os números saem de `engraveValue`, nunca escritos à mão.
+- **Esquiva passa por dentro dos inimigos** (dono, 01/01/2027; `reta`, em `tiles.ts`): salto pra trás, passo de dança, sumiço e a corrida das investidas no chão vazio. Para no quadrado livre; com todo o alcance tomado, anda até 2 passos a mais (`ATRAS`). Parede segura.
+- **Mana sozinha** (dono, 01/01/2027; `bebeMana`): habilidade sem mana bebe a melhor poção de mana da mochila e sai na mesma hora. Sem gesto, número nem som. Recarga de 2 s (`MANA_S`); na masmorra de grupo e em luta com gente, 12 s. Elixir não entra, porque gasta a recarga da vida.
+- **O botão do ataque básico mostra a recarga** (`Giro`, em `kit.tsx`), no celular e em cima da barra no computador: uma volta por golpe, no tempo da arma com a velocidade de ataque.
 - **Toda área no chão que fere** bate duas vezes por segundo, cada uma com metade.
 - **Pra onde sai:** com alvo marcado, tudo que sai pra frente (linha, leque, arco) vai na direção dele, na regra e no desenho (`ladoDe`, em `arremessos.ts`). Sem alvo, pra onde o corpo olha.
 - **Conjuração** (`conj` e `skillConj`): as habilidades fortes de longe pedem um tempo parado, cada uma o seu, e cada ponto nela encurta (35% a menos no nível 19). Andar cancela, sem gastar mana nem recarga. Apanhar não atrasa nem interrompe. A próxima da fila sai em seguida; as instantâneas saem na hora, largando a conjuração. O tempo parado já conta como intervalo entre habilidades.
@@ -1680,7 +1683,7 @@ A raridade decide **quantos** bônus o item tem, a força de cada um e quanto a 
 - A faixa do Lendário encosta na do Heroico de propósito: num bônus solto ele sai pior em 7 de cada 100 vezes. O item inteiro perde em 4.
 - Item de antes desta regra ganha, quando o dono entra, os bônus que faltam pro mínimo da raridade dele (`completa`, em `loot.ts`). Nunca perde nada.
 - **Vida dos chefes:** de 8% a mais no nível 10 até 28% no 40 (`vidaDeChefe`, em `monsters.ts`), pra luta não encurtar com o equipamento melhor.
-- **Na ficha, Base e Bônus são blocos separados** (`itemBase` e `itemBonus`, em `stats.ts`; dono, 01/01/2027). Base, clara: o que a peça é, com o reforço dentro. Bônus, azul e com "+": raridade, runas e maestria. Na comparação também, cada linha com a sua seta.
+- **A ficha em camadas, uma cor por tipo de atributo, igual em todo item** (dono, 01/01/2027; `Mods`, `Encaixes` e `DoOficio`, em `Windows.tsx`): branco, o que a peça é (reforço já dentro); amarelo, os modificadores; turquesa, as runas; e, na cor do item, o extra de quem fez à mão. Nada é somado. Na comparação, as setas ficam na parte branca, e uma linha embaixo diz o que muda nos bônus.
 - **Lendário tem sempre 4 bônus**, um a mais que o melhor Heroico. O antigo que tinha 3 ganha o quarto quando a pessoa entra (`completa`).
 - `npm run itens` confere tudo isso. Robô todo Lendário contra os chefes de três masmorras (31, 40 e 48): cada chefe dura de 2 a 6 minutos sozinho.
 

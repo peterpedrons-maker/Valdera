@@ -201,6 +201,12 @@ export function Win({ id, title, className = "", paper, onClose, onFocus, z = 1,
 }
 
 // ------------------------------------------------------------------ miudezas
+// a recarga do ataque básico: roda sozinha de um golpe ao outro, sem esperar a tela redesenhar. Golpe novo (a recarga subiu), giro novo
+export function Giro({ cd, max }: { cd: number; max: number }) {
+  const q = useRef({ cd: 0, n: 0, de: 0, max: 1 }), v = q.current;
+  if (cd > v.cd + 0.08) (v.n++, (v.max = max), (v.de = max - cd)); v.cd = cd;
+  return cd > 0 ? <u key={v.n} className="giro" style={{ animationDuration: `${v.max}s`, animationDelay: `${-v.de}s` }} /> : <i key="p" className="pop" />;
+}
 export function Btn({ main, small, children, onClick, ...p }: { main?: boolean; small?: boolean; children: ReactNode; onClick?: () => void; disabled?: boolean; title?: string }) {
   return (
     <button className={`btn${main ? " main" : ""}${small ? " small" : ""}`} {...p} onClick={() => (sfx.click(), onClick?.())}>

@@ -35,7 +35,7 @@ export class Espelho extends TileWorld {
   private porId = new Map<number, Mob>();
   private hora = 0; // a hora do servidor, seguindo sozinha entre um quadro e outro
   private tonS: { id: TonicoId; max: number; ate: number; v: number; tpl: string } | null = null;
-  private prazos: { cds: Record<string, number>; gcd: number; pot: number; tonCd: number; lento: number; prot: number; pvp: number; st: Record<string, number> } = { prot: 0, pvp: 0, cds: {}, gcd: 0, pot: 0, tonCd: 0, lento: 0, st: {} };
+  private prazos: { cds: Record<string, number>; gcd: number; pot: number; golpe: number; tonCd: number; lento: number; prot: number; pvp: number; st: Record<string, number> } = { prot: 0, pvp: 0, cds: {}, gcd: 0, pot: 0, golpe: 0, tonCd: 0, lento: 0, st: {} };
   private relogios: (() => void)[] = [];
   private velS = 0;
   private lento2 = false;
@@ -145,6 +145,8 @@ export class Espelho extends TileWorld {
     if (tem("alvo")) this.target = e.alvo === null ? null : this.porId.get(e.alvo as number) ?? null;
     if (tem("cds")) P.cds = e.cds as Record<string, number>;
     if (tem("gcd")) P.gcd = e.gcd as number;
+    if (tem("golpe")) P.golpe = e.golpe as number;
+    if (tem("golpeM")) this.golpeM = e.golpeM as number;
     if (tem("pot")) P.pot = e.pot as number;
     if (tem("tonCd")) P.tonCd = e.tonCd as number;
     if (tem("ton")) this.tonS = e.ton as typeof this.tonS;
@@ -175,7 +177,7 @@ export class Espelho extends TileWorld {
     this.cds = {};
     for (const [k, f] of Object.entries(P.cds)) if (f > h) this.cds[k] = f - h;
     (this.protT = Math.max(0, P.prot - h)), (this.pvpT = Math.max(0, P.pvp - h));
-    (this.gcd = Math.max(0, P.gcd - h)), (this.potCd = Math.max(0, P.pot - h)), (this.tonCd = Math.max(0, P.tonCd - h)), (this.ton = this.tonS && this.tonS.ate > h ? { id: this.tonS.id, max: this.tonS.max, t: this.tonS.ate - h, tick: 1, v: this.tonS.v ?? 0, tpl: this.tonS.tpl ?? `tonico-${this.tonS.id}` } : null), (this.slowT = this.lento2 ? Math.max(0, P.lento - h) : 0), (this.combatT = this.emLuta ? 6 : 0);
+    (this.gcd = Math.max(0, P.gcd - h)), (this.potCd = Math.max(0, P.pot - h)), (this.me.atk = Math.max(0, P.golpe - h)), (this.tonCd = Math.max(0, P.tonCd - h)), (this.ton = this.tonS && this.tonS.ate > h ? { id: this.tonS.id, max: this.tonS.max, t: this.tonS.ate - h, tick: 1, v: this.tonS.v ?? 0, tpl: this.tonS.tpl ?? `tonico-${this.tonS.id}` } : null), (this.slowT = this.lento2 ? Math.max(0, P.lento - h) : 0), (this.combatT = this.emLuta ? 6 : 0);
     { const g = this.ton && GOLE.has(this.ton.id) ? this.ton : null, era = this.ch.gole; if (g?.id !== era?.id || g?.v !== era?.v) (this.ch.gole = g && { id: g.id, v: g.v }), this.ch.recompute(); }
     this.st = {};
     for (const [k, f] of Object.entries(P.st)) if (f > h) this.st[k as "stun"] = f - h;

@@ -3,6 +3,7 @@ import { descDe } from "@/sim/character";
 import { forcaDoNivel } from "@/sim/progression";
 import { teclaDe, trocaTeclas } from "./atalhos";
 import { linkaItem } from "./citar";
+import { LINHAS } from "@/sim/data/fabrico";
 import { NIVEIS_RUNA, daRuna, lendaDe, ondeEntra, refinable, socketed } from "@/sim/craft";
 import { MARTELO, cuidado, desmonta } from "@/sim/desmanche";
 import { TIER_NAME, scrollId, tierOf } from "@/sim/data/extras";
@@ -24,7 +25,7 @@ import { ITEM_TPL, iconOf, slotsOf, tpl } from "@/sim/data/items";
 import { MONTARIAS } from "@/sim/data/montarias";
 import { donoDe, QUESTS, pagaDe } from "@/sim/data/people";
 import { INV_H, INV_W } from "@/sim/inventory";
-import { GRADE_COLOR, GRADE_NAME, NOME_MAE, nomeItem, PCT_STATS, STAT_NAMES, engraveValue, fmtStat, itemBase, itemBonus, meetsReq, statDe, statsDe, umPonto } from "@/sim/stats";
+import { GRADE_COLOR, GRADE_NAME, corItem, nomeItem, PCT_STATS, STAT_NAMES, engraveValue, fmtStat, itemBase, itemBonus, meetsReq, statDe, statsDe, umPonto } from "@/sim/stats";
 import type { ClassId, EquipSlot, ItemInstance, Primary, StatKey } from "@/sim/types";
 import { MONSTERS } from "@/sim/data/monsters";
 import { Btn, Check, Coins, Face, Icon, Slot, rostoDe, tipFor, type Drag, type From } from "./kit";
@@ -55,13 +56,11 @@ const emUso = (game: P["game"], it: ItemInstance, from: From | "loja" | "obra") 
   const s = tpl(it.tpl).slot, opts = s ? slotsOf(s) : [], no = game.ch.d.equip, w = opts.length === 1 || opts.every((k) => no[k]) ? no[opts[0]] : null;
   return w && w.uid !== it.uid && from !== "obra" && !opts.includes(from as EquipSlot) ? w : null;
 };
-// BASE e BÔNUS separados (pedido do dono, 01/01/2027). Base, clara: o que a peça é, com o reforço dentro. Bônus, azul e com +: o que só esta tem. A notinha diz o que já está somado ali
-const notaDe = (it: ItemInstance, bonus?: boolean) => (bonus ? [it.engr?.some(Boolean) && (it.engr.filter(Boolean).length > 1 ? "runas" : "runa"), it.mae && "maestria"].filter(Boolean).join(" e ") : it.refine ? `reforço +${it.refine}` : "");
-// `par`: a outra ficha da comparação. Se ela tem notinha, esta guarda o lugar, pras linhas baterem
-function Titulo({ it, bonus, par }: { it: ItemInstance; bonus?: boolean; par?: ItemInstance }) {
-  const de = notaDe(it, bonus);
-  return <h6>{bonus ? "Bônus" : "Base"}{de ? <small>com {de}</small> : par && notaDe(par, bonus) && <small>&nbsp;</small>}</h6>;
-}
+// A FICHA EM CAMADAS, como no Path of Exile (dono, 01/01/2027: "bater o olho e já reconhecer"). Cada tipo de atributo tem a sua cor, igual em todo item, e nada é somado:
+// BRANCO, o que a peça é; AMARELO, os modificadores dela; TURQUESA, as runas dos encaixes; e, na COR DO ITEM, o extra de quem fez à mão
+const maisDe = (eu: ClassId, k: StatKey, v: number) => `+${(PCT_STATS.has(k) ? Math.round(v * 10) / 10 : Math.round(v)).toLocaleString("pt-BR")}${PCT_STATS.has(k) ? "%" : ""} de ${STAT_NAMES[statDe(eu, k)]}`;
+const Mods = ({ it, eu }: { it: ItemInstance; eu: ClassId }) => (it.mods?.length ? <div className="mods">{it.mods.map((m) => <p key={m.stat}>{maisDe(eu, m.stat, m.value)}</p>)}</div> : <div />);
+const DoOficio = ({ it, eu }: { it: ItemInstance; eu: ClassId }) => { const l = LINHAS.find((q) => it.tpl.endsWith(`-${q.id}`)); return it.mae ? <div className="doficio" style={{ color: corItem(it) }}><b>Feito à mão{l ? `, ${l.de}` : ""}</b><p>{maisDe(eu, it.mae.stat, it.mae.value)}</p></div> : <div />; };
 // a comparação: uma tabela só. De um lado a que está no corpo, com a faixa EQUIPADO; do outro a que se está olhando; na ponta, quanto muda.
 // É assim em todo lugar em que se decide trocar (mochila, saque, loja, leilão, troca, conversa)
 const DE_ONDE: Record<string, string> = { bag: "Na mochila", loot: "No saque", loja: "À venda" };
@@ -69,30 +68,31 @@ export function Comparada(p: P & { it: ItemInstance; from: From | "loja"; price?
   const w = emUso(p.game, p.it, p.from);
   if (!w) return <ItemInfo {...p} />;
   const eu = p.game.ch.d.cls, tw = tpl(w.tpl), t = tpl(p.it.tpl), n = (v: number, k?: StatKey) => `${(Math.round(v * 10) / 10).toLocaleString("pt-BR")}${k && PCT_STATS.has(k) ? "%" : ""}`;
-  type L = { k: string; a: string; b: string; d: number; txt: string }; const base: L[] = [], bonus: L[] = [], furos: L[] = []; let linhas = base;
+  type L = { k: string; a: string; b: string; d: number; txt: string }; const base: L[] = [], bonus: L[] = []; let linhas = base;
   const red = (v: number, k: StatKey) => (PCT_STATS.has(k) ? Math.round(v * 10) / 10 : Math.round(v)); // a conta é a do que está escrito, sem casa escondida
   const poe = (k: string, x: number, y: number, mostra: (v: number) => string, menor?: boolean) => { const d = Math.round((y - x) * 100) / 100; linhas.push({ k, a: x ? mostra(x) : "–", b: y ? mostra(y) : "–", d: menor ? -d : d, txt: mostra(Math.abs(d)).replace("+", "") }); };
   const junta = (de: (it: ItemInstance) => Partial<Record<StatKey, number>>, mais: string) => { const a = statsDe(eu, de(w)), b = statsDe(eu, de(p.it)); for (const k of new Set([...Object.keys(b), ...Object.keys(a)]) as Set<StatKey>) poe(STAT_NAMES[k], red(a[k] ?? 0, k), red(b[k] ?? 0, k), (v) => mais + n(v, k)); };
   junta(itemBase, "");
   if (tw.arm && t.arm) { poe("Golpe a cada", tw.arm.time, t.arm.time, (v) => `${v.toLocaleString("pt-BR")} s`, true); if (tw.arm.range !== t.arm.range || t.arm.range > 1) poe("Alcance", tw.arm.range, t.arm.range, String); }
-  linhas = bonus, junta(itemBonus, "+"), linhas = furos;
-  if (w.sockets || p.it.sockets) { const x = w.sockets ?? 0, y = p.it.sockets ?? 0; poe("Encaixes", x, y, String); }
+  linhas = bonus, junta(itemBonus, "");
+  const muda = bonus.filter((l) => l.d);
   // duas fichas iguais, lado a lado, com as linhas na mesma altura: a do item e a do que está no corpo. Na do item, na frente de cada número, quanto ele é melhor (▲ verde) ou pior (▼ vermelho) que o vestido
   const lista = (l: L[], usa: boolean) => <dl>{l.map((l) => <div key={l.k} className={l.d ? "" : "igual"}><dt>{l.k}</dt><dd className={usa || !l.d ? "" : l.d > 0 ? "sobe" : "desce"}>{usa ? l.a : l.b}{!usa && <i>{l.d ? `${l.d > 0 ? "▲" : "▼"} ${l.txt}` : "="}</i>}</dd></div>)}</dl>;
   const ficha = (it: ItemInstance, usa: boolean) => (
     <section className={usa ? "usa" : ""}>
       <em>{usa ? "Equipado" : DE_ONDE[p.from] ?? "Este"}</em>
-      <div className="quem"><span className="pic"><Icon of="itens" id={iconOf(it.tpl)} /></span><div><b style={{ color: GRADE_COLOR[it.grade ?? "comum"] }}>{itemName(it)}</b><small>{SLOT_NAME[tpl(it.tpl).slot!]}</small></div></div>
+      <div className="quem"><span className="pic"><Icon of="itens" id={iconOf(it.tpl)} /></span><div><b style={{ color: GRADE_COLOR[it.grade ?? "comum"] }}>{itemName(it)}</b><small>{tpl(it.tpl).arm ? MAOS[tpl(it.tpl).maos ?? "duas"] : SLOT_NAME[tpl(it.tpl).slot!]}</small></div></div>
       <Exige game={p.game} hud={p.hud} it={it} />
-      <div className="atr-b"><Titulo it={it} />{lista(base, usa)}</div>
-      {bonus.length > 0 ? <div className="atr-b atr-mais"><Titulo it={it} bonus par={usa ? p.it : w} />{lista(bonus, usa)}</div> : <div />}
-      {furos.length > 0 ? <div className="atr-b">{lista(furos, usa)}</div> : <div />}
-      <div className="da-peca"><DaPeca it={it} eu={eu} /></div>
+      {lista(base, usa)}
+      <Mods it={it} eu={eu} />
+      <div className="da-peca"><Encaixes it={it} eu={eu} /><Poder it={it} /></div>
+      <DoOficio it={it} eu={eu} />
     </section>
   );
   return (
     <div className="cmp">
       <div className="fichas">{ficha(p.it, false)}{ficha(w, true)}</div>
+      {muda.length > 0 && <p className="troca-b">Trocando, seus bônus mudam: {muda.map((l) => <b key={l.k} className={l.d > 0 ? "sobe" : "desce"}>{l.d > 0 ? "▲" : "▼"} {l.txt} {l.k}</b>)}</p>}
       <ItemInfo {...p} resto />
     </div>
   );
@@ -126,16 +126,10 @@ function Encaixes({ it, eu }: { it: ItemInstance; eu: ClassId }) {
     </ul>
   );
 }
-// o que é só desta peça: as runas nos encaixes, o poder da lendária e a maestria de quem fez. Na comparação aparece nas duas fichas
-function DaPeca({ it, eu }: { it: ItemInstance; eu: ClassId }) {
-  const lenda = lendaDe(it.tpl);
-  return (
-    <>
-      <Encaixes it={it} eu={eu} />
-      {lenda && <p className={(it.desp ?? 0) >= DESPERTAR_MAX ? "good" : "dim"}>{(it.desp ?? 0) >= DESPERTAR_MAX ? "Desperta: " : `Adormecida, ${it.desp ?? 0} de ${DESPERTAR_MAX} passos. No fim: `}{lenda.poder}</p>}
-      {it.mae && <p className="mae" style={{ color: GRADE_COLOR[it.mae.grade] }}><b>Maestria {NOME_MAE[it.mae.grade]}</b> {fmtStat(statDe(eu, it.mae.stat), it.mae.value)}</p>}
-    </>
-  );
+// o poder da lendária. Na comparação aparece nas duas fichas
+function Poder({ it }: { it: ItemInstance }) {
+  const lenda = lendaDe(it.tpl), sim = (it.desp ?? 0) >= DESPERTAR_MAX;
+  return lenda ? <p className={sim ? "good" : "dim"}>{sim ? "Desperta: " : `Adormecida, ${it.desp ?? 0} de ${DESPERTAR_MAX} passos. No fim: `}{lenda.poder}</p> : null;
 }
 // `resto`, no ItemInfo: só o que as fichas da comparação ainda não disseram
 // o que a peça exige, logo depois do nome e antes dos números. Só o básico (pedido do dono, 01/01/2027): "FOR: 40", e o número fica vermelho se falta
@@ -152,7 +146,7 @@ export function Exige({ game, hud, it }: P & { it: ItemInstance }) {
 }
 export function ItemInfo({ game, hud, it, from, price, botao, resto }: P & { it: ItemInstance; from: From | "loja" | "obra"; price?: number; botao?: boolean; resto?: boolean }) {
   const t = tpl(it.tpl), eu = game.ch.d.cls;
-  const lista = (st: Partial<Record<StatKey, number>>, bonus?: boolean) => { const l = (Object.entries(statsDe(eu, st)) as [StatKey, number][]).filter(([, v]) => v); return l.length > 0 && <div className={`atr-b${bonus ? " atr-mais" : ""}`}><Titulo it={it} bonus={bonus} /><dl>{l.map(([k, v]) => <div key={k}><dt>{STAT_NAMES[k]}</dt><dd>{bonus ? "+" : ""}{(PCT_STATS.has(k) ? Math.round(v * 10) / 10 : Math.round(v)).toLocaleString("pt-BR")}{PCT_STATS.has(k) ? "%" : ""}</dd></div>)}</dl></div>; };
+  const base = (Object.entries(statsDe(eu, itemBase(it))) as [StatKey, number][]).filter(([, v]) => v), n = (k: StatKey, v: number) => `${(PCT_STATS.has(k) ? Math.round(v * 10) / 10 : Math.round(v)).toLocaleString("pt-BR")}${PCT_STATS.has(k) ? "%" : ""}`;
   return (
     <div className="info">
       {!resto && <h5 style={{ color: GRADE_COLOR[it.grade ?? "comum"] }}>{itemName(it)}</h5>}
@@ -162,8 +156,10 @@ export function ItemInfo({ game, hud, it, from, price, botao, resto }: P & { it:
       {t.engrave && <RunaDa id={t.id} eu={eu} />}
       {t.desc && <p>{descDe(t, game.ch.d.level)}</p>}
       {t.arm && !resto && <p className="arm"><b>{MAOS[t.maos ?? "duas"]}</b>: um golpe a cada {t.arm.time.toLocaleString("pt-BR")} s{t.arm.range > 1 ? `, alcance ${t.arm.range}` : ""}</p>}
-      {!resto && <>{lista(itemBase(it))}{lista(itemBonus(it), true)}</>}
-      {!resto && <DaPeca it={it} eu={eu} />}
+      {!resto && t.slot && <div className="camadas">
+        {base.length > 0 && <dl>{base.map(([k, v]) => <div key={k}><dt>{STAT_NAMES[k]}</dt><dd>{n(k, v)}</dd></div>)}</dl>}
+        <Mods it={it} eu={eu} /><Encaixes it={it} eu={eu} /><Poder it={it} /><DoOficio it={it} eu={eu} />
+      </div>}
       {!resto && refinable(it) && <p className="dim">Reforça com pedra de {TIER_NAME[tierOf(t.level)]}</p>}
       {t.set && <SetInfo id={t.set} n={game.ch.sets[t.set] ?? 0} magic={!!CLASSES[game.ch.d.cls].magic} />}
       {t.slot?.startsWith("ring") && (t.base?.critDmg || t.base?.critRate) && <p className="dim">Teto dos 4 anéis juntos: {t.base.critDmg ? "33% de dano crítico" : "10% de taxa crítica"}</p>}
@@ -298,9 +294,13 @@ export function Character({ game, hud, start, drag }: P & { start: Start; drag: 
 }
 
 // ------------------------------------------------------------------ missões
-export function Quests({ game, hud }: P) {
+// `abreEm`: a missão em que se clicou ao lado da tela. O livro abre nela, e, se já estava aberto, vai pra ela
+export function Quests({ game, hud, abreEm = null, vez = 0 }: P & { abreEm?: string | null; vez?: number }) {
   const list = [...hud.quests].sort((a, b) => +a.done - +b.done || +a.dia - +b.dia);
-  const [sel, setSel] = useState<string | null>(null), [larga, setLarga] = useState<string | null>(null); // larga: a missão que está esperando a confirmação
+  const [sel, setSel] = useState<string | null>(abreEm), [larga, setLarga] = useState<string | null>(null); // larga: a missão que está esperando a confirmação
+  const ulQ = useRef<HTMLUListElement>(null);
+  useEffect(() => { if (abreEm) setSel(abreEm), setLarga(null); }, [abreEm, vez]);
+  useEffect(() => { ulQ.current?.querySelector(".on")?.scrollIntoView({ block: "nearest" }); }, [sel]);
   if (!list.length)
     return (
       <div className="none">
@@ -311,7 +311,7 @@ export function Quests({ game, hud }: P) {
   const q = list.find((e) => e.id === sel) ?? list[0], d = QUESTS.find((e) => e.id === q.id)!, paga = pagaDe(d, q.done ? {} : game.ch.d.quests ?? {}); // "*": a peça da classe de quem lê
   return (
     <div className="quests">
-      <ul>
+      <ul ref={ulQ}>
         {([["Missões únicas", (e) => !e.dia && !e.done], ["Trabalho do dia", (e) => e.dia], ["Concluídas", (e) => !e.dia && e.done]] as [string, (e: (typeof list)[number]) => boolean][]).map(([nome, vale]) => {
           const l = list.filter(vale);
           return l.length > 0 && [<li key={nome} className={`grupo${nome[0] === "T" ? " dia" : ""}`}>{nome}</li>, ...l.map((e) => (

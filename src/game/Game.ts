@@ -160,6 +160,7 @@ export interface Hud {
   manso: boolean; // o alvo está só marcado: sem golpe automático
   dead: { by: string; loss: number; reviver: number; gente?: boolean; itens?: number } | null; // reviver: segundos até poder; −1 se não sabe
   sp: number; // pontos de habilidade livres
+  golpe: { cd: number; max: number }; // a recarga do ataque básico
   bar: ({ ref: string; kind: "s" | "i"; id: string; name: string; mp: number; cd: number; max: number; n: number } | null)[];
   cast: { id: string; name: string; k: number } | null; // parado usando algo
   buffs: { id: string; name: string; left: number; max: number; de?: string; n?: number }[]; // de: o amigo que deu; n: conta no lugar do tempo
@@ -2690,6 +2691,7 @@ export class Game {
       name: d.name, cls: nomeClasse(d.cls, d.ap), classe: d.cls, level: d.level, xp: d.xp, xpNeed: c.xpNeed, hp: Math.ceil(d.hp), hpMax: c.stats.hpMax, mp: Math.floor(d.mp), mpMax: c.stats.mpMax, gold: d.gold, points: d.points,
       x: this.pos.x, z: this.pos.z, facing: this.hero.facing, area: this.area, ping: this.linha ? Math.round(this.linha.l.ping) : null, fps: graficos.fps ? Math.round(this.medidor.fps) : 0, clock: `${String(Math.floor(hr)).padStart(2, "0")}:${String(Math.floor((hr % 1) * 6) * 10).padStart(2, "0")}`, night: this.night, combat: W.combatT > 0, follow: W.follow, manso: W.manso, dead: this.dead && { ...this.dead, reviver: this.prova ? -1 : W.reviverEm() },
       sp: d.sp,
+      golpe: { cd: me.atk, max: Math.max(W.golpeM || c.arm.time, me.atk) },
       bar: d.bar.map((ref) => {
         if (!ref) return null;
         const id = ref.slice(2);

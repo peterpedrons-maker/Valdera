@@ -28,6 +28,6 @@ export const esmaga = (nv: number, def: number) => { const q = defesaDeTanque(nv
 export const VERMELHO = 0.24;
 // recarga das poções, em segundos; vida e mana, cada uma com a sua. No mundo todo é quase na hora (pedido do dono), masmorra comum inclusive. Só na masmorra de
 // grupo, a que é uma cópia do grupo, ela pesa: com um segundo, um tanque bebia cem numa luta e ninguém precisava de quem curasse
-export const POCAO_S = 1.5, POCAO_GRUPO_S = 30, MANA_GRUPO_S = 12;
-export const esperaPocao = (qual: "pocao-vida" | "pocao-mana", grupo: boolean) => (!grupo ? POCAO_S : qual === "pocao-vida" ? POCAO_GRUPO_S : MANA_GRUPO_S);
+export const POCAO_S = 1.5, MANA_S = 2, POCAO_GRUPO_S = 30, MANA_GRUPO_S = 12;
+export const esperaPocao = (qual: "pocao-vida" | "pocao-mana", grupo: boolean) => (!grupo ? (qual === "pocao-vida" ? POCAO_S : MANA_S) : qual === "pocao-vida" ? POCAO_GRUPO_S : MANA_GRUPO_S);
 export const goleDe = (heal?: { hp?: number; mp?: number }) => (heal?.hp ? "pocao-vida" as const : heal?.mp ? "pocao-mana" as const : null);

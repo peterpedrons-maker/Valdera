@@ -53,11 +53,13 @@ if (perto > 40) erros.push(`vale: o primeiro spot fica a ${perto.toFixed(0)} pas
 const chao = new Chao(), pisa = chao.para(() => 0), pisa0 = pisa, ids = new Set(Object.values(MAPAS).flat().map((z) => z.spot?.id)); let fz = 0;
 // mercado das outras cidades (mercado.ts): joias, runas, leilão e ferreiro em cada uma; todo mundo com chão livre na frente, a pé do grifo, longe de porta, e sem ninguém colado
 for (const p of POLEIROS.filter((q) => !q.capital)) {
-  const l = MERCADO.filter((m) => mapaDe(m.z) === p.mapa), F = new Set([p.desce + ""]), q: [number, number][] = [p.desce]; if (l.map((m) => m.ramo).sort().join() !== "joias,leilao,runas") erros.push(`${p.mapa}: mercado incompleto`);
+  const l = MERCADO.filter((m) => mapaDe(m.z) === p.mapa), F = new Set([p.desce + ""]), q: [number, number][] = [p.desce]; if (l.map((m) => m.ramo).filter((r) => r !== "armazem").sort().join() !== "joias,leilao,runas") erros.push(`${p.mapa}: mercado incompleto`);
   for (let h = 0; h < q.length && q.length < 40000; h++) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const n: [number, number] = [q[h][0] + a, q[h][1] + b]; if (!F.has(n + "") && !pisa0.blocked(...n)) F.add(n + ""), q.push(n); }
   for (const m of l) { if (!F.has([m.x, m.z + 1] + "") || !F.has([m.x, m.z + 2] + "")) erros.push(`${p.mapa}: não se chega em ${m.name}`); const c = CASAS.find((c) => Math.hypot(c.porta - m.x, c.z + c.D / 2 - m.z) < 3); if (c) erros.push(`${p.mapa}: ${m.name} na porta de ${c.nome}`); for (const g of chao.gente) if (g[0] !== m.id && Math.hypot(g[1] - m.x, g[2] - m.z) < 4) erros.push(`${m.name} colado em ${g[0]}`); }
   if (!Object.entries(PEOPLE).some(([id, g]) => g.service === "refino" && g.oficina === "forja" && id in FERREIROS && chao.gente.some((o) => o[0] === id && mapaDe(o[2]) === p.mapa))) erros.push(`${p.mapa}: sem armeiro`);
 }
+// toda cidade tem armazém (dono, 01/01/2027)
+for (const m of Object.keys(MAPAS)) if (!Object.entries(PEOPLE).some(([id, g]) => g.service === "armazem" && (chao.gente.some((o) => o[0] === id && mapaDe(o[2]) === m) || MERCADO.some((q) => q.id === id && mapaDe(q.z) === m)))) erros.push(`${m}: cidade sem armazém`);
 for (const [m, l] of Object.entries(ISOLADOS)) {
   const { half, cz } = (chao as never as { mapas: Map<string, { half: number; cz: number }> }).mapas.get(m)!, W = half * 2 + 1, foi = new Uint8Array(W * W), id = (x: number, z: number) => (z - cz + half) * W + x + half, d = (a: number[], b: number[]) => Math.hypot(a[0] - b[0], a[1] - b[1]);
   const q: [number, number][] = [VOLTA[m as "vale"]]; foi[id(...q[0])] = 1;

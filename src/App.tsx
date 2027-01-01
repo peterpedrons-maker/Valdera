@@ -107,6 +107,8 @@ function Play({ data, rede, onExit }: { data: CharacterData; rede?: Rede; onExit
     hideTip();
     setSel(null);
   }, []);
+  const [missao, setMissao] = useState<{ id: string; vez: number } | null>(null);
+  const abreMissao = (id: string) => { const igual = missao?.id === id && open.includes("missoes"); setMissao((q) => ({ id, vez: (q?.vez ?? 0) + 1 })); if (igual || !open.includes("missoes")) toggle("missoes"); }; // outra missão com o livro aberto: só muda de página
   const front = (w: WinId) => setOpen((o) => (o[o.length - 1] === w ? o : [...o.filter((q) => q !== w), w]));
 
   // Esc desfaz de fora pra dentro: cartão → conversa/saque → alvo → janela da frente → abre as opções
@@ -236,7 +238,7 @@ function Play({ data, rede, onExit }: { data: CharacterData; rede?: Rede; onExit
     if (w === "fantasias") return <Fantasias {...p} />;
     if (w === "conquistas") return <Conquistas {...p} />;
     if (w === "faccao") return <Faccao {...p} />;
-    if (w === "missoes") return <Quests {...p} />;
+    if (w === "missoes") return <Quests {...p} abreEm={missao?.id} vez={missao?.vez} />;
     if (w === "mapa") return <MapaJogo {...p} />;
     if (w === "conversa") return <Chat {...p} big />;
     if (w === "prova") return <Prova {...p} />;
@@ -266,7 +268,7 @@ function Play({ data, rede, onExit }: { data: CharacterData; rede?: Rede; onExit
           <PlacarArena game={game!} hud={hud!} />
           <div className="right">
             <MiniMap {...ui} size={m === "desk" ? 158 : 84} onMap={() => toggle("mapa")} />
-            {!data.prova && m === "desk" && <><SpotBox hud={hud!} /><Tracker {...ui} open={() => toggle("missoes")} /><PrimeiraVez {...ui} /><div className="tracker"><ReceitaFixa game={ui.game} abre={() => toggle("oficios")} /></div></>}
+            {!data.prova && m === "desk" && <><SpotBox hud={hud!} /><Tracker {...ui} open={abreMissao} /><PrimeiraVez {...ui} /><div className="tracker"><ReceitaFixa game={ui.game} abre={() => toggle("oficios")} /></div></>}
             {near && <Nearby {...ui} />}
           </div>
           {(hud!.luta || hud!.emote) && (
@@ -285,7 +287,7 @@ function Play({ data, rede, onExit }: { data: CharacterData; rede?: Rede; onExit
             </div>
           )}
           {m === "desk" ? <Chat {...ui} /> : <FalasToque hud={hud!} abre={() => toggle("conversa")} />}
-          {!data.prova && m !== "desk" && <div className={`lado${hud!.target || hud!.luta ? " luta" : ""}`}><SpotBox hud={hud!} /><Tracker {...ui} open={() => toggle("missoes")} /><PrimeiraVez {...ui} /><div className="tracker"><ReceitaFixa game={ui.game} abre={() => toggle("oficios")} /></div></div>}
+          {!data.prova && m !== "desk" && <div className={`lado${hud!.target || hud!.luta ? " luta" : ""}`}><SpotBox hud={hud!} /><Tracker {...ui} open={abreMissao} /><PrimeiraVez {...ui} /><div className="tracker"><ReceitaFixa game={ui.game} abre={() => toggle("oficios")} /></div></div>}
           <Escolhe {...ui} />
           {hud!.duelo && <div className="emduelo"><span>Duelo com <b>{hud!.duelo}</b></span><Btn small onClick={() => game!.pedeSocial({ t: "duelo.desiste" })}>Desistir</Btn></div>}
           {(hud!.faccao.prot > 0 || hud!.faccao.briga > 0) && !hud!.duelo && !naArena && <div className={`emduelo guerra${hud!.faccao.briga ? " briga" : ""}`} role="status">{hud!.faccao.briga ? <span>Em briga com jogador <b>{hud!.faccao.briga}</b></span> : <span>Protegido por <b>{hud!.faccao.prot} s</b>. Atacar tira a proteção</span>}</div>}
