@@ -1,3 +1,4 @@
+import { trocaVeste } from "@/sim/troca-armas";
 import { VERSAO, type Boneco, type DoJogo, type DoServidor } from "@/sim/rede/protocolo";
 import type { CharacterData } from "@/sim/character";
 
@@ -77,7 +78,7 @@ export class Linha {
       else this.muda("ligada");
       clearInterval(this.relogio), (this.relogio = window.setInterval(() => this.manda({ t: "ping", n: Math.round(performance.now()) }), 4000));
     } else if (m.t === "conta") {
-      guarda(CHAVE, m.chave), (this.login = m.login), (this.bonecos = m.bonecos), (this.tenta = 0);
+      guarda(CHAVE, m.chave), (this.login = m.login), (this.bonecos = m.bonecos.map((q) => ({ ...q, equip: trocaVeste(q.equip) }))), (this.tenta = 0);
       if (m.resgate) (this.resgate = m.resgate), guarda(CONVITE, null);
       // caiu com alguém no mundo: entra de novo com ele, sem perguntar
       if (this.eu) { const eu = this.eu; return void renova().then((r) => r || this.manda({ t: "boneco.entra", id: eu })); }
