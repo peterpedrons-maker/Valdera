@@ -197,9 +197,16 @@ Golpes pra sair do treino `n`: `40 × 1,077^(n − 1)`. Contando 1.500 golpes po
 
 Habilidade de encostar pega também quem está **colado no alvo** (até 3, já na briga ou do mesmo bando), com uma parte da força (`LARGO` em `skills.ts`): **Bárbaro 80%, Guerreiro 60%, Paladino 50%, Ladino 45%**. Execução e golpe de precisão (Sangria, Punhalada, Colheita Amarga) são de um alvo só. Contra um inimigo sozinho nada muda. A Caçadora tem isso em duas flechas só (`vaza`): **Tiro Certeiro (metade)** e **Tiro Triplo (40%)**, a qualquer distância, em quem já está na briga (pedido do dono, 01/01/2027). O Ladino segue sendo o de alvo único, mas a área dele (Frasco Verde, Leque de Facas) chega no 15.
 
+### Reforços: o comum e o forte
+
+Pedido do dono (01/01/2027). A tabela é uma só, `src/sim/data/reforcos.ts`, e corrige também o texto de cada habilidade.
+
+- **Comum** (`COMUNS`): dura **30 minutos**, passa pela morte e por sair do jogo (volta com o tempo que faltava).
+- **Forte** (`FORTES`): dura de 6 a 20 segundos e demora de 45 a 90 pra voltar. Vale mais enquanto está no ar, pra ser usado na hora certa. Onde as tabelas de classe abaixo disserem outra coisa, vale esta.
+
 ### O reforço de grupo do nível 8
 
-Toda classe ganha um, dura 3 minutos, vale pra ela e pro grupo a até 10 quadrados. Cada um dá uma coisa diferente (`DE_GRUPO` em `skills.ts`, `apoio.ts`):
+Toda classe ganha um, dura 30 minutos, vale pra ela e pro grupo a até 10 quadrados. Cada um dá uma coisa diferente (`DE_GRUPO` em `skills.ts`, `apoio.ts`):
 
 | Classe | Habilidade | O que dá |
 |---|---|---|
@@ -208,7 +215,7 @@ Toda classe ganha um, dura 3 minutos, vale pra ela e pro grupo a até 10 quadrad
 | Caçador | **Faro da Matilha** | 3% → 6% de chance de crítico |
 | Bárbaro | **Batuque de Caça** | golpes e recargas 3% → 6% mais rápidos |
 | Mago | **Runa Partilhada** | 3% → 6% de dano |
-| Clérigo | **Prece da Manhã** | 36% → 72% da vida ao longo dos 3 minutos |
+| Clérigo | **Prece da Manhã** | 2% → 4% da vida a cada 10 segundos |
 | Bardo | **Cantiga de Estrada** | mana volta 20% → 40% mais rápido (não ocupa o lugar das canções) |
 | Ladino | **Sinal Combinado** | 8% → 16% de dano crítico |
 
@@ -714,7 +721,7 @@ O dano contra morto-vivo é da classe, nunca da arma.
 | 3 | 20 | **Clarão** | 130% → 235% em volta; os atingidos causam 12% → 24% menos dano por 6 s | 20 | 10 s |
 | 4 | 30 | **Manto de Luz** | Absorve 8% → 15% da sua vida máxima, em você ou num aliado, por 10 s | 22 | 20 s |
 | 5 | 50 | **Muralha de Fé** | Ergue um cercado de luz de 3 × 3 em volta de você por 8 segundos: quem estiver dentro recebe **30% → 50%** menos dano. | 32 | 40 s |
-| 6 | 50 | **Bênção da Coragem** | Mais **6% → 12%** de dano e metade disso em chance de crítico por 5 minutos. | 34 | 10 s |
+| 6 | 50 | **Bênção da Coragem** | Mais **6% → 12%** de dano e metade disso em chance de crítico por 30 minutos. | 34 | 10 s |
 | 7 | 70 | **Socorro** | Corre até um aliado e recebe metade do dano dele por 4 → 8 s | 20 | 30 s |
 | 8 | 80 | **Bênção da Celeridade** | Em outro jogador: +8% → +15% de velocidade de ataque e de andar por 5 min | 35 | 10 s |
 | 9 | 90 | **Reerguer** | Levanta um aliado caído com 30% → 60% da vida e metade da perda de experiência | 60 | 180 s |
@@ -783,7 +790,7 @@ O maior dano de longe: rajadas, explosões e mais alcance.
 | Nv | Habilidade | Efeito | Mana | Recarga |
 |---|---|---|---|---|
 | 5 | **Tiro Triplo** | Três flechas seguidas no alvo, cada uma com **80% → 145%** de dano. Quem está colado nele leva 40%. | 14 | 6 s |
-| 15 | **Olho de Águia** | Você causa **8% → 16%** a mais de dano e o golpe automático alcança 1 quadrado a mais, por 3 minutos. | 30 | 10 s |
+| 15 | **Olho de Águia** | Você causa **8% → 16%** a mais de dano e o golpe automático alcança 1 quadrado a mais, por 30 minutos. | 30 | 10 s |
 | 20 | **Flecha Explosiva** | Explode no alvo: **185% → 336%** de dano numa área de 3 × 3. | 18 | 8 s |
 | 30 | **Prender o Fôlego** | O próximo tiro (ou a próxima habilidade inteira) não erra, sai crítico e com **+20% → +40%** de dano crítico. Dura 8 s. | 14 | 16 s |
 | 50 | **Rajada** | Atira sem parar por 4 segundos, mesmo andando: uma flecha a cada instante no seu alvo, cada uma com **70% → 127%** de dano. | 32 | 26 s |
@@ -854,7 +861,7 @@ Quanto mais ferido, mais perigoso. Sangra o inimigo e bebe da luta.
 | Nv | Habilidade | Efeito | Mana | Recarga |
 |---|---|---|---|---|
 | 5 | **Dilacerar** | Causa **120% → 218%** de dano e abre um corte que sangra mais **150% → 273%** em 5 segundos. | 12 | 7 s |
-| 15 | **Sede de Guerra** | **3% → 6%** do dano que você causa volta como vida, por 3 minutos. | 30 | 10 s |
+| 15 | **Sede de Guerra** | **3% → 6%** do dano que você causa volta como vida, por 30 minutos. | 30 | 10 s |
 | 20 | **Frenesi** | Quatro golpes sem parar, cada um com **62% → 113%** de dano. Quanto menos vida você tem, mais forte: até 50% a mais. | 18 | 8 s |
 | 30 | **Arranque** | Corre 5 quadrados em linha reta e leva até 6 inimigos na frente: **120% → 218%** e atordoa por 0,6 s. Chefe segura a corrida. | 16 | 12 s |
 | 50 | **Sangue Fervendo** | Por 15 segundos, você causa **12% → 24%** a mais de dano. Cada inimigo que cai devolve 3 segundos, e à Ira também. | 24 | 45 s |
@@ -871,7 +878,7 @@ Finca totens, chama o urso e atordoa quem chega perto. Aguenta mais.
 | Nv | Habilidade | Efeito | Mana | Recarga |
 |---|---|---|---|---|
 | 5 | **Totem da Brasa** | Finca um totem por 8 segundos. Ele queima quem estiver a até 2 quadrados: **42% → 76%** de dano por segundo. | 18 | 14 s |
-| 15 | **Pele de Urso** | Mais **10% → 20%** de vida máxima por 3 minutos. | 30 | 10 s |
+| 15 | **Pele de Urso** | Mais **10% → 20%** de vida máxima por 30 minutos. | 30 | 10 s |
 | 20 | **Rugido do Urso** | O rugido causa **90% → 164%** de dano a até 2 quadrados e atordoa por 1,2 segundo. Depois, todos causam **12% → 24%** menos dano por 6 segundos. | 20 | 14 s |
 | 30 | **Totem de Guerra** | Totem por 12 s: a até 3 quadrados dele, **+10% → +20%** de dano. Fica junto do Totem da Brasa. | 20 | 20 s |
 | 50 | **Totem de Pedra** | Finca um totem por 12 segundos. A cada 3, ele bate no chão: **55% → 100%** de dano a até 2 quadrados e um instante de tontura. Chefe só fica lento. | 28 | 30 s |
@@ -928,7 +935,7 @@ Fogo, gelo e raio em área. O maior estrago do jogo, com a menor vida.
 | Nv | Habilidade | Efeito | Mana | Recarga |
 |---|---|---|---|---|
 | 5 | **Bola de Fogo** | Explode no alvo: **180% → 327%** de dano numa área de 3 × 3. | 16 | 9 s |
-| 15 | **Foco Elemental** | Você causa **8% → 16%** a mais de dano por 3 minutos. | 30 | 10 s |
+| 15 | **Foco Elemental** | Você causa **8% → 16%** a mais de dano por 30 minutos. | 30 | 10 s |
 | 20 | **Meteoro** | Uma pedra em chamas cai depois de 1 segundo: **300% → 545%** de dano numa área de 3 × 3. | 26 | 17 s |
 | 30 | **Chão de Geada** | Área de 5 × 5 por 6 s: **30% → 55%** por segundo, e quem pisa fica 40% mais lento. | 20 | 16 s |
 | 50 | **Tempestade de Raios** | Raios caem em 5 × 5 onde você apontar: **75% → 136%** de dano por segundo, por 6 segundos. | 44 | 28 s |
@@ -945,10 +952,10 @@ Prende, controla e luta com um familiar do lado.
 | Nv | Habilidade | Efeito | Mana | Recarga |
 |---|---|---|---|---|
 | 5 | **Orbe Arcano** | Uma esfera lenta que atravessa 6 quadrados: **180% → 327%** de dano em tudo que tocar. | 14 | 10 s |
-| 15 | **Familiar Arcano** | Uma luz viva voa com você por 3 minutos e atira no seu alvo a cada 2 segundos: **30% → 55%** de dano. | 35 | 10 s |
+| 15 | **Familiar Arcano** | Uma luz viva voa com você por 30 minutos e atira no seu alvo a cada 2 segundos: **30% → 55%** de dano. | 35 | 10 s |
 | 20 | **Prisão Arcana** | Correntes de luz numa área de 3 × 3: **120% → 218%** de dano, e ninguém sai do lugar por 2,5 segundos. | 18 | 14 s |
 | 30 | **Silêncio** | O alvo não usa golpes especiais por **4 → 8 s** (chefe: metade). | 16 | 18 s |
-| 50 | **Clareza** | Por 5 minutos, a sua mana volta **30% → 60%** mais rápido, mesmo lutando. | 30 | 10 s |
+| 50 | **Clareza** | Por 30 minutos, a sua mana volta **30% → 60%** mais rápido, mesmo lutando. | 30 | 10 s |
 | 50 | **Eco** | A próxima magia de ataque sai duas vezes: a segunda, um instante depois, com **40% → 75%** da força. Não vale pra magia que fica no chão. | 20 | 30 s |
 | 70 | **Porta Arcana** 🕓 | Abre uma passagem entre dois lugares por perto. |  |  |
 | 80 | **Dreno Arcano** 🕓 | Tira mana do alvo e devolve pra você. |  |  |
@@ -1085,7 +1092,7 @@ A cura. É o caminho que segura um grupo de pé e, sozinho, o que mais aguenta a
 | Nv | Habilidade | Efeito | Mana | Recarga |
 |---|---|---|---|---|
 | 5 | **Poço de Luz** | O chão de 3 × 3 debaixo de você se acende por 6 segundos: quem está dentro recupera **2,5% → 5%** da vida por segundo, e o inimigo que pisar leva **35% → 64%** de dano por segundo. | 34 | 14 s |
-| 15 | **Vela Acesa** | Uma vela que não apaga: recupera **0,7% → 1,4%** da vida máxima a cada 3 segundos, por 3 minutos, mesmo lutando. | 30 | 10 s |
+| 15 | **Vela Acesa** | Uma vela que não apaga: recupera **0,7% → 1,4%** da vida máxima a cada 3 segundos, por 30 minutos, mesmo lutando. | 30 | 10 s |
 | 20 | **Clamor** | Pede ajuda em voz alta, e ela vem: recupera **24% → 42%** da vida máxima ao longo de 8 segundos. | 44 | 24 s |
 | 30 | **Anjo da Guarda** | Alguém olha por você durante 20 segundos: se a vida cair abaixo de 30%, recupera **25% → 45%** dela na hora. Vale uma vez. | 36 | 45 s |
 | 50 | **Chuva Mansa** | Chove manso em 5 × 5 em volta de você por 8 segundos: quem estiver debaixo recupera **2% → 4%** da vida por segundo. | 46 | 26 s |
@@ -1102,7 +1109,7 @@ O dano sagrado, pra quem joga sozinho ou quer ajudar batendo.
 | Nv | Habilidade | Efeito | Mana | Recarga |
 |---|---|---|---|---|
 | 5 | **Raio de Sol** | Um feixe de sol atravessa 6 quadrados em linha reta: **170% → 309%** de dano em todos no caminho. | 14 | 7 s |
-| 15 | **Zelo** | Você causa **8% → 16%** a mais de dano por 3 minutos. | 30 | 10 s |
+| 15 | **Zelo** | Você causa **8% → 16%** a mais de dano por 30 minutos. | 30 | 10 s |
 | 20 | **Colunas do Juízo** | O chão avisa e, um instante depois, a luz desce em colunas: **250% → 455%** de dano numa área de 3 × 3. | 24 | 13 s |
 | 30 | **Expiação** | Por 10 segundos, **8% → 16%** do dano que você causa volta como vida. | 20 | 26 s |
 | 50 | **Sol a Pino** | O próximo Raio de Sol sai pra todos os lados, em tudo a até 4 quadrados, com **20% → 50%** a mais de dano. | 20 | 30 s |
@@ -1243,7 +1250,7 @@ Duas adagas, ou garras de punho. O golpe mais rápido do jogo e o mais fraco soz
 | Nv | Habilidade | Efeito | Mana | Recarga |
 |---|---|---|---|---|
 | 5 | **Rasgo** | Golpe final. Por brecha: **35% → 64%** de dano na hora e **100% → 182%** de sangramento ao longo de 6 segundos. | 15 | 7 s |
-| 20 | **Lâmina Verde** | Por 3 minutos, cada golpe seu envenena: **1,8% → 3,6%** do ataque por segundo, durante 5 segundos. Soma até 5 vezes no mesmo alvo. | 30 | 10 s |
+| 20 | **Lâmina Verde** | Por 30 minutos, cada golpe seu envenena: **1,8% → 3,6%** do ataque por segundo, durante 5 segundos. Soma até 5 vezes no mesmo alvo. | 30 | 10 s |
 | 15 | **Frasco Verde** | O frasco quebra, e o que tinha dentro sobe: uma nuvem de 3 × 3 causa **42% → 76%** de dano por segundo, por 5 segundos, e deixa lento quem está nela. | 24 | 12 s |
 | 30 | **Colheita Amarga** | Causa **100% → 182%** de dano, e todo sangramento e veneno que ainda ia doer no alvo dói agora, **25% → 50%** mais forte. | 22 | 14 s |
 | 50 | **Maré Verde** | Por 25 segundos, quem cai envenenado passa o veneno pra todos a até 2 quadrados, com **60% → 100%** da força. | 22 | 45 s |
@@ -1258,7 +1265,7 @@ Duas adagas, ou garras de punho. O golpe mais rápido do jogo e o mais fraco soz
 | Nv | Habilidade | Efeito | Mana | Recarga |
 |---|---|---|---|---|
 | 5 | **Punhalada** | Um golpe só, no lugar certo: **220% → 400%** de dano. Em alvo desprevenido, 60% mais forte e abre 2 brechas a mais. | 15 | 6 s |
-| 20 | **Sangue-Frio** | Por 3 minutos, **7% → 14%** a mais de chance de crítico, e cada crítico abre uma brecha a mais. | 30 | 10 s |
+| 20 | **Sangue-Frio** | Por 30 minutos, **7% → 14%** a mais de chance de crítico, e cada crítico abre uma brecha a mais. | 30 | 10 s |
 | 15 | **Leque de Facas** | Golpe final. Uma faca pra cada brecha, todas de uma vez, num leque de 3 quadrados à frente: **54% → 98%** de dano por brecha do alvo em todos no caminho. | 26 | 10 s |
 | 30 | **Hora Certa** | Por 7 segundos, todo inimigo conta como desprevenido, e você causa **10% → 22%** a mais de dano. | 18 | 30 s |
 | 50 | **Sombra Dupla** | Por 8 segundos, a sua sombra repete cada golpe um instante depois, com **25% → 45%** da força. | 26 | 45 s |
@@ -1346,8 +1353,9 @@ Pedido do dono, 31/12/2026: "todos os comerciantes precisam ter opções de vend
 
 **Morreu no chefe (ou no bicho comum)?** Ele guarda a vida em que está, junto com o dano que cada um já deu, que vale pro saque: **25 minutos** no chefe de masmorra do mapa (`LEMBRA_CHEFE`, em `src/sim/tiles.ts`: dá pra voltar da cidade e descer os três andares), 5 minutos nos outros (`LEMBRA`). Um recado na conversa diz por quanto tempo. Nesse prazo, voltar e recuar vivo não faz ele esquecer: ele só se cura até a vida que tinha quando derrubou o último. Passou disso, se cura aos poucos. Recomeça na hora se quem lutava fugiu vivo sem ninguém ter caído, se um bicho de campo foi levado a mais de 12 quadrados de casa, e na cópia de um grupo só (masmorra de portal).
 
-Chefe de mapa aberto e de masmorra comum é pra cair **sozinho**, em uns 2 minutos (0,7 da régua, `vidaDeChefe`). Ficam duros, com 1,3 a 1,6, só os de desafio e estes (`DUROS`): Honório, Brites, Olegário, Leocádia, Tomás, Esteio,
-Dona Cinza, A Sede e Khaled: de 4 a 5 minutos sozinho.
+**Chefe é o desafio do jogo** (pedido do dono, 01/01/2027: o Capitão Afogado, nível 58, caía em minuto e meio sem poção). Medido com um robô de equipamento médio que sai do vermelho, mas não recua do golpe comum:
+o do nível 19 leva uns 2 minutos e 6 poções; o do 38, de 3 a 4 e meio; o Capitão, de 4 a 5, com umas 15 poções, e quem só fica parado batendo cai. Os `DUROS` (Honório, Brites, Olegário, Leocádia, Tomás, Esteio, Dona Cinza, A Sede, Khaled
+e os de desafio) têm mais vida ainda. A régua é `vidaDeChefe` e `maoDeChefe` (`monsters.ts`), e a folga entre um golpe marcado e o outro, em que ele bate, é `FOLGA` (`bicho.ts`). Os de masmorra de grupo (`pulso`) têm a medida própria da tríade.
 
 ### O que cai
 

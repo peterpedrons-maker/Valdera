@@ -56,8 +56,10 @@ export const APOIO: Record<string, Apoio> = {
 // curas e guardas de um só: vão pra quem está pior no grupo (ou pro amigo escolhido), você incluído
 export const NUM_AMIGO = new Set(["alento", "cura", "anjo"]);
 
-// de quanto em quanto a vida desta habilidade volta (a Vela é de 3 em 3 segundos; o resto é o total ao longo da duração)
-export const vidaPorSegundo = (s: Skill, v: number) => (s.id === "vela" ? v / 3 : v / (s.dur || 1));
+// de quanto em quanto a vida desta habilidade volta (a Vela é de 3 em 3 segundos, a Prece de 10 em 10; o resto é o total ao longo da duração)
+const CADA: Record<string, number> = { vela: 3, "prece-manha": 10 };
+const ritmo = (s: Skill) => CADA[s.id] ?? (s.dur || 1);
+export const vidaPorSegundo = (s: Skill, v: number) => v / ritmo(s);
 const n = (x: number) => x.toLocaleString("pt-BR", { maximumFractionDigits: x < 10 ? 1 : 0 });
 const FALA: Record<TipoApoio, (x: string, s: Skill) => string> = {
   dano: (x) => `${x}% a mais de dano`,
@@ -67,11 +69,11 @@ const FALA: Record<TipoApoio, (x: string, s: Skill) => string> = {
   defesa: (x) => `${x}% menos dano recebido`,
   vidamax: (x) => `${x}% a mais de vida máxima`,
   mana: (x) => `mana voltando ${x}% mais rápido`,
-  vida: (x, s) => (s.id === "vela" ? `${x}% da vida a cada 3 segundos` : `${x}% da vida em ${s.dur} segundos`),
+  vida: (x, s) => `${x}% da vida ${CADA[s.id] ? "a cada" : "em"} ${ritmo(s)} segundos`,
   veu: (x) => `um véu que segura ${x}% da vida máxima`,
 };
 // o que está valendo agora, com os números já prontos (o que o amigo mandou)
-export const falaRecebido = (id: string, da: Apoio["da"]) => (Object.entries(da) as [TipoApoio, number][]).map(([t, v]) => FALA[t](n(t === "vida" ? v * 100 * (id === "vela" ? 3 : SKILL[id].dur || 1) : v * 100), SKILL[id])).join(" e ") + ".";
+export const falaRecebido = (id: string, da: Apoio["da"]) => (Object.entries(da) as [TipoApoio, number][]).map(([t, v]) => FALA[t](n(t === "vida" ? v * 100 * ritmo(SKILL[id]) : v * 100), SKILL[id])).join(" e ") + ".";
 export function falaApoio(id: string, lv: number): string | null {
   const s = SKILL[id];
   if (id === "reviver") return "Em grupo: usada de pé, levanta um amigo caído a até 6 quadrados.";

@@ -1,4 +1,4 @@
-import { MONSTERS, type Fx, type MonsterTpl, type Move, type Pool, type Status, type Traits } from "./data/monsters";
+import { MONSTERS, maoDeChefe, type Fx, type MonsterTpl, type Move, type Pool, type Status, type Traits } from "./data/monsters";
 import { SKILL } from "./data/skills";
 import { dentro, disco, faixa, fatia, pingo, quadrados, type Forma } from "./formas";
 import { consume } from "./inventory";
@@ -166,9 +166,11 @@ function preparo(m: Mob, q: Move): number {
 }
 // golpe que cai longe do corpo dele: enquanto cai, ele já vem andando e batendo
 const SOLTO = new Set(["chuva", "faixas", "gaiola", "tabuleiro"]);
+// entre um golpe marcado e o outro ele bate: dá tempo de dois ou três golpes comuns. Emendando um vermelho no outro, quem soubesse desviar não levava nada
+const FOLGA: [number, number] = [1.3, 2.2];
 export function begin(W: TileWorld, m: Mob, q0: Move, l: Queda[]) {
   const t = traits(m), { tiles, formas } = l[0], w = preparo(m, q0) / (m.sim.rage ? 1.15 : 1) + (m.sim.tpl.phases ? REACAO : 0), q = m.sim.tpl.phases ? { ...q0, w } : q0, fim = l[l.length - 1].t;
-  if (m.sim.tpl.phases) m.calm = w + fim + W.rng.range(0.35, 0.8);
+  if (m.sim.tpl.phases) m.calm = w + fim + (t.pulso ? W.rng.range(0.35, 0.8) : W.rng.range(...FOLGA));
   m.segue = 0;
   if (q.go) m.pulou = false;
   m.busy = m.sim.cast = w;
@@ -229,7 +231,7 @@ const CORPO = new Set(["leque", "arco", "volta", "linha", "meia", "alvo"]);
 export function bate(W: TileWorld, m: Mob) {
   const s = m.sim, T = s.tpl, n = (m.combo = ((m.combo ?? 2) + 1) % 3);
   s.prep = T.windup * (n < 2 ? 0.62 : 0.9);
-  m.forca = n < 2 ? 0.5 : 0.85;
+  m.forca = (n < 2 ? 0.5 : 0.85) * maoDeChefe(T, s.level);
   m.cd = s.prep + (n < 2 ? 0.32 : W.rng.range(...T.attackCd) * 0.72);
   m.roda = n === 2 && W.rng.chance(0.6);
   s.act = "bate" + (n + 1);

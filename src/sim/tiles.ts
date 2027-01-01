@@ -18,6 +18,7 @@ import { pelesDe, temCouro, tierCouro } from "./data/oficios";
 import { ITEM_TPL, tpl as itemTpl } from "./data/items";
 import { ACORDE, PULSOS, SINO, BOLA_LARGA, ELEMENTO, LEVA2, LUZ_VIVA, MARCA_DURA, NA_FURIA, NOTA, RUFO_ECO, SINAL, type Aviso, type Postura, type Elemento, type SinalId } from "./data/mecanicas";
 import { Mec } from "./mecanica";
+import { COMUM_S, COMUNS } from "./data/reforcos";
 import * as B from "./bicho";
 import { ROUPA, hoje, type Character } from "./character";
 import { GRADE_NAME, CAPS } from "./stats";
@@ -2664,8 +2665,8 @@ export class TileWorld {
     this.me.dead = true;
     this.stop();
     this.target = null;
-    this.buffs = [];
-    this.apoios.zera();
+    this.buffs = this.buffs.filter((b) => COMUNS.has(b.id)); // o reforço comum passa pela morte
+    this.apoios.cai();
     this.mec.zera();
     this.bear(0);
     this.props = [];
@@ -2690,6 +2691,12 @@ export class TileWorld {
     this.pools = [];
     this.hurts = [];
     this.slowT = 0;
+  }
+  // sair do jogo não gasta o reforço comum: volta com o tempo que faltava
+  guardaReforcos() { this.ch.d.reforcos = [...this.buffs, ...this.apoios.l.filter((q) => !q.de)].filter((b) => COMUNS.has(b.id) && b.t > 5).map((b) => [b.id, Math.round(b.t)]); }
+  voltaReforcos() {
+    for (const [id, t] of this.ch.d.reforcos ?? []) { const s = SKILL[id], n = s && COMUNS.has(id) ? this.ch.skillLv(id) : 0, v = n && skillVal(this.ch.comArma(s), n), q = Math.min(t, COMUM_S); if (n > 0 && !this.buff(id)) IGUAL_PRA_TODOS.has(id) ? this.apoios.recebe({ ...monta(id, v, COMUM_S, ""), t: q }) : this.buffs.push({ id, name: s.name, t: q, max: COMUM_S, v }); }
+    delete this.ch.d.reforcos;
   }
   // rodada nova da arena: de pé, inteiro, sem recarga nem nada que tenha ficado da outra
   rodada(x: number, z: number) {

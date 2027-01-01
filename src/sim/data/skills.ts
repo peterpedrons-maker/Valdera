@@ -1,3 +1,4 @@
+import { comReforco } from "./reforcos";
 import type { ClassId } from "../types";
 import { IMPETO } from "./mecanicas";
 import { LEVA_2 } from "./skills-leva2";
@@ -164,7 +165,7 @@ export const DE_GRUPO: Skill[] = [
   { id: "faro", name: "Faro da Matilha", cls: "cacador", group: "basica", lv: 8, kind: "buff", mp: 16, cd: 10, dur: 180, val: [3, 6], valName: "Chance de crítico", color: "#b8d870", desc: "Por 3 minutos, você e o grupo têm {v} a mais de chance de crítico." },
   { id: "batuque", name: "Batuque de Caça", cls: "barbaro", group: "basica", lv: 8, kind: "buff", mp: 16, cd: 10, dur: 180, val: [3, 6], valName: "Pressa", color: "#ff9a4a", desc: "Por 3 minutos, você e o grupo atacam e recarregam habilidades {v} mais rápido." },
   { id: "runa-partilhada", name: "Runa Partilhada", cls: "mago", group: "basica", lv: 8, kind: "buff", mp: 16, cd: 10, dur: 180, val: [3, 6], valName: "Dano a mais", color: "#a890ff", desc: "Por 3 minutos, você e o grupo causam {v} a mais de dano." },
-  { id: "prece-manha", name: "Prece da Manhã", cls: "clerigo", group: "basica", lv: 8, kind: "buff", mp: 16, cd: 10, dur: 180, val: [36, 72], valName: "Vida ao longo do tempo", color: "#fff0c0", desc: "Você e o grupo recuperam {v} da vida, aos poucos, ao longo de 3 minutos." },
+  { id: "prece-manha", name: "Prece da Manhã", cls: "clerigo", group: "basica", lv: 8, kind: "buff", mp: 16, cd: 10, dur: 180, val: [2, 4], valName: "Vida a cada 10 segundos", color: "#fff0c0", desc: "Por 3 minutos, você e o grupo recuperam {v} da vida a cada 10 segundos, mesmo lutando." },
   { id: "cantiga-estrada", name: "Cantiga de Estrada", cls: "bardo", group: "basica", lv: 8, kind: "buff", mp: 16, cd: 10, dur: 180, val: [20, 40], valName: "Mana mais rápida", color: "#ffb8d8", desc: "Por 3 minutos, a mana sua e do grupo volta {v} mais rápido. Não ocupa o lugar das canções." },
   { id: "sinal", name: "Sinal Combinado", cls: "ladino", group: "basica", lv: 8, kind: "buff", mp: 16, cd: 10, dur: 180, val: [8, 16], valName: "Dano crítico a mais", color: "#c8a8ff", desc: "Por 3 minutos, você e o grupo têm {v} a mais de dano crítico." },
 ];
@@ -276,7 +277,7 @@ const TODAS: Skill[] = [...DE_GRUPO, ...DE_AREA, ...LEVA_2, ...LEVA_3,
   { id: "corrida", name: "Corrida", group: "geral", lv: 40, kind: "buff", mp: 0, cd: 60, dur: 10, calm: true, fixed: true, color: "#ffe28a", desc: "Anda 30% mais rápido por 10 segundos. Só fora de luta." },
 ];
 // as que eram só ideia pro 60 em diante não entram: o jogo vai até o 50, e várias viraram de verdade na leva 3
-export const SKILLS = TODAS.filter((s) => !s.soon);
+export const SKILLS = TODAS.filter((s) => !s.soon).map(comReforco);
 export const SKILL: Record<string, Skill> = Object.fromEntries(SKILLS.map((s) => [s.id, s]));
 for (const [id, n] of Object.entries(IMPETO.custo)) SKILL[id].imp = n;
 export const classSkills = (cls: ClassId) => SKILLS.filter((s) => !s.cls || s.cls === cls);

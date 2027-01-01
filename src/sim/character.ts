@@ -57,6 +57,7 @@ export interface CharacterData {
   cofre?: Vault; // armazém, só no online (fora dele é da conta deste navegador: vault.ts)
   prova?: boolean; // personagem do Campo de Prova: não vai pro save
   gm?: true; // personagem do dono, só pra testar: não entra no ranking
+  reforcos?: [string, number][]; // reforço comum que estava no ar quando saiu do jogo: id e segundos que faltavam
   dia?: Record<string, string>; // chefe de desafio → dia em que caiu (só volta no seguinte)
   fac?: Lado; // a facção (faccoes.ts). Desde quando, a honra e a reputação
   facEm?: number;
