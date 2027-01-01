@@ -27,6 +27,13 @@ export function trocaArma(it: ItemInstance): ItemInstance {
   }
   return it;
 }
+// só pra mostrar (tela de escolher personagem): o que a pessoa vai vestir quando entrar. Peça que não existe mais fica de fora, em vez de derrubar a tela
+export function trocaVeste(equip: CharacterData["equip"]): CharacterData["equip"] {
+  const { offhand, ...eq } = structuredClone(equip ?? {}) as CharacterData["equip"] & { offhand?: ItemInstance };
+  if (eq.weapon) trocaArma(eq.weapon); else if (offhand) eq.weapon = trocaArma(offhand);
+  for (const k of Object.keys(eq) as (keyof typeof eq)[]) if (!eq[k] || !ITEM_TPL[eq[k]!.tpl]) delete eq[k];
+  return eq;
+}
 const grau = (it: ItemInstance) => GRADES.indexOf(it.grade ?? "comum");
 
 // devolve se mexeu em alguma coisa

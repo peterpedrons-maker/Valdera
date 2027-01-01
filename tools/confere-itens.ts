@@ -1,3 +1,4 @@
+import { trocaVeste } from "../src/sim/troca-armas";
 import { PRATOS, chanceMao, comMao } from "../src/sim/data/cozinha";
 import assert from "node:assert/strict";
 import { MARTELO, ORDEM_G, desmancha, desmonta, rendeDe, soltas } from "../src/sim/desmanche";
@@ -155,6 +156,11 @@ ok("martelo: cada peça gasta um uso, no ferreiro é de graça, e o que é espec
   ch.d.inv.push({ item: { uid: "m", tpl: MARTELO, qty: 1 }, x: 1, y: 1 }); const r = desmancha(ch, ["a", "b"], false, new Rng(1)); assert.ok(r.ok && r.n === 1, "um uso, uma peça"); assert.equal(ch.count(MARTELO), 0); assert.ok(ch.find("b"));
   for (const lixo of [null, undefined, 7, {}, "", "x".repeat(9000)]) assert.equal(ACOES.desmancha({ ch, W: { me: { dead: false } }, rng: new Rng(1), perto: () => true } as never, "bras", lixo).ok, false);
   const f = desmancha(ch, ["b", "b", "c"], true, new Rng(1)); assert.ok(f.ok && f.n === 2); assert.ok(Object.values(ch.d.rec!).reduce((q, k) => q + k, 0) > 2); assert.equal(ch.d.cont!["desfaz-100"], 3);
+});
+ok("tela de escolher personagem: quem guardou arma que mudou de nome aparece com a nova, e peça que não existe some sem derrubar a tela", () => {
+  const q = (tpl: string) => ({ uid: "u", tpl, qty: 1, grade: "raro", mods: [], sockets: 0, refine: 3 }) as ItemInstance, v = (e: object) => trocaVeste(e as never) as Record<string, ItemInstance>;
+  for (const f of ["ferro", "bronze", "aco", "cripta", "oficial"]) for (const [de, para] of [["daikatana", "alabarda"], ["espada", "maca"]]) { const eq = { weapon: q(`${de}-${f}`), chest: q("nao-existe") }, r = v(eq); assert.equal(r.weapon.tpl, `${para}-${f}`); assert.ok(!r.chest); assert.equal(eq.weapon.tpl, `${de}-${f}`, "mexeu no que está guardado"); }
+  const r = v({ weapon: q("espada-ferro"), offhand: q("escudo-ferro") }); assert.ok(!r.offhand && r.weapon.tpl === "maca-ferro"); assert.equal(v({ offhand: q("escudo-ferro") }).weapon.tpl, "maca-ferro"); assert.deepEqual(v(undefined as never), {});
 });
 ok("conquistas: tudo que pedem existe, o prêmio sai uma vez só, o título só com ela feita, e o ouro é pouco", () => {
   assert.equal(new Set(CONQUISTAS.map((c) => c.id)).size, CONQUISTAS.length); const tt = CONQUISTAS.flatMap((c) => c.titulo ?? []); assert.equal(new Set(tt).size, tt.length); assert.ok(tt.every((t) => t.length <= 22), "título comprido demais pra linha do nome");

@@ -11,7 +11,7 @@ import type { LinhaRank, Ranking } from "../src/sim/rede/protocolo";
 import { Central } from "../src/sim/social/central";
 import { PAPEL_DE, nivelGuilda } from "../src/sim/social/regras";
 import { acertaCurva, xpToNext } from "../src/sim/progression";
-import { trocaArmas } from "../src/sim/troca-armas";
+import { trocaArmas, trocaVeste } from "../src/sim/troca-armas";
 import type { Ficha, Pedido } from "../src/sim/social/tipos";
 import type { ClassId } from "../src/sim/types";
 import { fazAcao, type Resposta } from "../src/sim/acoes";
@@ -96,7 +96,7 @@ export class Mundo {
     return true;
   }
   // ------------------------------------------------------------------ personagens da conta
-  lista(conta: string): Boneco[] { return this.b.bonecos(conta).map((q) => { const d = JSON.parse(q.dados) as CharacterData; return { id: q.id, nome: q.nome, cls: q.cls, nv: q.nv, ap: d.ap, equip: d.equip, mapa: d.mapa ?? "vale" }; }); }
+  lista(conta: string): Boneco[] { return this.b.bonecos(conta).map((q) => { const d = JSON.parse(q.dados) as CharacterData; return { id: q.id, nome: q.nome, cls: q.cls, nv: q.nv, ap: d.ap, equip: trocaVeste(d.equip), mapa: d.mapa ?? "vale" }; }); }
   cria(conta: string, nome: string, cls: ClassId, ap?: Aparencia): string | null {
     nome = nome.trim().normalize("NFC");
     if (!NOME.test(nome)) return "O nome tem de 3 a 14 letras, sem espaço nem número.";
