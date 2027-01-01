@@ -8,6 +8,8 @@ import { BAIXADA_ZONES } from "../src/sim/data/baixada";
 import { ESTRADA_ZONES } from "../src/sim/data/estrada";
 import { MORRO_ZONES } from "../src/sim/data/morro";
 import { fighter } from "../src/sim/prova";
+import { FIXOS, Jazidas } from "../src/sim/coleta";
+import { REGIOES } from "../src/sim/data/oficios";
 import { Rng } from "../src/sim/rng";
 import { Arena, TileWorld } from "../src/sim/tiles";
 
@@ -39,4 +41,22 @@ const anda = (a: [number, number], b: [number, number], r = 1) => { W.moveTo(...
 assert.ok(anda([1, 466], [29, 52], 3), "do portão ao Pouso"); assert.ok(chao.gente.length > 150);
 let presos = 0; for (const [id, x, z, a] of chao.gente) if (!a) { let ok = false; for (let r = 1; r <= 3 && !ok; r++) for (let i = -r; i <= r && !ok; i++) for (let j = -r; j <= r; j++) if (W.cabe(x + i, z + j)) { ok = true; break; } if (!ok) presos++, console.log("sem chão em volta:", id, x, z); }
 assert.equal(presos, 0);
+// ---- coleta: toda área promete pontos e tem lugar de sobra pra eles. Em dezembro de 2026 a gravação apagou todo lugar de peixe, e ninguém pescava em mapa nenhum
+const magras = REGIOES.flatMap((r, i) => { const n = (chao.coleta[i] ?? []).length; return n < r.n ? [`${r.mapa ?? r.andar} ${r.of} ${r.tier} (${r.x}, ${r.z}): ${n} de ${r.n}`] : []; });
+assert.deepEqual(magras, [], "área de coleta sem lugar");
+REGIOES.forEach((r, i) => { if (r.of !== "pesca" || !r.mapa) return; const l = chao.coleta[i], da = l.filter(([x, z]) => { for (let a = -3; a <= 3; a++) for (let b = -3; b <= 3; b++) if (!m.blocked(x + a, z + b)) return true; return false; }); assert.ok(da.length >= l.length * 0.9, `${r.mapa} (${r.x}, ${r.z}): só ${da.length} de ${l.length} cardumes ao alcance da vara`); });
+// e eles andam: duas horas de mundo. Nenhum ponto some da conta, toda área fica com os dela, a fartura troca de área, e o que está à vista de alguém não se mexe
+{
+  const rng = new Rng(9), J = new Jazidas(rng, () => {}), cheb = (a: number, b: number, c: number, d: number) => Math.max(Math.abs(a - c), Math.abs(b - d)); let olho: [number, number] = [0, 112];
+  REGIOES.forEach((r, i) => J.abre(r, () => { for (let k = 0; k < 40; k++) { const q = rng.pick(chao.coleta[i]); if (J.pontos.every((p) => cheb(p.x, p.z, ...q) >= 3)) return q; } return null; }));
+  const total = REGIOES.reduce((s, r) => s + r.n, 0), conta = (i: number) => J.pontos.filter((p) => p.reg === i).length, vale = REGIOES.flatMap((r, i) => (r.mapa === "vale" && r.of === "pesca" && r.tier === "cru" ? [i] : [])), cheias = new Set<number>(); let menos = 1e9;
+  for (let t = 0; t < 7200; t++) {
+    const perto = t >= 3600 && t < 4200 ? J.pontos.filter((p) => cheb(p.x, p.z, ...olho) < 30).map((p) => p.id) : null;
+    J.visto = (x, z) => t >= 3600 && t < 4200 && cheb(x, z, ...olho) < 30; J.update(1);
+    if (perto) for (const id of perto) assert.ok(J.pontos.some((p) => p.id === id), "ponto sumiu na cara de quem estava perto");
+    if (t > 900 && t % 60 === 0) { menos = Math.min(menos, J.pontos.length); for (const i of vale) if (conta(i) > REGIOES[i].n) cheias.add(i); REGIOES.forEach((r, i) => assert.ok(conta(i) >= Math.ceil(r.n * FIXOS) - 3, `${r.mapa ?? r.andar} ${r.of} (${r.x}, ${r.z}) ficou com ${conta(i)} de ${r.n}`)); }
+  }
+  assert.ok(J.pontos.length <= total && menos >= total * 0.93, `pontos de pé: ${menos} a ${J.pontos.length} de ${total}`); assert.ok(cheias.size >= 4, `em duas horas só ${cheias.size} áreas de pesca do Vale ficaram fartas`);
+  console.log(`Coleta: ${total} pontos em ${REGIOES.length} áreas, nunca menos de ${menos} de pé; no Vale, ${cheias.size} das ${vale.length} áreas de pesca tiveram a sua vez de farta`);
+}
 void T; const t1 = performance.now(); for (let i = 0; i < 100; i++) A.passa(0.05); console.log(`Chão conferido. Um passo com o mundo inteiro: ${((performance.now() - t1) / 100).toFixed(2)} ms`);

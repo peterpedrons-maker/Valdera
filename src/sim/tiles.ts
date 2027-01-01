@@ -628,6 +628,7 @@ export class TileWorld {
     this.poePe(this.me);
     A.entra(this);
     A.jaz ??= new Jazidas(rng, (x, z, on) => void (on ? A.occ.add(key(x, z)) : A.occ.delete(key(x, z))));
+    A.jaz.visto = (x, z) => A.jogadores.some((W) => cheb(W.me.x, W.me.z, x, z) < 30);
     this.addZones(zones);
   }
   // entra um mapa: cada spot vira os seus ninhos, e tudo nasce

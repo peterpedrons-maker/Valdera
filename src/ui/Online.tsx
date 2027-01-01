@@ -76,7 +76,7 @@ function MinhaConta({ l, fecha, sai }: { l: Linha; fecha: () => void; sai: () =>
 function Personagens({ l, sai, opcoes, novo, entra, conta }: { l: Linha; sai: () => void; opcoes: () => void; novo: () => void; entra: (p: Personagem) => Promise<string | null>; conta: () => void }) {
   const [id, setId] = useState<string | null>(null), [erro, setErro] = useState(""), [indo, setIndo] = useState(false), [apaga, setApaga] = useState<string | null>(null);
   const p = l.bonecos.find((q) => q.id === id) ?? l.bonecos[0];
-  const d = useMemo(() => p && { cls: p.cls, equip: p.equip, ap: p.ap ?? PADRAO[p.cls][p.cls === "cacador" ? 1 : 0] }, [p]);
+  const d = useMemo(() => p && { cls: p.cls, equip: p.equip, fant: p.fant, ap: p.ap ?? PADRAO[p.cls][p.cls === "cacador" ? 1 : 0] }, [p]);
   useEffect(() => (setApaga(null), setErro("")), [p?.id]);
   if (!p || !d) return null;
   const vai = async () => { setIndo(true), setErro(""); const e = await entra(p); if (e) setIndo(false), setErro(e); };

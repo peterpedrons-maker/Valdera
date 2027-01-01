@@ -61,6 +61,8 @@ export interface CharacterData {
   facEm?: number;
   honra?: number;
   rep?: number;
+  fants?: string[]; // as fantasias que ganhou (data/fantasias.ts)
+  fant?: string | null; // a que está vestida: esconde o equipamento
   montarias?: string[]; // as que comprou (data/montarias.ts)
   montaria?: string; // a escolhida: é ela que vem quando chama
   licoes?: string[]; // lições que já entregaram o material (acoes.ts)

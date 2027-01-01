@@ -143,6 +143,15 @@ def p_oportunista(id):
     def gota(c,k):
         f=lambda u,v:(lambda t,a:(c[0]+k*.40*math.sin(t)*(math.sin(t/2)**1.5)*math.cos(a),c[1]+k*.34*math.sin(t)*(math.sin(t/2)**1.5)*math.sin(a),c[2]+k*(.62*math.cos(t)+.0)))(pi*v,2*pi*u); pele(f,48,34,m,fecha=True); bola((c[0]-.14*k,c[1]-.27*k,c[2]-.22*k),.055*k,mat('#ffffff',0,.1,0,brilho=('#ffffff',.8)))
     gota((.02,.62,-.10),1.62); return dict(giro=-8,incl=4,folga=1.03)
+def fantasias(id):
+    # gorro de Natal: a ponta caída pro lado, a barra de pelo e o pompom
+    s=O(id,LATAO); P=suave([(0,0,-.42),(0,0,-.10),(.03,0,.24),(.16,0,.52),(.42,0,.60),(.66,0,.36),(.76,0,.02)],44)
+    s.tubo(P,.60,CARMIM,'pano',R=lambda u:max(.16,1-.98*u**.86+.03*math.sin(u*17)))
+    for i in range(20):
+        a=2*pi*i/20; bola((.62*math.cos(a),.56*math.sin(a),-.46+.025*(i%2)),.165,mat('#f6f1e8',0,.85,.5,26,.5))
+    for i in range(16):
+        a=i*2.4; z=1-2*(i+.5)/16; r=math.sqrt(1-z*z); bola((.78+.085*r*math.cos(a),.085*r*math.sin(a)-.02,-.14+.085*z),.135,mat('#fbf7f0',0,.85,.5,26,.5))
+    return dict(giro=12,incl=8,folga=1.04)
 def arena(id):
     # escudo vermelho de borda dourada, a espada de pé na frente e os louros em volta
     s=O(id,LATAO); R=.66; placa([(x,z) for x,y,z in circulo(R)],[s.mat(CARMIM,'metal'),s.mat(cla(CARMIM,.12),'metal')],[(.05,.02,0),(.20,.12,1),(.44,.18,1)],G,.02); s.tubo(circulo(R,48,-.03),.075,LATAO,'metal',fecha=True)
@@ -152,7 +161,7 @@ def arena(id):
             for e in (-1,1): grupo(novos(lambda:placa(P[::-1],[s.mat('#d8a83a' if e>0 else '#b9851f','metal'),s.mat('#f2cf6a','metal')],[(.02,.03,0),(.06,.05,1)],G,.0)),T_((cx,-.10-.03*e,cz))@Rx(-(math.degrees(a)*k+(0 if k>0 else 180))+90-90*0-k*(22+e*26)+ (0 if k>0 else 0),'Y'))
         s.tubo([(k*math.cos(math.radians(-88+j*9))*.93,-.06,math.sin(math.radians(-88+j*9))*.93) for j in range(20)],.026,'#a8761c','metal')
     q=armas.Peca('ferro'); grupo(novos(lambda:armas.espadao(q,'sw')),T_((0,-.34,-.16))@Matrix.Diagonal((2.5,2.2,2.25,1))@T_((0,0,-.34))); return dict(giro=-8,incl=5,folga=1.03)
-ICONES=dict(arena=arena,personagem=personagem,batalha=batalha,mochila=mochila,oficios=oficios,montarias=montarias,social=social,faccao=faccao,missoes=missoes,mapa=mapa,conversa=conversa,masmorras=masmorras,opcoes=opcoes,vit=vit,des=destreza,int=intel); ICONES['for']=forca; ICONES.update({'postura-ofensiva':p_ofensiva,'postura-defensiva':p_defensiva,'postura-oportunista':p_oportunista})
+ICONES=dict(fantasias=fantasias,arena=arena,personagem=personagem,batalha=batalha,mochila=mochila,oficios=oficios,montarias=montarias,social=social,faccao=faccao,missoes=missoes,mapa=mapa,conversa=conversa,masmorras=masmorras,opcoes=opcoes,vit=vit,des=destreza,int=intel); ICONES['for']=forca; ICONES.update({'postura-ofensiva':p_ofensiva,'postura-defensiva':p_defensiva,'postura-oportunista':p_oportunista})
 if __name__=='__main__':
     for id in _av2[2].split(',') if (_av2:=sys.argv) else []:
         t0=time.time(); novo()

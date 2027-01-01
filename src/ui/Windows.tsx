@@ -24,15 +24,15 @@ import { ITEM_TPL, iconOf, slotsOf, tpl } from "@/sim/data/items";
 import { MONTARIAS } from "@/sim/data/montarias";
 import { donoDe, QUESTS, pagaDe } from "@/sim/data/people";
 import { INV_H, INV_W } from "@/sim/inventory";
-import { GRADE_COLOR, GRADE_NAME, nomeItem, PCT_STATS, STAT_NAMES, engraveValue, fmtStat, itemStats, meetsReq, statDe, statsDe, umPonto } from "@/sim/stats";
-import type { ClassId, EquipSlot, Grade, ItemInstance, Primary, StatKey } from "@/sim/types";
+import { GRADE_COLOR, GRADE_NAME, NOME_MAE, nomeItem, PCT_STATS, STAT_NAMES, engraveValue, fmtStat, itemStats, meetsReq, statDe, statsDe, umPonto } from "@/sim/stats";
+import type { ClassId, EquipSlot, ItemInstance, Primary, StatKey } from "@/sim/types";
 import { MONSTERS } from "@/sim/data/monsters";
 import { Btn, Check, Coins, Face, Icon, Slot, rostoDe, tipFor, type Drag, type From } from "./kit";
 import type { P } from "./Hud";
 import type { StartRef } from "./Skills";
 import { Recursos } from "./Oficios";
 
-export type WinId = "personagem" | "habilidades" | "mochila" | "oficios" | "montarias" | "conquistas" | "faccao" | "social" | "masmorras" | "arena" | "missoes" | "mapa" | "opcoes" | "conversa" | "ajuda" | "prova";
+export type WinId = "personagem" | "habilidades" | "mochila" | "oficios" | "montarias" | "fantasias" | "conquistas" | "faccao" | "social" | "masmorras" | "arena" | "missoes" | "mapa" | "opcoes" | "conversa" | "ajuda" | "prova";
 export type Start = (it: ItemInstance, from: From) => (e: PE) => void;
 export const SLOT_NAME: Record<EquipSlot, string> = { head: "Cabeça", chest: "Peito", shoulders: "Ombros", hands: "Mãos", legs: "Pernas", feet: "Pés", weapon: "Arma", back: "Costas", neck: "Colar", ring1: "Anel", ring2: "Anel", ring3: "Anel", ring4: "Anel", ear1: "Brinco", ear2: "Brinco", wrist1: "Bracelete", wrist2: "Bracelete" };
 export const itemName = nomeItem;
@@ -41,7 +41,6 @@ const MAOS = { uma: "Uma mão", duas: "Duas mãos", par: "Par, uma em cada mão"
 
 // ------------------------------------------------------------------ ficha do item (dica e cartão)
 // degraus de um conjunto: os já alcançados ficam acesos
-export const NOME_MAE: Record<Grade, string> = { comum: "simples", encantado: "verde", raro: "azul", heroico: "roxa", lendario: "dourada" };
 function SetInfo({ id, n, magic }: { id: string; n: number; magic: boolean }) {
   return (
     <ul className="set">
@@ -72,6 +71,7 @@ export function Comparada(p: P & { it: ItemInstance; from: From | "loja"; price?
   return (
     <div className="cmp">
       <header>{cab(w, true)}{cab(p.it, false)}</header>
+      <Exige game={p.game} hud={p.hud} it={p.it} />
       <table><tbody>{linhas.map((l) => <tr key={l.k} className={l.d ? "" : "igual"}><td>{l.a}</td><th>{l.k}</th><td className={l.d > 0 ? "good" : l.d < 0 ? "bad" : ""}>{l.b}</td><td className={l.d > 0 ? "good" : l.d < 0 ? "bad" : ""}>{l.d ? `${l.d > 0 ? "▲" : "▼"} ${l.txt}` : "="}</td></tr>)}</tbody></table>
       <ItemInfo {...p} resto />
     </div>
@@ -107,8 +107,23 @@ function Encaixes({ it, eu }: { it: ItemInstance; eu: ClassId }) {
   );
 }
 // `resto`: o que a comparação ainda não disse
+// o que a peça exige, logo abaixo do nome: uma plaquinha por exigência, verde se a pessoa já tem, vermelha com o que ela tem hoje se falta
+export function Exige({ game, hud, it }: P & { it: ItemInstance }) {
+  const t = tpl(it.tpl); if (!t.slot) return null;
+  const l: [string, number | string, boolean, string][] = [["Nível", t.level, hud.level >= t.level, `você é ${hud.level}`], ...(Object.entries(t.req ?? {}) as [Primary, number][]).map(([k, v]): [string, number, boolean, string] => [PRIMARY_NAMES[k], v, game.ch.prim[k] >= v, `você tem ${game.ch.prim[k]}`])], minha = !t.classes || t.classes.includes(game.ch.d.cls);
+  const falta = !minha || l.some((q) => !q[2]);
+  return (
+    <div className={falta ? "exige falta" : "exige"}>
+      <b>{falta ? "Você ainda não pode usar" : "Exige"}</b>
+      <ul>
+        {l.map(([nome, v, ok, tem]) => <li key={nome} className={ok ? "ok" : "nao"}>{nome} <strong>{v}</strong>{!ok && <small>{tem}</small>}</li>)}
+        {t.classes && (t.classes.length < 3 || !minha) && <li className={minha ? "ok" : "nao"}>Só <strong>{t.classes.map((c) => CLASSES[c].name).join(", ")}</strong></li>}
+      </ul>
+    </div>
+  );
+}
 export function ItemInfo({ game, hud, it, from, price, botao, resto }: P & { it: ItemInstance; from: From | "loja" | "obra"; price?: number; botao?: boolean; resto?: boolean }) {
-  const t = tpl(it.tpl), eu = game.ch.d.cls, st = statsDe(eu, itemStats(it)), can = !t.slot || meetsReq(it, game.ch.prim, hud.level, game.ch.d.cls);
+  const t = tpl(it.tpl), eu = game.ch.d.cls, st = statsDe(eu, itemStats(it));
   const keys = Object.keys(st) as StatKey[];
   const base = new Set<string>(Object.keys(t.base ?? {}).map((k) => statDe(eu, k as StatKey))), lenda = lendaDe(it.tpl);
   return (
@@ -116,6 +131,7 @@ export function ItemInfo({ game, hud, it, from, price, botao, resto }: P & { it:
       {!resto && <h5 style={{ color: GRADE_COLOR[it.grade ?? "comum"] }}>{itemName(it)}</h5>}
       {it.por && <p className="obra-de">Obra de <b>{it.por}</b></p>}
       {!resto && <p className="dim">{t.kind === "acc" ? `${SLOT_NAME[t.slot!]} · acessório · nível ${t.level}` : t.slot ? `${SLOT_NAME[t.slot]} · ${GRADE_NAME[it.grade ?? "comum"]} · nível ${t.level}` : t.banquete ? "Banquete" : t.petisco ? "Petisco" : t.comida ? "Prato" : t.tonico ? "Tônico" : t.kind === "potion" ? "Poção" : "Material"}</p>}
+      {!resto && <Exige game={game} hud={hud} it={it} />}
       {t.engrave && <RunaDa id={t.id} eu={eu} />}
       {t.desc && <p>{descDe(t, game.ch.d.level)}</p>}
       {t.arm && !resto && <p className="arm"><b>{MAOS[t.maos ?? "duas"]}</b>: um golpe a cada {t.arm.time.toLocaleString("pt-BR")} s{t.arm.range > 1 ? `, alcance ${t.arm.range}` : ""}</p>}
@@ -123,14 +139,8 @@ export function ItemInfo({ game, hud, it, from, price, botao, resto }: P & { it:
       <Encaixes it={it} eu={eu} />
       {t.set && <SetInfo id={t.set} n={game.ch.sets[t.set] ?? 0} magic={!!CLASSES[game.ch.d.cls].magic} />}
       {lenda && <p className={(it.desp ?? 0) >= DESPERTAR_MAX ? "good" : "dim"}>{(it.desp ?? 0) >= DESPERTAR_MAX ? "Desperta: " : `Adormecida, ${it.desp ?? 0} de ${DESPERTAR_MAX} passos. No fim: `}{lenda.poder}</p>}
-      {it.mae && <p className="mae" style={{ color: GRADE_COLOR[it.mae.grade] }}><b>Maestria {NOME_MAE[it.mae.grade]}</b> {fmtStat(statDe(eu, it.mae.stat), it.mae.value)}</p>}
+      {it.mae && <p className="mae" style={{ color: GRADE_COLOR[it.mae.grade] }}><b>Maestria {NOME_MAE[it.mae.grade][0]}</b> {fmtStat(statDe(eu, it.mae.stat), it.mae.value)}</p>}
       {t.slot?.startsWith("ring") && (t.base?.critDmg || t.base?.critRate) && <p className="dim">Teto dos 4 anéis juntos: {t.base.critDmg ? "33% de dano crítico" : "10% de taxa crítica"}</p>}
-      {t.req && (
-        <p className={can ? "dim" : "bad"}>
-          Requer {[`nível ${t.level}`, ...Object.entries(t.req).map(([k, v]) => `${v} de ${PRIMARY_NAMES[k as Primary]}`)].join(", ")}
-          {t.classes && t.classes.length < 3 ? ` · só ${t.classes.map((c) => CLASSES[c].name).join(" e ")}` : ""}
-        </p>
-      )}
       {t.kind === "material" && from !== "obra" && <OndeUsar game={game} hud={hud} id={t.id} botao={botao} />}
       {price !== undefined ? <p className="price"><Coins n={price} /></p> : from === "bag" && <p className="price dim">Vale <Coins n={game.sellPrice(it) * it.qty} /></p>}
     </div>
@@ -221,6 +231,7 @@ export function Character({ game, hud, start, drag }: P & { start: Start; drag: 
       </div>
       <div className="accs">{ACCS_ROW.map(cell)}</div>
       <p className="who">{hud.cls}, nível {hud.level}</p>
+      {game.ch.d.fant && <small className="dim fant-aviso">De fantasia: o equipamento vale, mas não aparece.</small>}
       {Object.entries(game.ch.sets).filter(([, n]) => n > 1).map(([id, n]) => (
         <p key={id} className="setline" {...tipFor(() => <SetInfo id={id} n={n} magic={!!CLASSES[game.ch.d.cls].magic} />)}>Conjunto {CONJUNTO[id].de}, {n} de 6 peças</p>
       ))}

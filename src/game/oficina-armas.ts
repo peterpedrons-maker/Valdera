@@ -3,6 +3,7 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import { buildAdaga, buildGarra } from "./armas-ladino";
 import { buildAlaude, buildFlauta } from "./armas-bardo";
 import { buildBaculo, buildCetro, buildLivro, buildLivroFechado, buildSineta, temaS } from "./armas-suporte";
+import { armaNatal, bolaNatal, maracaNatal, TEMA_NATAL, V_NATAL } from "./armas-natal";
 import { bainhaSimples, buildAlabarda, buildAparo, buildBola, buildBroquel, buildClava, buildCorrente, buildCurta, buildEstandarte, buildFoice, buildLanterna, buildLonga, buildMangual, buildMaraca, buildMarreta, buildPano, buildRelicario, buildTomo } from "./armas-maos";
 import { alongZ, blade, carved, ext, offhandGeometry, paintGeo, weaponGeometry, type Geo, type V3, type WeaponId } from "./rig";
 import { box, cone, ell, markShiny, ring, type Prim } from "./sculpt";
@@ -42,6 +43,7 @@ const taper = (a: number, tip: number) => (t: number) => (1 - a * t) * (t < 1 - 
 const dente = (t: number, n: number) => (t * n) % 1;
 
 const T: Record<number, Tema> = {
+  60: TEMA_NATAL, // fantasia (armas-natal.ts)
   // ------------------------------------------------------------ 30 · Mina do Corvo: penas pretas, bico e âmbar
   30: {
     fio: ["#7c86a4", "#2b2e3a"], g: "#3c4152", gd: "#23252d", w: "#3a2c26", r: "#4a3020", r2: "#c99a45", x: "#ffb02e",
@@ -493,7 +495,7 @@ export function buildEsquerda(m: number, v: number): Geo {
   return buildLanterna(s, v);
 }
 // as peças soltas de uma arma: a bola e a corrente do mangual, o pano do estandarte
-export function buildSolta(id: WeaponId, v: number, k = 0): Geo { const s = suporte(v); return id === "banner" ? buildPano(s, v, T[v]) : k ? buildCorrente(s) : buildBola(s, v, T[v]); }
+export function buildSolta(id: WeaponId, v: number, k = 0): Geo { const s = suporte(v); return id === "banner" ? buildPano(s, v, T[v]) : k ? buildCorrente(s) : v === V_NATAL ? bolaNatal() : buildBola(s, v, T[v]); }
 export const suporte = (v: number) => temaS(v, temaDe(v));
 export const livroTema = (v: number, fechado = false): Geo => (fechado ? buildLivroFechado : buildLivro)(suporte(v));
 const temaDe = (v: number) => T[v] ?? T[34];
@@ -530,6 +532,7 @@ function gume(t: Tema, k: number, z: number): Geo[] {
 const haste = (t: Tema, a: number, b: number, r: number, aneis: number[]): Prim[] => [cone([0, 0, a], [0, 0, b], r, r * 0.94, t.w, 0.004), ...aneis.map((z) => ell([0, 0, z], [r * 1.35, r * 1.35, 0.02], t.r, 0.005)), ...aneis.slice(0, 1).map((z) => ell([0, 0, z + 0.03], [r * 1.4, r * 1.4, 0.008], t.r2, 0.002))];
 
 export function buildTema(id: WeaponId, v: number): Geo {
+  if (v === V_NATAL) { const g = id === "maracas" ? maracaNatal() : armaNatal(id); if (g) return g; }
   if (id === "crozier") return buildBaculo(suporte(v));
   if (id === "bell") return buildSineta(suporte(v), v);
   if (id === "lute") return buildAlaude(suporte(v), v);

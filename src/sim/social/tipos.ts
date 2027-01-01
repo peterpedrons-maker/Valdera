@@ -21,6 +21,7 @@ export interface Ficha {
   titulo?: string | null; // o título de conquista que ele escolheu levar junto do nome
   cls: ClassId;
   ap?: Aparencia;
+  fant?: string | null; // a fantasia vestida
   nv: number;
   papel: Papel;
   online: boolean;

@@ -4,6 +4,7 @@ import { faz, ferrLv, pegaFerr, tem } from "./coleta";
 import { chisel, desperta, dissolve, engrave, passaReforco, refine } from "./craft";
 import { ITEM_TPL, tpl } from "./data/items";
 import { SKILL } from "./data/skills";
+import { fantasiaDe, presenteDe } from "./data/fantasias";
 import { VILAS, VOLTA } from "./data/lugares";
 import { montariaDe } from "./data/montarias";
 import { addItem } from "./inventory";
@@ -88,6 +89,9 @@ export const ACOES: Record<string, (q: Quem, ...a: unknown[]) => Resposta> = {
   // ---- conquistas
   premio: ({ ch }, id) => (txt(id) ? (premia(ch, id) as unknown as Resposta) : nao("")),
   titulo: ({ ch }, id) => { if (id === null || id === undefined) return delete ch.d.titulo, sim(); if (txt(id) && ch.d.arTits?.includes(id)) return (ch.d.titulo = id), sim(); const c = txt(id) ? CONQ.get(id) : null; return c?.titulo && cumpriu(ch.d, c) ? ((ch.d.titulo = c.id), sim()) : nao("Esse título ainda não é seu."); },
+  // ---- fantasias: só aparência. O presente vale enquanto estiver sendo entregue, uma vez por personagem
+  presente: ({ ch }, id) => { const f = presenteDe(ch.d); return f && f.id === id ? ((ch.d.fants = [...(ch.d.fants ?? []), f.id]), sim()) : nao(ch.d.fants?.includes(id as string) ? "Você já pegou este presente." : "Este presente não está mais sendo entregue."); },
+  fantasia: ({ ch }, id) => { if (id === null || id === undefined) return (ch.d.fant = null), sim(); return txt(id) && fantasiaDe(id) && ch.d.fants?.includes(id) ? ((ch.d.fant = id), sim()) : nao("Essa fantasia ainda não é sua."); },
   abre: (q, uid) => (txt(uid) && !q.W.me.dead ? (abre(q.ch, uid, q.rng) as unknown as Resposta) : nao("")),
   // ---- balcão
   compra: ({ ch, perto }, npc, id, n) => {

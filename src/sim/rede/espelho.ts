@@ -68,7 +68,7 @@ export class Espelho extends TileWorld {
   quadro(q: Quadro) {
     if (!this.aberto) { if (q.d) Object.assign(this.ch.d, q.d); return; }
     if (q.h !== undefined) this.hora = Math.abs(q.h - this.hora) > 0.4 ? q.h : this.hora + (q.h - this.hora) * 0.2; // acerta o relógio sem dar tranco
-    if (q.d) { const c = this.ch.d, veste = () => JSON.stringify([c.equip, c.cls, c.ap, c.level]), era = veste(); Object.assign(c, q.d); if (veste() !== era) this.roupa++; const so = Object.keys(q.d); if (so.some((k) => !["hp", "mp", "xp"].includes(k))) this.ch.recompute(), this.mudou++; }
+    if (q.d) { const c = this.ch.d, veste = () => JSON.stringify([c.equip, c.cls, c.ap, c.level, c.fant ?? null]), era = veste(); Object.assign(c, q.d); if (veste() !== era) this.roupa++; const so = Object.keys(q.d); if (so.some((k) => !["hp", "mp", "xp"].includes(k))) this.ch.recompute(), this.mudou++; }
     for (const b of q.chega ?? []) this.nasce(b);
     for (const p of q.p ?? []) {
       const m = this.porId.get(p[0]);

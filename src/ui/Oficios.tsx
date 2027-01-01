@@ -7,9 +7,10 @@ import { CAPRICHO, chanceMaestria, forcaMaestria } from "@/sim/loot";
 import { achadoDe, folgaDe, ehEquip, ferrLv, nomeDe, oddsDe, quantoPra, tem, xpObra, oficioLv, oficioXp, proxFerr, quanto, rende } from "@/sim/coleta";
 import { FERRAMENTA, NIVEL_T, GRAUS, NOME_F, OFICIOS, OFICIO_MAX, RECEITAS, RECURSO, REGIOES, xpOficio, type OficioId, type Oficina, type Receita } from "@/sim/data/oficios";
 import { ITEM_TPL, iconOf } from "@/sim/data/items";
-import { GRADE_COLOR, GRADE_NAME } from "@/sim/stats";
+import { GRADE_COLOR } from "@/sim/stats";
 import type { ItemInstance } from "@/sim/types";
-import { ItemInfo, NOME_MAE } from "./Windows";
+import { ItemInfo } from "./Windows";
+import { NOME_MAE, nomeItem } from "@/sim/stats";
 import { Btn, Check, Coins, Icon, tipFor } from "./kit";
 import type { P } from "./Hud";
 
@@ -168,7 +169,7 @@ export function Bancada({ game, hud, em, longe }: P & { em: Oficina; longe?: boo
       setObra(null);
       game.fazReceita(r, obra.q, obra.c, (f) => {
         if (!f.ok) return;
-        setFeito({ t: f.peca ? `Saiu ${GRADE_NAME[f.peca.grade!]}${f.peca.sockets! > 1 ? ", com dois encaixes" : ""}, maestria ${NOME_MAE[f.peca.mae?.grade ?? "encantado"]}!` : `Pronto: ${f.text}`, cor: f.peca && GRADE_COLOR[f.peca.mae?.grade ?? f.peca.grade!], k: Math.random() });
+        setFeito({ t: f.peca ? `Saiu ${nomeItem(f.peca)}${f.peca.sockets! > 1 ? ", com dois encaixes" : ""}!` : `Pronto: ${f.text}`, cor: f.peca && GRADE_COLOR[f.peca.mae?.grade ?? f.peca.grade!], k: Math.random() });
         setN(1);
         if (presa === r.id) poeFixa(null);
       });
@@ -243,8 +244,8 @@ export function Bancada({ game, hud, em, longe }: P & { em: Oficina; longe?: boo
             {peca ? <details className="obra" open={!matchMedia("(max-width: 979px), (max-height: 559px)").matches}><summary>Como ela sai</summary><ItemInfo game={game} hud={hud} it={peca} from="loja" /><p className="dim">Pode sair Raro ({Math.round(od!.raro)}%), Heroico ({Math.round(od!.heroico)}%) ou com dois encaixes ({Math.round(od!.dois)}%). Ofício mais alto aumenta as três.</p></details> : <p>{desc(r.sai[0])}</p>}
             {cm && (
               <section className="maestria" aria-label="Maestria">
-                <h5>Maestria <small>toda peça feita à mão ganha uma: um atributo a mais, que item caído não tem</small></h5>
-                <ul>{(["encantado", "raro", "heroico", "lendario"] as const).map((g) => <li key={g} style={{ color: GRADE_COLOR[g] }}><b>{cm[g].toLocaleString("pt-BR")}%</b>{NOME_MAE[g]}</li>)}</ul>
+                <h5>Maestria <small>toda peça feita à mão ganha uma: um atributo a mais, que item caído não tem, e a palavra dela no nome</small></h5>
+                <ul>{(["encantado", "raro", "heroico", "lendario"] as const).map((g) => <li key={g} style={{ color: GRADE_COLOR[g] }}><b>{cm[g].toLocaleString("pt-BR")}%</b>{NOME_MAE[g][0]}</li>)}</ul>
                 {fino && <div className="capricho"><span>Caprichar <small>gasta {nomeDe(fino)} (você tem {tem(ch, fino)})</small></span><div role="radiogroup" aria-label="Capricho">{CAPRICHO.map((c, i) => <button key={i} role="radio" aria-checked={capV === i} className={capV === i ? "on" : ""} disabled={c > 0 && c > sobra} onClick={() => (sfx.click(), setCap(i))}>{c || "Não"}</button>)}</div></div>}
                 <p className="dim">{folgaDe(ch, r!) < 25 ? `Cada nível de ${OFICIOS[r!.of].nome} acima do ${r!.nivel} melhora a chance e a força. Hoje: +${Math.round((forcaMaestria(folgaDe(ch, r!)) - 1.3) * 100)}% de força, de 50%.` : "O seu ofício já dá a maestria mais forte que esta peça aguenta."}</p>
               </section>

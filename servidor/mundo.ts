@@ -30,7 +30,7 @@ import { Luta } from "./luta";
 export interface Linha { manda(m: DoServidor): void; derruba(texto: string): void }
 interface Dentro { id: string; conta: string; linha: Linha; ch: Character; rev: number; sujo: boolean; f: Ficha; lado: number; anda: boolean; golpe: number; montaria: string | null; ult: number; saldo: number; ve: Map<string, string>; visao: number; foi: string }
 const CELA = VISTA;
-const SOLTAS = new Set(["atributo", "sobe", "caminho", "barra", "trocaBarra", "viu", "usaMontaria"]); // não mexem na mochila: valem até no meio de uma troca
+const SOLTAS = new Set(["atributo", "sobe", "caminho", "barra", "trocaBarra", "viu", "usaMontaria", "presente", "fantasia"]); // não mexem na mochila: valem até no meio de uma troca
 export class Mundo {
   dentro = new Map<string, Dentro>();
   C: Central;
@@ -96,7 +96,7 @@ export class Mundo {
     return true;
   }
   // ------------------------------------------------------------------ personagens da conta
-  lista(conta: string): Boneco[] { return this.b.bonecos(conta).map((q) => { const d = JSON.parse(q.dados) as CharacterData; return { id: q.id, nome: q.nome, cls: q.cls, nv: q.nv, ap: d.ap, equip: trocaVeste(d.equip), mapa: d.mapa ?? "vale" }; }); }
+  lista(conta: string): Boneco[] { return this.b.bonecos(conta).map((q) => { const d = JSON.parse(q.dados) as CharacterData; return { id: q.id, nome: q.nome, cls: q.cls, nv: q.nv, ap: d.ap, fant: d.fant ?? null, equip: trocaVeste(d.equip), mapa: d.mapa ?? "vale" }; }); }
   cria(conta: string, nome: string, cls: ClassId, ap?: Aparencia): string | null {
     nome = nome.trim().normalize("NFC");
     if (!NOME.test(nome)) return "O nome tem de 3 a 14 letras, sem espaço nem número.";
@@ -125,7 +125,7 @@ export class Mundo {
     const d = this.arruma(JSON.parse(q.dados) as CharacterData), ch = new Character(d);
     semeia(d);
     ch.learn(); // habilidade que entrou no jogo depois que ele passou do nível dela (Chamar Montaria, Retorno): aprende ao entrar
-    const f: Ficha = { id, nome: d.name, titulo: tituloDe(d), cls: d.cls, ap: d.ap, nv: d.level, papel: this.C.contas.get(id)?.f.papel ?? PAPEL_DE[d.cls], online: true, visto: 0, mapa: d.mapa ?? "vale", lugar: "", cidade: false, x: 0, z: 0, hp: d.hp, hpMax: ch.stats.hpMax, mp: d.mp, mpMax: ch.stats.mpMax, equip: d.equip };
+    const f: Ficha = { id, nome: d.name, titulo: tituloDe(d), cls: d.cls, ap: d.ap, fant: d.fant ?? null, nv: d.level, papel: this.C.contas.get(id)?.f.papel ?? PAPEL_DE[d.cls], online: true, visto: 0, mapa: d.mapa ?? "vale", lugar: "", cidade: false, x: 0, z: 0, hp: d.hp, hpMax: ch.stats.hpMax, mp: d.mp, mpMax: ch.stats.mpMax, equip: d.equip };
     const e: Dentro = { id, conta, linha, ch, rev: q.rev, sujo: false, f, lado: 0, anda: false, golpe: 0, montaria: null, ult: 0, saldo: 0, ve: new Map(), visao: -1, foi: "" };
     this.dentro.set(id, e);
     linha.manda({ t: "dentro", eu: id, rev: e.rev, d, hora: Date.now() });
@@ -179,7 +179,7 @@ export class Mundo {
     e.lado = w.facing, e.anda = w.t < 1, e.golpe = J.golpes, e.montaria = J.W.montado?.id ?? null;
     const c = `${mapa}${this.L!.copiaDe(e.id)?.n ?? ""}:${Math.floor(x / CELA)}:${Math.floor(z / CELA)}`;
     if (c !== e.foi) this.tiraDaCasa(e), (e.foi = c), (this.casas.get(c) ?? this.casas.set(c, new Set()).get(c)!).add(e);
-    this.C.atualiza(e.id, { mapa, x, z, hp: Math.ceil(d.hp), hpMax: s.hpMax, mp: Math.floor(d.mp), mpMax: s.mpMax, nv: d.level, titulo: tituloDe(d), fac: d.fac ?? null, pat: patenteDe(d.honra), rep: repDe(d.rep), cls: d.cls, ap: d.ap, equip: d.equip, cidade: mapa !== "masmorra" && this.chao!.gente.filter(([, a, b]) => Math.abs(a - w.x) < 30 && Math.abs(b - w.z) < 30).length >= 3 });
+    this.C.atualiza(e.id, { mapa, x, z, hp: Math.ceil(d.hp), hpMax: s.hpMax, mp: Math.floor(d.mp), mpMax: s.mpMax, nv: d.level, titulo: tituloDe(d), fac: d.fac ?? null, pat: patenteDe(d.honra), rep: repDe(d.rep), cls: d.cls, ap: d.ap, fant: d.fant ?? null, equip: d.equip, cidade: mapa !== "masmorra" && this.chao!.gente.filter(([, a, b]) => Math.abs(a - w.x) < 30 && Math.abs(b - w.z) < 30).length >= 3 });
     { const t = this.C.arena.tem.get(e.id); if (t && t.length !== (d.arTits?.length ?? 0)) (d.arTits = [...t]), (e.sujo = true); } // título da arena: quem guarda é a Central, e a ficha leva junto
     J.W.guildaId = this.C.contas.get(e.id)?.guilda ?? null;
     J.W.tanque = !!this.C.grupoDe(e.id) && e.f.papel === "tanque";
@@ -214,7 +214,7 @@ export class Mundo {
   private tiraDaCasa(e: Dentro) { const s = this.casas.get(e.foi); if (s) { s.delete(e); if (!s.size) this.casas.delete(e.foi); } e.foi = ""; }
 
   // ------------------------------------------------------------------ o que cada um enxerga, dez vezes por segundo
-  private aparencia(o: Dentro) { const g = this.C.guildaDe(o.id), eq = Object.entries(o.f.equip).map(([k, i]) => k + i.tpl + (i.refine ?? 0)).join(); return `${o.f.nv}|${o.f.fac ?? ""}${o.f.pat ?? 0}${o.f.rep ?? 0}|${o.f.titulo ?? ""}|${o.f.ap ? Object.values(o.f.ap).join() : ""}|${eq}|${g?.sigla ?? ""}|${g ? Object.values(g.brasao).join() : ""}|${this.C.bancas.get(o.id)?.nome ?? ""}|${o.montaria ?? ""}`; }
+  private aparencia(o: Dentro) { const g = this.C.guildaDe(o.id), eq = Object.entries(o.f.equip).map(([k, i]) => k + i.tpl + (i.refine ?? 0)).join(); return `${o.f.nv}|${o.f.fac ?? ""}${o.f.pat ?? 0}${o.f.rep ?? 0}|${o.f.titulo ?? ""}|${o.f.ap ? Object.values(o.f.ap).join() : ""}|${o.f.fant ?? ""}|${eq}|${g?.sigla ?? ""}|${g ? Object.values(g.brasao).join() : ""}|${this.C.bancas.get(o.id)?.nome ?? ""}|${o.montaria ?? ""}`; }
   private perto(o: Dentro): Perto { const g = this.C.guildaDe(o.id); return { ...fichaVista(o.f), guilda: g ? { nome: g.nome, sigla: g.sigla, brasao: g.brasao } : null, banca: this.C.bancas.get(o.id)?.nome ?? null, x: o.f.x, z: o.f.z, lado: o.lado, montaria: o.montaria }; }
   passo(agora = Date.now()) {
     this.C.passa(agora);
@@ -285,7 +285,7 @@ export class Mundo {
     if (this.C.ocupada(id)) return null; // com mercadoria na mesa ou no balcão, quem manda na mochila é só a Central
     const a = e.ch.d; if (d.name !== a.name || d.version !== 1 || !Array.isArray(d.inv) || d.inv.length > INV_W * INV_H || typeof d.gold !== "number" || !(d.gold >= 0)) return "Personagem inválido.";
     try { const novo = new Character(this.arruma(structuredClone(d))); Object.assign(a, novo.d), e.ch.recompute(); } catch { return "Personagem inválido."; }
-    e.sujo = true, this.C.atualiza(id, { nv: a.level, cls: a.cls, ap: a.ap, equip: a.equip, hpMax: e.ch.stats.hpMax, mpMax: e.ch.stats.mpMax });
+    e.sujo = true, this.C.atualiza(id, { nv: a.level, cls: a.cls, ap: a.ap, fant: a.fant ?? null, equip: a.equip, hpMax: e.ch.stats.hpMax, mpMax: e.ch.stats.mpMax });
     return null;
   }
   // grava tudo o que mudou de uma vez: numa troca, os dois lados vão pro disco juntos

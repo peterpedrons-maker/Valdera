@@ -11,7 +11,7 @@ import type { Aviso, Banca, Brasao, Ficha, Pedido, Visao } from "../sim/social/t
 const ATRASO = 0.17, ANDO_S = 0.1, PARADO_S = 1, GUARDA_S = 5, SALTO = 9;
 // o que o jogo precisa saber de um corpo pra desenhar, venha ele do ensaio ou do servidor
 export interface Corpo {
-  id: string; nome: string; titulo?: string | null; cara: string; d: Pick<CharacterData, "cls" | "equip" | "ap">;
+  id: string; nome: string; titulo?: string | null; cara: string; d: Pick<CharacterData, "cls" | "equip" | "ap" | "fant">;
   pos: { x: number; y: number; z: number }; facing: number; anda: boolean; luta: boolean; golpe: number; caido: boolean; vida: number; fala: string; montaria: string | null; fac?: Lado | null; pat?: number; rep?: number;
 }
 export class Vizinho implements Corpo {
@@ -23,9 +23,9 @@ export class Vizinho implements Corpo {
   constructor(p: Perto) { (this.id = p.id), (this.nome = p.nome), (this.nv = p.nv), (this.guilda = p.guilda), (this.banca = p.banca), (this.montaria = p.montaria), (this.d = p), (this.pos.x = p.x), (this.pos.z = p.z), (this.facing = p.lado); this.troca(p); }
   // mudou de roupa, de nível ou de guilda
   troca(p: Perto) {
-    (this.nome = p.nome), (this.titulo = p.titulo ?? null), (this.nv = p.nv), (this.guilda = p.guilda), (this.banca = p.banca), (this.montaria = p.montaria), (this.d = { cls: p.cls, equip: p.equip, ap: p.ap });
+    (this.nome = p.nome), (this.titulo = p.titulo ?? null), (this.nv = p.nv), (this.guilda = p.guilda), (this.banca = p.banca), (this.montaria = p.montaria), (this.d = { cls: p.cls, equip: p.equip, ap: p.ap, fant: p.fant });
     (this.fac = p.fac ?? null), (this.pat = p.pat ?? 0), (this.rep = p.rep ?? 0);
-    this.cara = JSON.stringify([p.cls, p.ap, Object.entries(p.equip).map(([k, i]) => k + i.tpl)]);
+    this.cara = JSON.stringify([p.cls, p.ap, p.fant ?? "", Object.entries(p.equip).map(([k, i]) => k + i.tpl)]);
   }
   get caido() { return this.vida <= 0; }
   get luta() { return this.brigaT > 0; }
@@ -103,14 +103,14 @@ export class Rede {
   private vT = 0;
   get espera() { return Math.max(0, (this.v?.troca?.espera ?? 0) - (performance.now() / 1000 - this.vT)); }
   get visao(): Visao { return this.v ?? { eu: this.euFicha(), grupo: null, amigos: [], ignorados: [], guilda: null, convites: [], anuncios: [], troca: null, banca: null, sorteios: [], fila: null, chamada: null, dentro: null }; }
-  private euFicha(): Ficha { const { d, stats: s } = this.g.ch, w = this.g.me(); return { id: this.linha.eu ?? "eu", nome: d.name, cls: d.cls, ap: d.ap, nv: d.level, papel: PAPEL_DE[d.cls], online: true, visto: 0, ...this.g.onde(), x: w.x, z: w.z, hp: d.hp, hpMax: s.hpMax, mp: d.mp, mpMax: s.mpMax, equip: d.equip }; }
+  private euFicha(): Ficha { const { d, stats: s } = this.g.ch, w = this.g.me(); return { id: this.linha.eu ?? "eu", nome: d.name, cls: d.cls, ap: d.ap, fant: d.fant, nv: d.level, papel: PAPEL_DE[d.cls], online: true, visto: 0, ...this.g.onde(), x: w.x, z: w.z, hp: d.hp, hpMax: s.hpMax, mp: d.mp, mpMax: s.mpMax, equip: d.equip }; }
 
   // ------------------------------------------------------------------ o que as janelas perguntam (o mesmo que a Central responde quando ela mora aqui)
   contas = { get: (id: string): { f: Ficha } | undefined => {
     const q = this.gente.get(id), v = this.v, f = v?.grupo?.membros.find((m) => m.id === id) ?? v?.amigos.find((m) => m.id === id) ?? v?.guilda?.membros.find((m) => m.id === id)?.f ?? (v?.eu.id === id ? v.eu : undefined);
     if (!q) return f && { f };
     const o = this.g.onde(), base: Ficha = f ?? { id, nome: q.nome, cls: q.d.cls, nv: q.nv, papel: PAPEL_DE[q.d.cls], online: true, visto: 0, ...o, x: 0, z: 0, hp: q.vida * 100, hpMax: 100, mp: 0, mpMax: 1, equip: {} };
-    return { f: { ...base, fac: q.fac, pat: q.pat, rep: q.rep, ap: q.d.ap, equip: q.d.equip, nv: q.nv, x: Math.round(q.pos.x), z: Math.round(q.pos.z) } };
+    return { f: { ...base, fac: q.fac, pat: q.pat, rep: q.rep, ap: q.d.ap, fant: q.d.fant, equip: q.d.equip, nv: q.nv, x: Math.round(q.pos.x), z: Math.round(q.pos.z) } };
   } };
   bancas = {
     has: (id: string) => (id === "eu" || id === this.linha.eu ? !!this.v?.banca : !!this.gente.get(id)?.banca),

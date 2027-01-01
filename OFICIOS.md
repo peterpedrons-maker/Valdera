@@ -40,7 +40,8 @@ Todo personagem pode aprender todos. Cada um tem nível próprio, de 1 a 100, e 
 ### Como é coletar
 
 - Clica na árvore, no veio ou na planta: o personagem vai até lá e trabalha sozinho, de **3 a 6 segundos** por vez. Andar ou apanhar interrompe.
-- Cada ponto dá de 2 a 4 coletas, some e volta depois de **1 a 4 minutos**, em outro lugar da mesma região. Não dá pra ficar parado num só.
+- Cada ponto dá de 2 a 4 coletas, some e volta depois de **1 a 4 minutos**, em outro lugar. Não dá pra ficar parado num só.
+- **Metade fica, metade anda** (pedido do dono, 01/01/2027). Toda área tem sempre metade dos pontos dela. A outra metade passeia entre as áreas do mesmo mapa, material e nível: uma em cada três fica **farta**, e de 25 em 25 a 35 em 35 minutos o sorteio troca. Ponto parado há 10 a 25 minutos também muda de lugar sozinho. Nada se mexe a menos de 30 passos de um jogador. O total no mundo não muda.
 - **Achado:** cerca de 1 em 40 coletas rende a versão rara do recurso. No nível 100 do ofício, 1 em 20.
 - Os pontos melhores ficam no meio dos monstros. Quem quer coletar sossegado pega o básico.
 
@@ -341,10 +342,10 @@ Quatro linhas, com o nome dos degraus de uma guilda. Dados em `src/sim/data/fabr
 
 - Cada linha tem as **10 armas, o escudo e as 6 peças nos 4 materiais**: 35 itens, 140 no total. Nenhum deles cai de monstro.
 - **Números:** a base é a do comum do mesmo nível. A arma leva metade do atributo extra de uma arma de masmorra, e o conjunto, 60% do bônus de um de masmorra.
-- **Maestria:** toda peça feita à mão traz a de quem fez, e item caído de monstro nunca tem. É um atributo a mais, por fora dos bônus da raridade da peça, com raridade e cor próprias: verde, azul, roxa ou dourada.
+- **Maestria:** toda peça feita à mão traz a de quem fez, e item caído de monstro nunca tem. É um atributo a mais, por fora dos bônus da raridade da peça, com raridade própria, em quatro degraus: **Firme, Nobre, Sublime e Imortal** (verde, azul, roxo e dourado). A palavra entra no nome da peça, antes da linha: Montante Sublime de Mestre, Botas Imortais de Grão-Mestre (pedido do dono, 01/01/2027: nome que faça sentido, não cor).
   Arma e luva puxam pra ataque; elmo, peito, perna e escudo, pra vida e defesa; bota, pra velocidade e esquiva (`MAE_POOL`, `loot.ts`).
   - **Ofício:** cada nível acima do que a receita pede melhora a chance (até 30 níveis) e a força (2% por nível, até +50%).
-  - **Capricho:** na hora de fazer dá pra gastar 1, 3 ou 6 **achados raros** do ofício e do grau da peça. Sem folga nem capricho: 75,5% verde, 20% azul, 4% roxa, 0,5% dourada. Com 30 níveis de folga e capricho cheio: 17,2%, 52%, 26% e 4,8%. As chances exatas aparecem na bancada, antes de fazer.
+  - **Capricho:** na hora de fazer dá pra gastar 1, 3 ou 6 **achados raros** do ofício e do grau da peça. Sem folga nem capricho: 75,5% Firme, 20% Nobre, 4% Sublime, 0,5% Imortal. Com 30 níveis de folga e capricho cheio: 17,2%, 52%, 26% e 4,8%. As chances exatas aparecem na bancada, antes de fazer.
   - Peça feita antes de a maestria existir ganhou a verde.
 - **A vantagem é a certeza:** sai sempre Encantado e sempre com **um encaixe**. A chance de sair Raro (15% a 45%), Heroico (1% a 10%) e com dois
   encaixes (20% a 50%) cresce com o nível do ofício acima do que a receita pede.

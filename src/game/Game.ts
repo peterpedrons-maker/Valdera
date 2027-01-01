@@ -51,7 +51,7 @@ import { fighter } from "../sim/prova";
 import { Esqueleto } from "./esqueleto";
 import { colorOf, respiro } from "../sim/bicho";
 import { Critters } from "./critters";
-import { trajeDe } from "./aparencia";
+import { brilhaDe, trajeDe } from "./aparencia";
 import { nomeClasse } from "../sim/data/aparencia";
 import { HERO_SCALE, Hero } from "./hero";
 import { malesDe, type Mal } from "../sim/males";
@@ -232,7 +232,7 @@ const shortName = (n: string) => (n.length <= 14 ? n : n.split(" ").slice(0, 2).
 
 // habilidades em que a arma corta o ar: só nelas (e no golpe comum) a lâmina deixa rastro
 // o que no online já aparece feito antes de o servidor responder
-const NA_HORA = new Set("equipa tira move arruma atributo sobe caminho barra trocaBarra joga guarda retira ouro usaMontaria viu".split(" "));
+const NA_HORA = new Set("equipa tira move arruma atributo sobe caminho barra trocaBarra joga guarda retira ouro usaMontaria viu fantasia presente".split(" "));
 type Volta = (r: CraftResult) => void;
 const CORTAM = new Set("sangria revide totem-guerra brutal giro rasteira quebra triplo linha sagrado aurora graca machadada ceifada salto dilacerar frenesi machado-voa talho arremate rasgo colheita punhalada".split(" "));
 
@@ -913,7 +913,7 @@ export class Game {
     if (r.ok) this.esperam.set(n, (q) => { if (!q.ok && q.reason) this.warn(q.reason); });
   }
   applyLook() {
-    this.doll.brilha(this.doll.hero, () => tinge(this.doll.hero, this.ch.d.equip));
+    this.doll.brilha(this.doll.hero, () => tinge(this.doll.hero, brilhaDe(this.ch.d)));
     this.cena?.aquece(this.ch.d.cls);
     this.shots?.aquece(this.ch.d.cls);
     const d = this.ch.d, { w, app, look, shield } = trajeDe(d);
@@ -1148,7 +1148,7 @@ export class Game {
           const m = f.peca.mae?.grade ?? "encantado", g = GRADES.indexOf(m) > GRADES.indexOf(f.peca.grade!) ? m : f.peca.grade!, cor = GRADE_COLOR[g];
           this.toast(f.peca.tpl, nomeItem(f.peca), cor);
           this.hero.glow(cor);
-          if (g !== "encantado") this.vfx.ring(this.pos, 1.8, 0.6, cor, 0.3), (g === "heroico" || g === "lendario") && (vinheta("raro"), this.show("Obra caprichada", tpl(f.peca.tpl).name));
+          if (g !== "encantado") this.vfx.ring(this.pos, 1.8, 0.6, cor, 0.3), (g === "heroico" || g === "lendario") && (vinheta("raro"), this.show("Obra caprichada", nomeItem({ ...f.peca, grade: undefined })));
         }
         r.em === "forja" ? sfx.forge() : r.em === "costura" ? sfx.costura() : r.em === "runas" ? toca("pedrinha papel@.12") : r.em === "cozinha" ? toca("fogo-arde*.6 talheres@.25") : toca("vidro pote@.12");
         if (f.subiu) this.subiuOficio(f.of, f.subiu);
@@ -1799,7 +1799,7 @@ export class Game {
   private litBlade(dt: number) {
     const B = (id: string) => !!this.world.buff(id), lua = this.ch.poder ? LENDA[this.ch.poder] : null;
     const luz = B("fulgor") || B("foco") ? "#ffb83a" : B("lamina-verde") ? "#8ad04a" : B("fio") || B("sangue-frio") ? "#6ac0ff" : B("furia") || B("sede-guerra") ? "#ff4a2a" : B("aguia") ? "#ffe07a" : lua ? lua.luz : null;
-    acende(this.hero, this.vfx, this.pos, this.time, dt, this.ch.d.equip, luz);
+    acende(this.hero, this.vfx, this.pos, this.time, dt, brilhaDe(this.ch.d), luz);
   }
 
   private contou(q: (typeof QUESTS)[number], n: number) {
@@ -2590,6 +2590,9 @@ export class Game {
       this.save();
     });
   }
+  // fantasia: só muda o que se vê. `vesteFantasia(null)` volta a mostrar o equipamento
+  vesteFantasia(id: string | null) { this.age("fantasia", [id], (r) => { if (r.ok) this.applyLook(), sfx.veste(false); }); }
+  pegaPresente(id: string, veste: boolean) { this.age("presente", [id], (r) => { if (r.ok) veste && this.vesteFantasia(id); }); }
   escolheMontaria(id: string) {
     this.age("usaMontaria", [id], (r) => r.ok && setTimeout(() => !this.world.montado && this.montaria(), 250)); // escolheu, já vem
   }

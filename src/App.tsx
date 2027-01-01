@@ -28,6 +28,8 @@ import { Chamada, Masmorras, NaFila } from "@/ui/Masmorras";
 import { BANCA_VAGAS } from "@/sim/social/regras";
 import { Conquistas } from "@/ui/Conquistas";
 import { Faccao } from "@/ui/Faccao";
+import { Fantasias, Presente } from "@/ui/Fantasias";
+import { presenteDe } from "@/sim/data/fantasias";
 import { Bag, Character, Help, ItemCard, Loot, Montarias, Options, Quests, Talk, type WinId } from "@/ui/Windows";
 
 export default function App() {
@@ -37,8 +39,8 @@ export default function App() {
 
 type Mode = "desk" | "port" | "land";
 const mode = (): Mode => (innerWidth >= 980 && innerHeight >= 560 ? "desk" : innerWidth > innerHeight ? "land" : "port");
-const KEY: Record<string, WinId> = { KeyC: "personagem", KeyK: "habilidades", KeyB: "mochila", KeyI: "mochila", KeyO: "oficios", KeyJ: "montarias", KeyU: "conquistas", KeyP: "social", KeyN: "masmorras", KeyV: "arena", KeyY: "faccao", KeyL: "missoes", KeyM: "mapa", KeyH: "ajuda" };
-const TITLE: Record<WinId, string> = { personagem: "Personagem", habilidades: "Habilidades", mochila: "Mochila", oficios: "Ofícios", montarias: "Montarias", conquistas: "Conquistas", faccao: "Facção", social: "Social", masmorras: "Masmorras de grupo", arena: "Arena", missoes: "Missões", mapa: "Mapa", opcoes: "Opções", conversa: "Conversa", ajuda: "Como jogar", prova: "Campo de Prova" };
+const KEY: Record<string, WinId> = { KeyC: "personagem", KeyK: "habilidades", KeyB: "mochila", KeyI: "mochila", KeyO: "oficios", KeyJ: "montarias", KeyT: "fantasias", KeyU: "conquistas", KeyP: "social", KeyN: "masmorras", KeyV: "arena", KeyY: "faccao", KeyL: "missoes", KeyM: "mapa", KeyH: "ajuda" };
+const TITLE: Record<WinId, string> = { personagem: "Personagem", habilidades: "Habilidades", mochila: "Mochila", oficios: "Ofícios", montarias: "Montarias", fantasias: "Fantasias", conquistas: "Conquistas", faccao: "Facção", social: "Social", masmorras: "Masmorras de grupo", arena: "Arena", missoes: "Missões", mapa: "Mapa", opcoes: "Opções", conversa: "Conversa", ajuda: "Como jogar", prova: "Campo de Prova" };
 
 // a ligação com o servidor, por cima do jogo: caiu e está voltando, ou acabou de vez
 function Ligacao({ l, sai }: { l: Linha; sai: () => void }) {
@@ -130,8 +132,15 @@ function Play({ data, rede, onExit }: { data: CharacterData; rede?: Rede; onExit
     return () => window.removeEventListener("keydown", k);
   }, [close, toggle]);
 
+  const [viuPresente, setViuPresente] = useState(false);
+  // o presente de fim de ano: abre assim que entra, com a tela em paz
+  const presente = game && hud && !data.prova && !naArena && !hud.luta && !hud.dead && !hud.voando && !hud.viagem && !hud.talk && !open.length && !insp && !viuPresente ? presenteDe(game.ch.d) : null;
+  // a janela de fantasias e a de inspecionar usam o mesmo palco do boneco: uma por vez
+  useEffect(() => { if (insp) setOpen((o) => o.filter((q) => q !== "fantasias")); }, [insp]);
+  const nasFantasias = open.includes("fantasias");
+  useEffect(() => { if (nasFantasias) setInsp(null); }, [nasFantasias]);
   // chegou no nível da escolha: a janela da facção abre sozinha uma vez por dia, em hora calma, até a pessoa escolher
-  const chamaFaccao = !!hud?.faccao.chama && !naArena && !hud.luta && !hud.dead && !hud.social.dentro && !hud.talk && !hud.target && !open.length;
+  const chamaFaccao = !!hud?.faccao.chama && !presente && !naArena && !hud.luta && !hud.dead && !hud.social.dentro && !hud.talk && !hud.target && !open.length;
   useEffect(() => {
     if (!chamaFaccao) return;
     const hoje = new Date().toDateString(), k = "valdera-faccao-viu"; let viu: string | null = hoje; try { viu = localStorage.getItem(k); } catch { /* sem armazenamento: fica só o aviso no menu */ }
@@ -218,6 +227,7 @@ function Play({ data, rede, onExit }: { data: CharacterData; rede?: Rede; onExit
     if (w === "masmorras") return <Masmorras {...p} />;
     if (w === "arena") return <Arena {...p} />;
     if (w === "montarias") return <Montarias {...p} start={startRef} place={place} />;
+    if (w === "fantasias") return <Fantasias {...p} />;
     if (w === "conquistas") return <Conquistas {...p} />;
     if (w === "faccao") return <Faccao {...p} />;
     if (w === "missoes") return <Quests {...p} />;
@@ -290,6 +300,7 @@ function Play({ data, rede, onExit }: { data: CharacterData; rede?: Rede; onExit
               {body(w)}
             </Win>
           ))}
+          {presente && <Presente game={ui.game} f={presente} fecha={() => setViuPresente(true)} />}
           <TrocaJanela {...ui} />
           {minha && <MinhaBarraca {...ui} m={monta} setM={setMonta} close={() => setMinha(false)} />}
           {barracaDe && <BarracaDele {...ui} id={barracaDe} close={() => setBarracaDe(null)} />}

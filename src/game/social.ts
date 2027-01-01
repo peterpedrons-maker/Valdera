@@ -14,7 +14,7 @@ import type { Aviso, Brasao, Canal, Ficha, Pedido, Pregao, Visao } from "../sim/
 import type { Character } from "../sim/character";
 import type { TileWorld } from "../sim/tiles";
 import { sfx } from "./audio";
-import { trajeDe } from "./aparencia";
+import { brilhaDe, trajeDe } from "./aparencia";
 import { HERO_SCALE, Hero } from "./hero";
 import { Cavalgada } from "./montada";
 import { Rede, type Corpo } from "./rede";
@@ -70,7 +70,7 @@ class Outro {
     this.h.update(dt, this.pos, b.facing, b.anda && !this.monta, b.luta && !this.monta, this.monta ? "sela" : false);
     this.cavalo?.queda(this.h), this.cavalo?.update(dt, this.pos, b.facing, this.h);
     this.palco?.update(dt, b.facing, b.caido);
-    if (this.h.ready) acende(this.h, this.vfx, this.pos, (this.tempo += dt), dt, b.d.equip, null, 0.5);
+    if (this.h.ready) acende(this.h, this.vfx, this.pos, (this.tempo += dt), dt, brilhaDe(b.d), null, 0.5);
   }
   get alto() { return this.cavalo?.altura ?? 0; }
   dispose() {
@@ -108,7 +108,7 @@ export class Social {
   }
   private ficha(): Ficha {
     const { ch, W } = this.g, d = ch.d, o = this.g.onde(), antes = this.casa?.contas.get(EU)?.f; // trocou de classe, volta pro papel dela
-    return { id: EU, nome: d.name, titulo: tituloDe(d), cls: d.cls, ap: d.ap, nv: d.level, papel: antes && antes.cls === d.cls ? antes.papel : PAPEL_DE[d.cls], online: true, visto: 0, ...o, x: W.me.x, z: W.me.z, hp: Math.ceil(d.hp), hpMax: ch.stats.hpMax, mp: Math.floor(d.mp), mpMax: ch.stats.mpMax, equip: d.equip };
+    return { id: EU, nome: d.name, titulo: tituloDe(d), cls: d.cls, ap: d.ap, fant: d.fant, nv: d.level, papel: antes && antes.cls === d.cls ? antes.papel : PAPEL_DE[d.cls], online: true, visto: 0, ...o, x: W.me.x, z: W.me.z, hp: Math.ceil(d.hp), hpMax: ch.stats.hpMax, mp: Math.floor(d.mp), mpMax: ch.stats.mpMax, equip: d.equip };
   }
   get eu() { return this.rede ? this.rede.linha.eu ?? EU : EU; }
   pede(p: Pedido) { this.rede ? this.rede.pede(p) : this.casa.pede(EU, p); }

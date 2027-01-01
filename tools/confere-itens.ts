@@ -1,3 +1,4 @@
+import { FANTASIAS, presenteDe } from "../src/sim/data/fantasias";
 import { trocaVeste } from "../src/sim/troca-armas";
 import { PRATOS, chanceMao, comMao } from "../src/sim/data/cozinha";
 import assert from "node:assert/strict";
@@ -17,7 +18,7 @@ import { Rng } from "../src/sim/rng";
 import atlas from "../src/atlas.json";
 import { achadoDe, ehEquip, faz as fazObra, gasta, migraFerr, poeSaco, quanto, rende, tem } from "../src/sim/coleta";
 import { FERRAMENTA, GRAUS, NIVEL_T, OFICIOS, OFICIO_MAX, RECEITAS, RECURSO, REGIOES, XP_T, chanceAchado, tempoColeta, xpOficio, type OficioId } from "../src/sim/data/oficios";
-import { GRADES, GRADE_BONUS, itemStats } from "../src/sim/stats";
+import { GRADES, GRADE_BONUS, itemStats, nomeItem } from "../src/sim/stats";
 import type { Grade, ItemInstance } from "../src/sim/types";
 
 // Item vale o que a raridade dele diz? (npm run itens, e em todo build). REGRAS.md, seção 12.
@@ -104,6 +105,11 @@ ok("queda: por monstro morto, o comum dobra, o encantado e o raro sobem, o heroi
   for (const [g, antes, k] of [["comum", 60, 3.4], ["encantado", 25, 2.8], ["raro", 10, 1.6], ["heroico", 4, 0.85], ["lendario", 1, 1]] as [string, number, number][]) assert.ok(Math.abs((100 * n[g]) / N / antes - k) < 0.06, `${g}: ${(100 * n[g]) / N / antes}`);
   const ch: Record<string, number> = {}; for (let i = 0; i < N * 3; i++) { const g = rollGrade(r, true); ch[g] = (ch[g] ?? 0) + 1; } assert.ok(Math.abs((100 * ch.lendario) / N / 8 - 1) < 0.06 && (100 * ch.heroico) / N < 32 && (100 * ch.raro) / N > 80, JSON.stringify(ch));
   assert.ok(true);
+});
+ok("maestria no nome: uma palavra por nível, no lugar certo e no plural quando é par", () => {
+  const n = (tpl: string, g?: Grade) => nomeItem({ tpl, mae: g && { stat: "atk", value: 1, grade: g } }), vistos = new Set<string>();
+  for (const t of Object.values(ITEM_TPL)) if (t.fonte === "feito" && t.slot) for (const g of ["encantado", "raro", "heroico", "lendario"] as Grade[]) { const q = n(t.id, g); assert.ok(!vistos.has(q + t.slot + t.classes), q), vistos.add(q + t.slot + t.classes); assert.equal(q.replace(/ (Firme|Nobre|Sublime|Imortal|Imortai)s?(?= |$)/, ""), t.name); assert.equal(/s( |$)/.test(/ (Firmes?|Nobres?|Sublimes?|Imortal|Imortais)(?= |$)/.exec(q)![1]), /^\S+s( |$)| e /.test(t.name), q); }
+  const um = (re: RegExp) => Object.values(ITEM_TPL).find((t) => re.test(t.name))!.id; assert.equal(n(um(/^Montante de Mestre$/), "heroico"), "Montante Sublime de Mestre"); assert.equal(n(um(/^Botas de Grão-Mestre$/), "lendario"), "Botas Imortais de Grão-Mestre"); assert.equal(n(um(/^Maça e Escudo Obra-Prima$/), "raro"), "Maça e Escudo Nobres Obra-Prima"); assert.equal(n(um(/^Montante de Mestre$/)), "Montante de Mestre");
 });
 ok("maestria: toda peça feita à mão tem uma, a peça antiga ganha a verde uma vez só, e ofício e capricho melhoram sem nunca passar do limite", () => {
   const r = new Rng(5), t = Object.values(ITEM_TPL).filter((q) => q.fonte === "feito" && q.slot), soma = (l: ItemInstance[], g: Grade) => l.filter((it) => it.mae!.grade === g).length / l.length; assert.ok(t.length > 100);
@@ -204,5 +210,13 @@ ok("cada arma virou um item só, e ninguém perdeu nada na passagem", () => {
   // o nome diz o que a mão esquerda segura, e o desenho é o mesmo (dono, 01/01/2027: "cuidado pra não confundir sineta e relicário")
   const NOME_ESQ: Record<string, [RegExp, number]> = { sineta: [/^Sineta e Livro/, 4], relicario: [/^Sineta e Relicário/, 6], varinha: [/Orbe/, 3], tomo: [/Tomo/, 5], lume: [/Lanterna/, 7], maca: [/Escudo/, 0], longa: [/Broquel/, 1] };
   for (const t of Object.values(ITEM_TPL).filter((q) => q.slot === "weapon")) { const k = NOME_ESQ[t.id.slice(0, t.id.indexOf("-"))]; if (k) assert.ok(k[0].test(t.name) && Math.floor((t.weaponVisual!.esq ?? 0) / 10000) === k[1], `${t.id}: ${t.name}, desenho ${t.weaponVisual!.esq}`); }
+});
+ok("fantasia: o presente sai uma vez, só no prazo, é do personagem pra sempre, e não mexe em atributo nenhum", () => {
+  const ch = new Character(newCharacter("Noel", "mago")), q = { ch } as never, f = FANTASIAS[0], [de, ate] = f.presente!, força = JSON.stringify(ch.stats);
+  assert.equal(presenteDe({}, de - 1), null); assert.equal(presenteDe({}, ate), null); assert.equal(presenteDe({}, de)?.id, f.id); assert.equal(presenteDe({ fants: [f.id] }, de), null);
+  assert.ok(!ACOES.fantasia(q, f.id).ok, "vestiu sem ter"); const agora = Date.now; Date.now = () => de + 1000;
+  try { for (const x of ["coroa", null, 3, {}]) assert.ok(!ACOES.presente(q, x).ok); assert.ok(ACOES.presente(q, f.id).ok); assert.ok(!ACOES.presente(q, f.id).ok, "pegou duas vezes"); } finally { Date.now = agora; }
+  for (const x of ["coroa", 3, {}, "__proto__"]) assert.ok(!ACOES.fantasia(q, x).ok); assert.ok(ACOES.fantasia(q, f.id).ok); assert.equal(ch.d.fant, f.id); ch.recompute(); assert.equal(JSON.stringify(ch.stats), força);
+  assert.ok(ACOES.fantasia(q, null).ok); assert.equal(ch.d.fant, null); assert.deepEqual(ch.d.fants, [f.id]);
 });
 console.log(`Itens conferidos: ${n} provas, ${EQUIP_TPLS.length} peças.`);

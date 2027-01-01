@@ -10,6 +10,10 @@ import { CLASS_APPEARANCE, characterGeometry } from "../src/game/gear";
 import { vestir } from "../src/game/gear-classe";
 import { chefeEq, FIGURINOS } from "../src/game/figurinos";
 import { NPCS } from "../src/game/npcs";
+import { brilhaDe, trajeDe } from "../src/game/aparencia";
+import { V_NATAL } from "../src/game/armas-natal";
+import { PADRAO } from "../src/sim/data/aparencia";
+import { FANTASIAS } from "../src/sim/data/fantasias";
 import { MAN, PESSOAS, isPessoa } from "../src/game/pessoas";
 import { GRADE } from "../src/game/sculpt";
 import { CLASSES, type ClassId } from "../src/sim/data/classes";
@@ -47,6 +51,12 @@ const SEM_JUNTA = new Set("canequinho olho-vidro vigia-pedra rocha-rolante abobo
 const semJunta = [...new Set(Object.entries(MONSTERS).map(([id, t]) => t.body ?? id))].filter((b) => temBicho(b) && !SEM_JUNTA.has(b) && !defDe(b).juntas && !(b in FIGURINOS));
 if (semJunta.length) ruins.push("sem esqueleto completo: " + semJunta.join(" "));
 for (const [id, f] of Object.entries(FIGURINOS)) ve("figurino " + id, () => characterGeometry(f.app, chefeEq(id), 1));
+// fantasias: as oito, no homem e na mulher, com cada arma que a classe usa (a roupa não pode passar do limite nem faltar peça)
+for (const cls of Object.keys(CLASSES) as ClassId[]) for (const ap of PADRAO[cls]) for (const f of FANTASIAS) {
+  const tipos = new Map(Object.values(ITEM_TPL).filter((t) => t.slot === "weapon" && t.classes?.includes(cls)).map((t) => [t.id.slice(0, t.id.indexOf("-")), t.id]));
+  if (!f.por[cls] || tipos.size < 3) ruins.push(`fantasia ${f.id} ${cls}: ${tipos.size} armas`);
+  for (const [tipo, tpl] of tipos) { const d = { cls, ap, fant: f.id, equip: { weapon: { uid: "x", tpl } } } as never, t = trajeDe(d); if (t.w.variant !== V_NATAL || Object.keys(brilhaDe(d)).length || (t.shield >= 0 && t.shield % 10000 !== V_NATAL)) ruins.push(`fantasia ${f.id} ${cls} ${tipo}: mostra o equipamento`); if (tipo === [...tipos.keys()][0]) ve(`fantasia ${f.id} ${cls} ${ap.fem ? "f" : "m"}`, () => characterGeometry(t.app, t.look, 1)); }
+}
 for (const n of NPCS) ve("morador " + n.id, () => characterGeometry(n.app, n.eq, 1.75));
 for (const cls of Object.keys(CLASSES) as ClassId[])
   for (const lv of [1, 5, 12, 18, 24, 30, 40]) {

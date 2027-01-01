@@ -22,6 +22,7 @@ O começo se aprende em um minuto; a variedade vai aparecendo com o nível, e ni
 - Fazer **1, 5 ou tudo** de uma vez.
 - **Acompanhar receita:** ela fica na tela, contando o material enquanto você coleta.
 - Receita de nível alto fica guardada em "Mais tarde", sem encher a lista de quem começou.
+- **Desenho de 01/01/2027** (mostrado ao dono): abas por tipo de coisa; a lista em três grupos, "Dá pra fazer agora", "Falta pouco" e "Mais tarde"; uma receita grande por vez, com cada ingrediente contado ("14 de 5"), menos, mais, tudo e um botão só, Fazer. Maestria e capricho ficam recolhidos.
 
 ## 2. Equipamento: quatro ofícios
 Hoje são 205 peças, mas quase todas pedem só um ou dois ofícios.
@@ -96,12 +97,22 @@ Hoje são 42 pratos, mas todos usam um peixe só. A cozinha passa a ter peixe, c
 - **Carne:** sai do corpo da fera, junto do couro.
 - **Pratos novos:** Assado de Caça (vida e ataque), Guisado de Caça (defesa e recuperação), Sopa de Cura (cura que você faz fica mais forte), Caldeirada (três peixes), Carne Seca (petisco de 30 minutos), Geleia de Flor (petisco de mana).
 
-## 6. Fazenda (sem animais)
-- **Um canteiro por pessoa**, num campo perto de Tresvias. Começa com 4 covas e vai até 12.
-- **Três gestos:** plantar, regar, colher. Cresce com você fora do jogo. Não morre: sem regar, só rende menos.
-- **Colheitas:** trigo, milho, batata, cenoura, repolho e abóbora, uma por faixa. Mais erva de poção.
-- **Moinho:** trigo vira farinha, e farinha abre pão, torta e massa.
-- **Canteiro da guilda**, depois: todo mundo planta, o banquete sai pra todos.
+## 6. Terreno próprio e plantio (ideia de 01/01/2027, esperando o ok do dono)
+Pedido: "plantar as coisas e etc. Se tiver como cada jogador ter sua própria área (casa, local de plantar e etc) seria perfeito."
+
+**O terreno**
+- Um por personagem, **de graça no nível 10**, depois de uma missão curta. É uma cópia só da pessoa, como o pátio da arena: nunca falta lote, e ninguém atrapalha ninguém.
+- Entra pelo **portão do Campo Novo**, ao lado de Tresvias, ou pela Pedra de Retorno de qualquer cidade. Não entra no meio de luta. Saiu, volta pra onde estava.
+- Vem com: casinha por dentro e por fora, 4 covas, um baú e um fogão.
+- Cresce com material dos ofícios e ouro: covas de 4 pra 6, 9 e 12; casa em três tamanhos; bancada, moinho, poço e enfeites. Nada disso dá força em luta.
+- **Visita:** amigos e guilda entram se o dono deixar. Visitante pode **regar**, nunca colher nem mexer no baú.
+
+**O plantio**
+- **Três gestos:** plantar, regar, colher. Cresce com a pessoa fora do jogo. **Não morre:** sem regar, só rende menos.
+- Tempo de crescer por faixa: de 2 horas (trigo) a 16 horas (abóbora). Dá pra cuidar uma ou duas vezes por dia, sem virar obrigação.
+- **Colheitas:** trigo, milho, batata, cenoura, repolho e abóbora, uma por faixa de nível, mais as ervas de poção. Semente se compra barato ou volta da colheita.
+- **Moinho:** trigo vira farinha, e farinha abre pão, torta e massa na cozinha.
+- Contra ouro de graça: comerciante não compra colheita. Vale na cozinha, na encomenda e entre jogadores.
 
 ## 7. Encomendas (motivo pra fazer tudo isso)
 - Um quadro na cidade com **três pedidos por dia**, do seu nível: "8 Caldos de Piaba", "2 Lâminas de Oficial".
@@ -120,6 +131,7 @@ Hoje são 42 pratos, mas todos usam um peixe só. A cozinha passa a ter peixe, c
 
 Cada leva passa por duelo, bando e masmorra antes de ir pro ar.
 
-## Duas escolhas suas
+## Três escolhas suas
 1. **Cozinha vira ofício próprio?** Hoje quem cozinha usa o nível de Pesca. Sugestão: sim, e todo mundo começa na Cozinha com o nível que já tem na Pesca.
-2. **Fazenda por último mesmo?** Sugestão: sim. Se quiser antes, ela troca de lugar com a leva 3.
+2. **Terreno no nível 10, de graça?** Sugestão: sim. Cobrar só pra crescer.
+3. **Ordem:** janela nova e Cozinha primeiro, depois terreno com plantio e moinho.

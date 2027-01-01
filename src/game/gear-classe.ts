@@ -17,21 +17,21 @@ const lk = (c: Ctx) => (c.fem ? 0.92 : 1), ak = (c: Ctx) => (c.fem ? 0.84 : 1);
 const band = (b: string, y: number, h: number, col: string) => paint(ell(P(b, 0, y), [0.24, h, 0.24], col));
 
 // ------------------------------------------------------------------ moldes
-const sleeve = (c: Ctx, col: string, edge: string, wide = 1) => {
+export const sleeve = (c: Ctx, col: string, edge: string, wide = 1) => {
   const k = ak(c);
   c.arm.push(ell(P("upperArmL", -0.016, -0.03), [0.074 * k, 0.062, 0.076 * k], col, 0.03), cone(P("upperArmL", 0, -0.04), P("upperArmL2", 0, -0.05), 0.066 * k, 0.062 * k * wide, col, 0.03), band("upperArmL2", -0.05, 0.011, edge));
 };
-const longSleeve = (c: Ctx, col: string, edge: string, mouth: number) => {
+export const longSleeve = (c: Ctx, col: string, edge: string, mouth: number) => {
   const k = ak(c);
   sleeve(c, col, col);
   c.arm.push(cone(P("upperArmL2", 0, -0.04), P("foreArmL", 0, -0.02), 0.06 * k, 0.058 * k, col, 0.03), cone(P("foreArmL", 0, -0.02), P("foreArmL2", 0, -0.075), 0.058 * k, mouth * k, col, 0.02), carve(ell(P("foreArmL2", 0, -0.112), [mouth * 0.68 * k, 0.036, mouth * 0.68 * k], shade(col, 0.6)), 0.01), cone(P("foreArmL2", 0, -0.03), P("handL", 0, 0.0), 0.04 * k, 0.036 * k, c.a.skin, 0.004), band("foreArmL2", -0.07, 0.011, edge));
 };
-const trousers = (c: Ctx, m: string, knee: string | null) => {
+export const trousers = (c: Ctx, m: string, knee: string | null) => {
   const k = lk(c);
   c.leg.push(cone(P("thighL", 0, 0.01), P("thighL2", 0, -0.02), 0.105 * k, 0.089 * k, m, 0.04), cone(P("thighL2", 0, -0.02), P("shinL", 0, 0.01), 0.089 * k, 0.069 * k, m, 0.04));
   if (knee) c.leg.push(ell(P("shinL", 0, 0.01, 0.034), [0.064 * k, 0.06, 0.05], knee, 0.006));
 };
-const shoe = (c: Ctx, m: string, sole: string, r = 1) => {
+export const shoe = (c: Ctx, m: string, sole: string, r = 1) => {
   const k = lk(c) * r;
   c.foot.length = 0;
   c.foot.push(cone(P("shinL2", 0, 0.03), P("footL", 0, 0.03), 0.069 * k, 0.062 * k, m, 0.02), ell(P("footL", 0, -0.002, 0.042), [0.066 * k, 0.053, 0.11 * k], m, 0.03), ell(P("toeL", 0, 0.004, 0.008), [0.065 * k, 0.046, 0.066 * k], m, 0.03), ell(P("footL", 0, 0, -0.02), [0.058 * k, 0.054, 0.056 * k], m, 0.02), ell(P("footL", 0, -0.05, 0.042), [0.064 * k, 0.0155, 0.107 * k], sole, 0.004));

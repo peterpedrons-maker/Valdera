@@ -163,24 +163,46 @@ export interface Ponto {
   x: number;
   z: number;
   resta: number; // coletas até se esgotar
+  solto?: boolean; // anda de área em área
+  casa?: number; // a área de origem, quando está fora dela
+  espera?: number; // segundos até tentar de novo a área farta
+  fica?: number; // segundos até trocar de lugar sozinho
   seed: number;
   corpo?: { t: number; pele?: number }; // couro: o corpo de onde sai
 }
+export const FIXOS = 0.5; // metade dos pontos de cada área é dela sempre; a outra metade anda entre as áreas do mapa
 export class Jazidas {
   pontos: Ponto[] = [];
   regs: { r: Regiao; lugar: () => [number, number] | null }[] = [];
-  private volta: { reg: number; t: number }[] = [];
+  private volta: { reg: number; t: number; solto?: boolean }[] = []; // reg: a área de origem
+  private fartas = new Map<string, { t: number; l: number[] }>(); // por mapa, ofício e nível: as áreas que estão fartas agora
+  private relogio = 0;
+  visto: (x: number, z: number) => boolean = () => false; // tem jogador por perto? Ponto à vista não sai do lugar
   private seq = 1;
   constructor(private rng: Rng, private ocupa: (x: number, z: number, on: boolean) => void) {}
   // `lugar` sorteia um quadrado bom desta região (quem conhece o mapa é o jogo)
   abre(r: Regiao, lugar: () => [number, number] | null) {
     const i = this.regs.push({ r, lugar }) - 1;
-    for (let k = 0; k < r.n; k++) if (!this.nasce(i)) this.volta.push({ reg: i, t: 5 + k * 5 });
+    const fixos = Math.ceil(r.n * FIXOS);
+    for (let k = 0; k < r.n; k++) if (!this.nasce(i)) this.volta.push({ reg: i, t: 5 + k * 5, solto: k >= fixos }); else if (k >= fixos) this.pontos[this.pontos.length - 1].solto = true;
   }
-  private nasce(reg: number): boolean {
-    const { r, lugar } = this.regs[reg], q = lugar();
+  // as áreas irmãs (mesmo mapa, mesmo ofício, mesmo nível): uma em cada três fica farta, e de meia em meia hora o sorteio troca
+  private farta(casa: number): number[] {
+    const { r } = this.regs[casa], k = `${r.mapa ?? r.andar} ${r.of} ${r.tier}`; let f = this.fartas.get(k);
+    if (!f || f.t <= 0) {
+      const l = this.regs.flatMap((q, i) => (q.r.mapa === r.mapa && q.r.andar === r.andar && q.r.of === r.of && q.r.tier === r.tier ? [i] : [])), era = f?.l ?? [], novas = l.filter((i) => !era.includes(i)), sai: number[] = [];
+      if (l.length >= 3) for (let n = Math.round(l.length / 3); n > 0 && novas.length; n--) sai.push(novas.splice(Math.floor(this.rng.next() * novas.length), 1)[0]);
+      this.fartas.set(k, (f = { t: this.rng.range(1500, 2100), l: sai }));
+    }
+    return f.l;
+  }
+  // `casa`: a área de origem. O ponto solto nasce numa área farta; se lá não couber mais, nasce em casa
+  private nasce(casa: number, solto = false): boolean {
+    const f = solto ? this.farta(casa) : []; let reg = f.length ? this.rng.pick(f) : casa, q = this.regs[reg].lugar(), espera = 0;
+    if (!q && reg !== casa) (espera = 300), (q = this.regs[(reg = casa)].lugar()); // a farta está cheia: tenta de novo daqui a cinco minutos
     if (!q) return false;
-    this.pontos.push({ id: this.seq++, reg, of: r.of, tier: r.tier, x: q[0], z: q[1], resta: this.rng.int(2, 4), seed: this.rng.int(1, 999) });
+    const { r } = this.regs[reg];
+    this.pontos.push({ ...(solto && { solto }), ...(reg !== casa && { casa }), ...(espera && { espera }), fica: this.rng.range(600, 1500), id: this.seq++, reg, of: r.of, tier: r.tier, x: q[0], z: q[1], resta: this.rng.int(2, 4), seed: this.rng.int(1, 999) });
     this.ocupa(q[0], q[1], true);
     return true;
   }
@@ -195,12 +217,26 @@ export class Jazidas {
     for (const p of velhos.values()) this.ocupa(p.x, p.z, false);
   }
   update(dt: number) {
+    for (const f of this.fartas.values()) f.t -= dt;
+    if ((this.relogio += dt) >= 10) this.muda(this.relogio), (this.relogio = 0);
     for (const v of [...this.volta]) {
       if ((v.t -= dt) > 0) continue;
-      if (this.nasce(v.reg)) this.volta.splice(this.volta.indexOf(v), 1);
+      if (this.nasce(v.reg, v.solto)) this.volta.splice(this.volta.indexOf(v), 1);
       else v.t = 20;
     }
   }
+  // de dez em dez segundos, alguns pontos que ninguém está vendo trocam de lugar: o solto, quando a área dele deixou de ser farta; qualquer um, depois de 10 a 25 minutos parado
+  private muda(dt: number) {
+    let n = 8; const mexeu = new Set<number>(); // um por área de cada vez: nenhuma fica vazia de repente
+    for (const p of [...this.pontos]) {
+      p.fica = (p.fica ?? 900) - dt, p.espera &&= Math.max(0, p.espera - dt);
+      if (n <= 0 || mexeu.has(p.reg)) continue;
+      const casa = p.casa ?? p.reg, f = p.solto && !p.espera ? this.farta(casa) : [];
+      if ((p.fica > 0 && !(f.length && !f.includes(p.reg))) || this.visto(p.x, p.z)) continue;
+      this.tira(p), this.volta.push({ reg: casa, t: this.rng.range(2, 12), solto: p.solto }), mexeu.add(p.reg), n--;
+    }
+  }
+  private tira(p: Ponto) { this.pontos.splice(this.pontos.indexOf(p), 1), this.ocupa(p.x, p.z, false); }
   em(x: number, z: number) {
     return this.pontos.find((p) => p.x === x && p.z === z) ?? null;
   }
@@ -227,9 +263,8 @@ export class Jazidas {
     const fim = --p.resta <= 0, bau = p.of === "pesca" && this.rng.chance(CHANCE_BAU) ? this.rng.int(...BAU[p.tier]) : 0;
     if (p.corpo) p.corpo.pele = p.resta;
     else if (fim) {
-      this.pontos.splice(this.pontos.indexOf(p), 1);
-      this.ocupa(p.x, p.z, false);
-      this.volta.push({ reg: p.reg, t: this.rng.range(60, 240) });
+      this.tira(p);
+      this.volta.push({ reg: p.casa ?? p.reg, t: this.rng.range(60, 240), solto: p.solto });
     }
     const xp = pos ? xpColeta(ch.d.level, p.tier, achado) : 0;
     ch.gainXp(xp);

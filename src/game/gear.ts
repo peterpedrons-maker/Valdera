@@ -6,6 +6,7 @@ import { ROUPAS_CHEFES } from "./figurinos";
 import { ROUPAS_CLASSE } from "./gear-classe";
 import { ROUPAS } from "./gear-outras";
 import { TRAJES } from "./trajes";
+import { TRAJES_NATAL } from "./trajes-natal";
 import "./trajes-feitos";
 import "./trajes-clerigo";
 import "./trajes-bardo";
@@ -1111,6 +1112,7 @@ const ITEM_LIST: Item[] = [
   ...ROUPAS_CHEFES,
   ...ROUPAS_CLASSE,
   ...TRAJES,
+  ...TRAJES_NATAL,
 
   // ---------------- armas (o tipo define a classe/moveset; a variante é só o visual)
   { id: "montante-ferro", name: "Montante de Ferro", slot: "weapon", rarity: "comum", atk: 14, weapon: { type: "greatsword", variant: 0 } },

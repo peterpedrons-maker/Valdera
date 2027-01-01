@@ -1,3 +1,4 @@
+import { FANTASIAS } from "../src/sim/data/fantasias";
 import { CONQUISTAS } from "../src/sim/conquistas";
 import { citado } from "../src/sim/stats";
 import assert from "node:assert/strict";
@@ -344,7 +345,7 @@ try {
     assert.equal(((await faz2(G, "desmancha", ferreiro[0], "x1")) as Resposta).n, 1); assert.equal(ch.count("martelo-desmanche"), 50, "no ferreiro é de graça"); await poe(G, vende[1] + 1, vende[2] + 1); const r = (await faz2(G, "desmancha", "", "x2,x2,nada")) as Resposta; assert.equal(r.n, 1); assert.equal(ch.count("martelo-desmanche"), 49); assert.ok(Object.keys(ch.d.rec!).length);
     assert.equal((await faz2(G, "titulo", "lobos")).ok, false); assert.equal((await faz2(G, "premio", "lobos")).ok, false); (ch.d.cont ??= {}).lobos = 100; await poe(H, vende[1] + 2, vende[2] + 2); assert.equal((await faz2(G, "titulo", "lobos")).ok, true); await H.ate(() => H.gente.get(G.eu)?.titulo === "Pele de Lobo", "ver o título do outro");
     const ouroAntes = ch.d.gold; assert.equal((await faz2(G, "premio", "lobos")).ok, true); assert.equal((await faz2(G, "premio", "lobos")).ok, false); assert.equal(ch.d.gold, ouroAntes + 60); const b = ch.d.inv.find((e) => e.item.tpl === "bolsa-bronze")!.item.uid; const v = (await faz2(G, "abre", b)) as Resposta; assert.ok(v.ok && (v.veio as unknown[]).length); assert.equal((await faz2(G, "abre", b)).ok, false);
-    assert.equal((await faz2(G, "titulo", null)).ok, true); await H.ate(() => !H.gente.get(G.eu)?.titulo, "o título sair"); ch.d.inv = era, (ch.d.gold = 500), L().refaz(G.eu);
+    assert.equal((await faz2(G, "titulo", null)).ok, true); await H.ate(() => !H.gente.get(G.eu)?.titulo, "o título sair"); { const f = FANTASIAS[0], era = f.presente; f.presente = [0, Infinity]; try { assert.equal((await faz2(G, "fantasia", "natal")).ok, false); assert.equal((await faz2(G, "presente", "natal")).ok, true); assert.equal((await faz2(G, "fantasia", "natal")).ok, true); } finally { f.presente = era; } await H.ate(() => H.gente.get(G.eu)?.fant === "natal", "a fantasia chegar no vizinho"); assert.equal((await faz2(G, "fantasia", null)).ok, true); await H.ate(() => !H.gente.get(G.eu)?.fant, "a fantasia sair"); } ch.d.inv = era, (ch.d.gold = 500), L().refaz(G.eu);
   });
   await ok("missão inteira com personagem recém-criado: pede, aceita, derruba, entrega e recebe", async () => {
     const M = await (await new Cli(S.porta).abre()).joga("missionario", "Novato"), dono = S.m.L!["chao"].gente.filter(([id]) => PEOPLE[id]?.quest?.monster).sort((a, b) => PEOPLE[a[0]].quest!.xp - PEOPLE[b[0]].quest!.xp)[0], q = PEOPLE[dono[0]].quest!; await poe(M, dono[1] + 1, dono[2]); J(M).andar = dono[3] as never; await dorme(2100);

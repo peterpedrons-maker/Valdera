@@ -1764,6 +1764,13 @@ com o jogo online. A mochila tem 42 espaços e um botão que organiza.
 
 ---
 
+### Fantasias
+Dados em `src/sim/data/fantasias.ts`; ações `presente` e `fantasia` (`src/sim/acoes.ts`); roupas em `src/game/trajes-natal.ts` e armas em `src/game/armas-natal.ts` (desenho 60 de cada tipo).
+- **Só aparência.** Quem veste aparece com a fantasia pra todo mundo (mundo, retrato, inspecionar, tela de escolher personagem). O equipamento fica escondido e vale igual; o brilho do reforço some junto.
+- A arma da fantasia é do **mesmo tipo** da arma vestida: trocou de arma, ela troca.
+- Não ocupa a mochila, não se vende nem se troca, e é do personagem pra sempre. Veste e tira a qualquer hora, na janela Fantasias (tecla T).
+- **Natal** (pedido do dono, 01/01/2027): uma por classe, com as 28 armas. O aviso do presente abre ao entrar no jogo, entregue até 31/01/2027, uma vez por personagem.
+
 ### Montarias
 Dados em `src/sim/data/montarias.ts`; regras em `monta`, `apeia` e `naSela` (`src/sim/tiles.ts`).
 

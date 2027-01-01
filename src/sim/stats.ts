@@ -56,9 +56,16 @@ export function engraveValue(stat: StatKey, lv: number, itemLevel: number) {
 export const GRADES: Grade[] = ["comum", "encantado", "raro", "heroico", "lendario"];
 export const GRADE_NAME: Record<Grade, string> = { comum: "Comum", encantado: "Encantado", raro: "Raro", heroico: "Heroico", lendario: "Lendário" };
 // o nome como aparece pro jogador: a raridade vem na frente. O comum não leva nada, e é assim que se reconhece
-export const nomeItem = (it: { tpl: string; grade?: Grade; refine?: number }) => (it.grade && it.grade !== "comum" ? `[${GRADE_NAME[it.grade]}] ` : "") + tpl(it.tpl).name + (it.refine ? ` +${it.refine}` : "");
+export const nomeItem = (it: { tpl: string; grade?: Grade; refine?: number; mae?: ItemInstance["mae"] }) => (it.grade && it.grade !== "comum" ? `[${GRADE_NAME[it.grade]}] ` : "") + comMae(tpl(it.tpl).name, it.mae?.grade) + (it.refine ? ` +${it.refine}` : "");
+// a maestria de quem fez entra no nome da peça (dono, 01/01/2027: nome que faça sentido, não cor): Montante Sublime de Mestre, Botas Imortais de Grão-Mestre
+export const NOME_MAE: Record<Grade, [um: string, varios: string]> = { comum: ["Simples", "Simples"], encantado: ["Firme", "Firmes"], raro: ["Nobre", "Nobres"], heroico: ["Sublime", "Sublimes"], lendario: ["Imortal", "Imortais"] };
+export function comMae(nome: string, g?: Grade): string {
+  if (!g) return nome;
+  const [, peca, linha] = /^(.*?)( de Aprendiz| de Oficial| de Mestre| Obra-Prima| de Grão-Mestre)?$/.exec(nome)!;
+  return `${peca} ${NOME_MAE[g][/^\S+s( |$)| e /.test(peca) ? 1 : 0]}${linha ?? ""}`;
+}
 // item citado na conversa: ‹Espada de Ferro +3›. A ficha dele vai junto da mensagem, e quem confere que é seu é o servidor
-export const citado = (it: { tpl: string; grade?: Grade; refine?: number }) => `‹${nomeItem({ ...it, grade: undefined })}›`;
+export const citado = (it: Parameters<typeof nomeItem>[0]) => `‹${nomeItem({ ...it, grade: undefined })}›`;
 export const corItem = (it: { grade?: Grade }) => GRADE_COLOR[it.grade ?? "comum"];
 export const GRADE_COLOR: Record<Grade, string> = { comum: "#e8e8e8", encantado: "#6ee07a", raro: "#4aa8ff", heroico: "#c070ff", lendario: "#ffa53a" };
 export const GRADE_MULT: Record<Grade, number> = { comum: 1, encantado: 2.5, raro: 4.5, heroico: 6.5, lendario: 7.9 };

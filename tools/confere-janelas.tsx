@@ -1,7 +1,9 @@
+import { Fantasias, Presente } from "../src/ui/Fantasias";
+import { FANTASIAS } from "../src/sim/data/fantasias";
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { renderToStaticMarkup } from "react-dom/server";
-import { attrCost } from "../src/sim/data/classes";
+import { CLASSES, attrCost } from "../src/sim/data/classes";
 import { ITEM_TPL } from "../src/sim/data/items";
 import { MONSTERS } from "../src/sim/data/monsters";
 import { FLOORS } from "../src/sim/data/caves";
@@ -104,6 +106,7 @@ for (const cls of CLS) {
       assert.equal(m.includes("Entrar agora"), social.grupo !== null && social.grupo.membros.length > 2 && lider === "p0" && !("chamada" in outro) && !("dentro" in outro) && social.grupo.membros.every((q) => q.nv >= 15));
       for (const comeca of ["grupo", "quadro", "amigos", "guilda", "ranking"] as Aba[]) { const t = renderToStaticMarkup(<Social game={g} hud={h} comeca={comeca} abreMasmorras={() => {}} />); assert.ok(!/undefined|NaN/.test(t), comeca); }
     }
+    for (const cls of Object.keys(CLASSES) as ClassId[]) for (const [fants, fant] of [[undefined, undefined], [["natal"], null], [["natal"], "natal"]] as const) { const d = { ...newCharacter("Noel", cls), fants, fant }, gg = { ch: { d } } as never, t = renderToStaticMarkup(<Fantasias game={gg} hud={{} as never} />) + renderToStaticMarkup(<Presente game={gg} f={FANTASIAS[0]} />); assert.ok(!/undefined|NaN/.test(t) && t.includes(FANTASIAS[0].por[cls]), `fantasias: ${cls}`), n++; }
     for (const [, ic] of MENU) assert.ok((ATLAS.menu.map as Record<string, number>)[ic] !== undefined, `menu sem desenho: ${ic}`); assert.equal(new Set(MENU.map((q) => q[3])).size, MENU.length, "duas janelas na mesma tecla");
   }
   // conquistas e desmanche: ficha nova, no meio e cheia; e a ficha de item com os encaixes
