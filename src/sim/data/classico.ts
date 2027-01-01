@@ -76,7 +76,7 @@ const MUDA: Record<string, Muda> = {
   // Guerreiro: o Gladiador aperta mais num inimigo só
   triplo: { power: 0.98 }, sangria: { power: 1.7 }, "golpe-armado": { cd: 11 },
   // Mago: as mesmas magias, com menos espera entre as de área, já que agora são menos
-  bola: { cd: 7 }, raios: { cd: 8 }, "redemoinho-fogo": { power: 2.6, cd: 11 }, meteoro: { power: 4, cd: 13 }, geada: { power: 0.5, cd: 14 }, orbe: { cd: 8 }, "dreno-arcano": { power: 2.1, cd: 9 },
+  nova: { power: 1.45 }, bola: { cd: 7, power: 2.55 }, raios: { cd: 7 }, "redemoinho-fogo": { power: 3, cd: 11 }, meteoro: { power: 4.7, cd: 13 }, geada: { power: 0.5, cd: 14 }, orbe: { cd: 8 }, "dreno-arcano": { power: 2.1, cd: 9 },
   explosiva: { power: 1.65,  desc: "A flecha explode numa área de 3 × 3, no lugar que você apontar: {p} de dano." },
 };
 const L = "ladino" as const, C = "cacador" as const;

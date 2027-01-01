@@ -1,4 +1,5 @@
 import { ehClassica } from "../src/sim/data/classico";
+import { COMUNS, FORTES } from "../src/sim/data/reforcos";
 import { PRATOS } from "../src/sim/data/cozinha";
 import assert from "node:assert/strict";
 import { ladoDe } from "../src/sim/lado";
@@ -518,6 +519,25 @@ ok("quem mata o jogador guarda a vida que está; levado pra longe, recomeça", (
     // levado pra longe de casa: recomeça
     const d = arma(false); d.m.home = [d.m.x - 20, d.m.z]; luta(d); roda(d.A, 60); assert.ok(d.m.sim.hp >= d.m.sim.stats.hpMax - 1, `${id} levado pra longe não recomeçou`);
   }
+});
+ok("reforço comum: 30 minutos, passa pela morte e por sair do jogo; o forte acaba na morte e demora a voltar", () => {
+  for (const id of COMUNS) assert.equal(SKILL[id].dur, 1800, id); for (const id of Object.keys(FORTES)) assert.ok(SKILL[id].cd >= 4 * SKILL[id].dur!, `${id}: volta cedo demais`);
+  for (const [cls, comum, forte] of [["guerreiro", "linha-frente", "grito"], ["cacador", "aguia", "marca"]] as const) {
+    const { l: [a] } = monta("mina-1", 50, [cls], false), W = a.W, tem = (id: string) => !!W.buff(id) || W.apoios.l.some((q) => q.id === id);
+    a.ch.d.skills[comum] = a.ch.d.skills[forte] = 1; a.ch.d.mp = 9999; W.cds = {}; W.gcd = 0; W.cast(comum); W.gcd = 0; a.ch.d.mp = 9999; W.cast(forte); assert.ok(tem(comum) && tem(forte), cls + ": não ligou");
+    (W as unknown as { fall(q: string): void }).fall("teste"); assert.ok(W.me.dead && tem(comum) && !tem(forte), cls + ": morte"); W.respawn(W.me.x, W.me.z);
+    W.guardaReforcos(); W.buffs = []; W.apoios.zera(); W.voltaReforcos(); assert.ok(tem(comum) && !a.ch.d.reforcos, cls + ": não voltou ao entrar");
+  }
+});
+ok("lobo do Caçador: morde, vai embora antes de poder voltar, e inimigo nenhum troca a pessoa por ele", () => {
+  assert.ok(SKILL.lobo.cd > SKILL.lobo.dur! && SKILL.matilha.cd > SKILL.matilha.dur!); const d = fighter("cacador", 50, false); (d as { sub?: string }).sub = "sombra"; const { A, l: [a] } = monta("mina-1", 50, ["cacador"], false), W = a.W; (a.ch.d as { sub?: string }).sub = "sombra"; a.ch.d.skills.lobo = 20;
+  const m = A.mobs.find((q) => !q.sim.tpl.boss)!; for (const q of [...A.mobs]) if (q !== m) W.remove(q); m.sim.hp = m.sim.stats.hpMax = 1e9; perto(W, m, 3); W.cds = {}; W.gcd = 0; a.ch.d.mp = 9999; W.cast("lobo"); assert.ok(W.buff("lobo"), "não veio"); W.attack(m); let n = 0;
+  for (let i = 0; i < 20 / DT; i++) { a.ch.d.hp = a.ch.stats.hpMax; W.events.length = 0; A.passa(DT); n += W.events.filter((e) => e.k === "pulso" && e.id === "lobo").length; assert.ok(!(m.lureT > 0), "o lobo segurou o inimigo"); } assert.ok(n >= 8, `só ${n} mordidas`);
+  for (let i = 0; i < 45 / DT; i++) { a.ch.d.hp = a.ch.stats.hpMax; A.passa(DT); } assert.ok(!W.buff("lobo") && W.cds.lobo > 0, "recarga menor que a duração");
+});
+ok("chefe bate de verdade entre um golpe marcado e o outro", () => {
+  const { A, l: [a] } = monta("mina-3", 17, ["guerreiro"], false), W = a.W, m = A.mobs.find((q) => q.sim.tpl.boss)!; for (const q of [...A.mobs]) if (q !== m) W.remove(q); perto(W, m); W.anger(m); let n = 0;
+  for (let i = 0; i < 40 / DT; i++) { a.ch.d.hp = a.ch.stats.hpMax; const era = m.sim.actN ?? 0; A.passa(DT); if ((m.sim.actN ?? 0) > era && /^bate/.test(m.sim.act ?? "")) n++; } assert.ok(n >= 10, `só ${n} golpes comuns em 40 s`);
 });
 ok("chefe de masmorra do mapa: guarda a ferida por 25 minutos, longe de casa também, e recuar vivo depois não zera", () => {
   const { A, l: [a] } = monta("mina-3", 17, ["guerreiro"], false), W = a.W, m = A.mobs.find((q) => q.sim.tpl.boss)!, max = m.sim.stats.hpMax, roda = (s: number) => { for (let i = 0; i < s / DT; i++) A.passa(DT); };

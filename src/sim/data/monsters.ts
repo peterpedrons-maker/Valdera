@@ -220,10 +220,14 @@ export interface MonsterStats {
 
 // Vida a mais, por cima da régua do nível. Comum: nada no nível 1, 20% do 10 em diante. Chefe: de 30 a 60%, mais nos altos, porque lá se chega de
 // Heroico e Lendário, que passaram a valer de verdade (stats.ts). Luta de chefe é longa de propósito; o ataque dele não subiu.
-// (Isso ficou só pros `DUROS`: os de desafio e o último de cada masmorra grande, do 22 em diante. O chefe de mapa aberto e os outros de masmorra são pra cair sozinho, na metade do tempo.)
+// `DUROS`: os de desafio e o último de cada masmorra grande, do 22 em diante. Chefe é o desafio do jogo (pedido do dono, 01/01/2027: o Capitão Afogado caía em minuto e meio, sem poção).
+// O de masmorra de grupo (`pulso`) tem a régua dele, medida com a tríade (tools/triade.ts): fica como era.
 const DUROS = new Set(["honorio", "brites", "olegario", "leocadia", "tomas", "esteio", "dona-cinza", "a-sede", "khaled"]);
+const sobe = (L: number, a: number, b: number) => Math.max(0, Math.min(1, (L - a) / (b - a)));
 export const chefeDuro = (t: { id: string; desafio?: boolean }) => !!t.desafio || DUROS.has(t.id);
-export const vidaDeChefe = (L: number, duro = true) => (duro ? 1.3 + 0.3 * Math.max(0, Math.min(1, (L - 10) / 30)) : 0.7);
+export const vidaDeChefe = (L: number, duro = true, grupo = false) => (grupo ? (duro ? 1.3 + 0.3 * sobe(L, 10, 40) : 0.7) : duro ? 1.8 + 0.4 * sobe(L, 22, 45) : 0.85 + 0.75 * sobe(L, 8, 32));
+// o golpe comum do chefe: no começo leve, e do 20 em diante pesado de verdade
+export const maoDeChefe = (t: MonsterTpl, L: number) => (t.t?.pulso ? 1 : 1 + 0.15 * sobe(L, 8, 26));
 export const vidaDeComum = (L: number) => 1 + 0.2 * Math.min(1, (L - 1) / 9);
 // bicho gordo paga o que custa: o tempo pra derrubar segue a vida e a defesa (medido nas 91 espécies), e a XP nunca fica abaixo disso. O urso levava 2,4 vezes o tempo e pagava 1,65
 export const xpJusta = (t: MonsterTpl) => (t.boss || t.rare || t.phases || t.feroz ? t.xp : Math.max(t.xp, 1.2 * t.hp ** 0.72 * t.def ** 0.52));
@@ -231,7 +235,7 @@ export function monsterStats(t: MonsterTpl, L: number): MonsterStats {
   const g = forcaDoNivel(L);
   return {
     corte: g,
-    hpMax: Math.round(g * (120 + L * 112) * t.hp * (t.boss ? vidaDeChefe(L, chefeDuro(t)) : vidaDeComum(L))),
+    hpMax: Math.round(g * (120 + L * 112) * t.hp * (t.boss ? vidaDeChefe(L, chefeDuro(t), !!t.t?.pulso) : vidaDeComum(L))),
     atk: Math.round(g * (10 + L * 3.6 + L * L * 0.1 + 0.2 * Math.max(0, L - 20) ** 2) * t.atk), // depois do 20 o equipamento refinado pesa mais: o monstro acompanha
     def: Math.round(g * (4 + L * 3) * t.def),
     acc: Math.round((18 + L) * t.acc),

@@ -83,6 +83,7 @@ export class Luta {
     else if (!c && ch.d.hp <= 0) W.respawn(...(TESTE.ligado ? PROVA_AT : acorda(mapa, ...onde))); // saiu do jogo caído: volta de pé na cidade
     J.onde = [W.me.x, W.me.z], (J.poe = [J.epoca, W.me.x, W.me.z, 0]);
     this.teto(J);
+    W.voltaReforcos();
     this.cochila(J);
     this.grupos();
     return J;
@@ -106,6 +107,7 @@ export class Luta {
     const c = this.copiaDe(id), era = c?.antes?.get(id); if (era) (J.ch.patio = false), J.ch.recompute(), (J.ch.d.hp = Math.min(J.ch.stats.hpMax, Math.max(1, era.hp))), (J.ch.d.mp = Math.min(J.ch.stats.mpMax, era.mp)); // da arena só se leva o que se trouxe
     if (c) c.gente.get(id)!.onde = J.W.me.dead || c.disputa ? undefined : [J.W.me.x, J.W.me.z]; // caiu a internet: a cópia guarda o lugar
     if (TESTE.ligado) limpa(J.W, id); // quem ele invocou vai junto
+    J.W.guardaReforcos();
     J.W.A.sai(J.W), this.jog.delete(id), this.grupos();
   }
   // o mapa em que está (dentro de masmorra, o da entrada dela)

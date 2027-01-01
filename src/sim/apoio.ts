@@ -1,4 +1,5 @@
 // O que um personagem está recebendo dos amigos. Usado por quem joga, pelos jogadores de ensaio e, no online, pelo servidor.
+import { COMUM_S } from "./data/reforcos";
 import { APOIO, falaRecebido, vidaPorSegundo, type TipoApoio } from "./data/apoio";
 import { SKILL } from "./data/skills";
 
@@ -35,4 +36,6 @@ export class Apoios {
   }
   diz(id: string) { const r = this.l.find((q) => q.id === id), f = r ? falaRecebido(id, r.da) : ""; return f && f[0].toUpperCase() + f.slice(1); }
   zera() { this.l = []; }
+  // caiu: só o reforço comum, de 30 minutos, continua
+  cai() { this.l = this.l.filter((r) => r.max >= COMUM_S); }
 }

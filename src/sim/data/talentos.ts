@@ -75,7 +75,7 @@ export const DONS: Dom[] = [
   ...arvore("mago", "arcano", maestria("mago", "arcano", "Maestria do Arcanista", "#c070ff", { cajado: "Cajado", tomo: "Varinha e Tomo" }),
     { id: "memoria", lv: 20, name: "Memória", color: "#8ab0ff", val: [4, 8, 12], desc: "Suas habilidades gastam {v} menos mana.", mod: (s, v) => (s.mp ? { mp: s.mp * (1 - v / 100) } : null) },
     { id: "mente-rapida", lv: 30, name: "Mente Rápida", color: "#b0a0ff", val: [4, 8, 12], desc: "Você conjura {v} mais depressa.", mod: (s, v) => (s.conj ? { conj: s.conj * (1 - v / 100) } : null) },
-    { id: "familiar-fiel", lv: 40, name: "Familiar Fiel", color: "#d8a0ff", val: [12, 24, 36], desc: "O Familiar bate {v} mais forte, e fica esse tanto a mais.", mod: (s, v) => (s.id === "familiar" ? { ...vale(s, v), dur: Math.round((s.dur ?? 0) * (1 + v / 100)) } : null) }),
+    { id: "familiar-fiel", lv: 40, name: "Familiar Fiel", color: "#d8a0ff", val: [14, 28, 42], desc: "O Familiar bate {v} mais forte.", mod: (s, v) => (s.id === "familiar" ? vale(s, v) : null) }),
   ...arvore("clerigo", "luz", maestria("clerigo", "luz", "Maestria da Luz", "#c8ffb0", { baculo: "Cetro", relicario: "Sineta e Relicário" }),
     { id: "cantico", lv: 20, name: "Cântico", color: "#a8ffc0", val: [1.5, 2.5, 3.5], selo: true, desc: "Cada cura seguida sai {v} mais forte que a anterior, até cinco. Seis segundos sem curar, e começa de novo." },
     { id: "mao-leve", lv: 30, name: "Mão Leve", color: "#c8f4ff", val: [6, 12, 18], desc: "Suas curas gastam {v} menos mana.", mod: (s, v) => (s.mp && CURAS.has(s.id) ? { mp: s.mp * (1 - v / 100) } : null) },
