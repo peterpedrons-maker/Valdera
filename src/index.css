@@ -2072,3 +2072,32 @@ input[type="range"] { accent-color: #d9a94a; }
 .etapas li::before { content: counter(et); flex: none; width: 20px; height: 20px; border-radius: 50%; border: 1px solid currentColor; display: grid; place-items: center; font: 700 12px/1 var(--sans); } .etapas li.agora { color: #fff; font-weight: 700; } .etapas li.agora::before { color: var(--gold); } .etapas li.ok { color: #9ad08a; } .etapas li.ok::before { content: "✓"; }
 .tracker .q .onde-q { display: block; margin-top: 2px; font: 500 12.5px/1.25 var(--sans); opacity: 0.8; } .port .tracker .q .onde-q, .land .tracker .q .onde-q { font-size: 11px; }
 .port .obj { grid-template-columns: 1fr; }
+.etapas li.agora { color: var(--ink, #2a1608); } .etapas li.ok { color: #3f6a24; } .obj { background: rgba(90, 50, 20, 0.12); } .obj > p { color: inherit; }
+
+/* CELULAR MAIS LIMPO (Diego, 01/01/2027): a luta é no meio da tela, então o resto encolhe e vai pro canto. O próprio nome e a guilda saem de cima da cabeça (a vida fica),
+   o quadro do alvo cabe entre a sua vida e os botões, e o lugar de caça só aparece com o líder vivo */
+.port .me, .land .me { top: max(5px, env(safe-area-inset-top)); grid-template-columns: 48px 116px; }
+.port .me .face, .land .me .face { width: 48px; height: 48px; } .port .me .face img, .land .me .face img { inset: 6px; width: 36px; height: 36px; }
+.port .me .face b, .land .me .face b { height: 16px; min-width: 22px; padding: 0 4px; font-size: 11.5px; bottom: -4px; }
+.port .vitals, .land .vitals { margin: 1px 0 0 -7px; gap: 0; } .port .vitals strong, .land .vitals strong, .port .vitals .brechas, .land .vitals .brechas { display: none; }
+.port .vitals .bar.hp, .land .vitals .bar.hp { height: 18px; } .port .vitals .bar.mp, .land .vitals .bar.mp { height: 15px; } .port .vitals .bar.xp, .land .vitals .bar.xp { height: 9px; margin-right: 10px; }
+.port .vitals .bar::after, .land .vitals .bar::after { border-width: 5px 7px; border-image-width: 5px 7px; } .port .vitals .bar i, .land .vitals .bar i { inset: 2px 4px; }
+.port .vitals .bar span, .land .vitals .bar span { font-size: 11px; }
+.port .target, .land .target { grid-template-columns: 28px 148px; gap: 6px; padding: 4px 6px; } .port .target > .icon, .land .target > .icon { width: 28px; height: 28px; }
+.port .target strong, .land .target strong { font-size: 12.5px; margin-bottom: 1px; } .port .target em, .land .target em { font-size: 11px; } .port .target .bar, .land .target .bar { height: 14px; } .port .target .bar span, .land .target .bar span { font-size: 10.5px; }
+.land .hud:not(.chefe) .target, .land.hud:not(.chefe) .target { left: calc(182px + var(--e)); translate: none; top: 7px; }
+.port .mini, .land .mini { width: 88px; height: 88px; } .port .right, .land .right { width: 124px; } .port .place, .land .place { width: 116px; height: 27px; padding: 0 10px; } .port .place b, .land .place b { font-size: 11px; }
+.port .bolso button, .land .bolso button { width: 38px; height: 38px; } .port .bolso .icon, .land .bolso .icon { width: 27px; height: 27px; } .land .bolso { right: calc(108px + var(--d)); gap: 10px; } .port .bolso { top: calc(max(4px, env(safe-area-inset-top)) + 118px); }
+.port .spotbox:not(.vivo), .land .spotbox:not(.vivo) { display: none; }
+.port .tq.agir, .land .tq.agir { height: 36px; max-width: 148px; padding: 0 11px 0 4px; gap: 6px; } .port .tq.agir > .icon, .land .tq.agir > .icon { width: 28px; height: 28px; } .port .tq.agir span, .land .tq.agir span { font-size: 12px; -webkit-line-clamp: 1; }
+.port .tq.agir b, .land .tq.agir b { min-width: 18px; height: 18px; font-size: 12px; } .land .tq.agir { right: 222px; top: 8px; }
+/* em cima das cabeças, no celular: o próprio nome e a guilda somem (a vida e a carga da classe ficam), e o resto diminui. A medida é a mesma de App.tsx (mode) */
+@media (max-width: 979px), (max-height: 559px) {
+  .me-tag > span, .me-tag > em, .me-tag > div:not(.placa):not(.brechas) { display: none !important; }
+  .me-tag .placa { width: 58px; gap: 1px; padding: 1px; box-shadow: 0 0 0 1px #000, 0 0 0 1.5px #8a6630, 0 0 0 2.5px #000; } .me-tag i { height: 6px; } .me-tag .fonte { height: 4px; } .me-tag.com-barra .classe, .me-tag.imp .fonte { height: 5px; }
+  .me-tag .brechas { gap: 6px; margin-top: 5px; } .me-tag .brechas s { width: 6px; height: 6px; }
+  .hpbar { width: 44px; height: 5px; } .hpfill, .hpghost { height: 5px; } .mlabel { bottom: 7px; font-size: 11.5px; } .outro-tag { font-size: 12px; }
+  .dmg { font-size: 18px; } .dmg.hab { font-size: 21px; } .dmg.raspa { font-size: 15px; } .dmg.dot { font-size: 16px; } .dmg.crit { font-size: 29px; } .dmg.crithab { font-size: 33px; } .dmg.cry, .dmg.ill, .dmg.xp, .dmg.miss { font-size: 14px; } .dmg.reage { font-size: 16px; }
+}
+.port .target, .land .target { border-width: 8px; border-image-width: 8px; } .port .target::before, .land .target::before { inset: -5px; background: #17100cd0; } .port .target .x, .land .target .x { right: -16px; top: -16px; scale: 0.8; }
+.port .tracker .q .onde-q, .land .tracker .q .onde-q { display: none; } .tracker .q .onde-q { margin-bottom: 4px; }

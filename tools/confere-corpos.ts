@@ -1,3 +1,5 @@
+import { marcaDe, temMarca } from "../src/game/bichos/marcas";
+import { VERSOES } from "../src/sim/data/versoes";
 import { MAIN_OF } from "../src/game/rig";
 // Confere o tamanho da escultura de todos os corpos do jogo sem esculpir de verdade (mede a grade e monta uma versão bem grossa).
 import { defDe, esculpeBicho, temBicho } from "../src/game/bichos/esculpe";
@@ -50,6 +52,8 @@ for (const [id, t] of Object.entries(MONSTERS)) {
 const SEM_JUNTA = new Set("canequinho olho-vidro vigia-pedra rocha-rolante abobora carrinho lampiao bloco-vivo ancora gelo-vivo fole corrente bolha-enxofre carroca-guerra estilhaco raiz-cristal rasgo homem-bau rebolo massa-azeda boneco-treino serragem-viva lamina-solta mal-acordado carretel-solto escorpiao-muralha foca agua-viva estrela-espinho polvo peixe-lanterna morsa pinguim frasco gosma devorador presa-longa rosa-brava coracao-pedra casal quadrado sineiro-gelo".split(" "));
 const semJunta = [...new Set(Object.entries(MONSTERS).map(([id, t]) => t.body ?? id))].filter((b) => temBicho(b) && !SEM_JUNTA.has(b) && !defDe(b).juntas && !(b in FIGURINOS));
 if (semJunta.length) ruins.push("sem esqueleto completo: " + semJunta.join(" "));
+for (const [id, p] of Object.entries(PESSOAS)) if (id.includes("@")) ve("versão " + id, () => characterGeometry({ ...MAN, ...p.app }, p.eq, 1));
+for (const [id, l] of Object.entries(VERSOES)) l.forEach(([, nome, , det], i) => { const b = MONSTERS[id].body ?? id; if (det === "@") { if (!(`${id}@${i}` in PESSOAS)) ruins.push(`${nome}: sem roupa em pessoas.ts`); } else if (det) { if (!temMarca(det) || !isCreature(b)) ruins.push(`${nome}: detalhe "${det}" não existe`); else if (!marcaDe(det, b, defDe(b)).length) ruins.push(`${nome}: detalhe vazio`); } });
 for (const [id, f] of Object.entries(FIGURINOS)) ve("figurino " + id, () => characterGeometry(f.app, chefeEq(id), 1));
 // fantasias: as oito, no homem e na mulher, com cada arma que a classe usa (a roupa não pode passar do limite nem faltar peça)
 for (const cls of Object.keys(CLASSES) as ClassId[]) for (const ap of PADRAO[cls]) for (const f of FANTASIAS) {
