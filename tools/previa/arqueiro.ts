@@ -1,0 +1,43 @@
+import { THREE, G, H, I, S, V, P, v, sin, cos, PI, rnd, max, min, atan2, hypot, toca, em, daqui, tw, sai, entra, mole, poe, em3, eu, olha, vira, derruba, levanta, puxa, some, bate, treme, gesto, hab, vai, rola, pisca, ataca, cam, apaga, nome, aviso, titulo, suprema, fimSuprema, clarao, risco, estouro, racha, solta, arma, clara, luz, asas, vulto, bichoDeLuz } from "./cena";
+export * as M from "./cena";
+export const dur = 12.2;
+const haste = new THREE.CylinderGeometry(0.022, 0.022, 0.9, 6).rotateX(PI / 2), ponta = new THREE.ConeGeometry(0.06, 0.2, 6).rotateX(PI / 2).translate(0, 0, 0.52), pena = new THREE.PlaneGeometry(0.2, 0.2).translate(0, 0, 0);
+const MH = new THREE.MeshToonMaterial({ color: "#7a5230" }), MP = new THREE.MeshToonMaterial({ color: "#e8eef2", emissive: "#5aff9a", emissiveIntensity: 0.5 }), ME = new THREE.MeshToonMaterial({ color: "#d8ffe6", emissive: "#3adf7a", emissiveIntensity: 0.5, side: THREE.DoubleSide });
+const flecha = () => { const g = new THREE.Group(); g.add(new THREE.Mesh(haste, MH), new THREE.Mesh(ponta, MP)); for (const r of [0, PI / 2]) { const q = new THREE.Mesh(pena, ME); q.rotation.set(PI / 2, 0, 0), q.position.z = -0.4; const h = new THREE.Group(); h.rotation.z = r; h.add(q), g.add(h); } g.scale.setScalar(1.25); return g; };
+export function cena() {
+  const C = "#6affa0", F = "#ff8a2a", fx = G.cena.fx, presas: { g: THREE.Group; e: (typeof I)[0] }[] = [];
+  poe("desertor", [[4, 0], [5.6, -2], [5.6, 2], [7, -0.6], [7.2, 1]]); const [a, b, c, d, e] = I; S.cx = 2.8; S.rows = 7.8;
+  const atira = (q: typeof a, n: number, o: { crit?: boolean; cai?: boolean; d?: number } = {}) => {
+    const g = flecha(), p0 = eu(1.05), al = em3(q, q.cai > 0.5 ? 0.35 : 0.95).add(v((rnd() - 0.5) * 0.3, (rnd() - 0.5) * 0.4, (rnd() - 0.5) * 0.3)), dir = al.clone().sub(p0).normalize(), p1 = al.clone().addScaledVector(dir, -0.35); G.scene.add(g); g.position.copy(p0), g.lookAt(p1);
+    fx.lanca(p0, dir, C, 1.6, 0.3, 0.2), toca("arco*.8^1.1"); let u = p0.clone();
+    tw(o.d ?? 0.13, (k) => { g.position.copy(p0.clone().lerp(p1, k)); for (let i = 0; i < 3; i++) G.vfx.sparks.spawn({ pos: u.clone().lerp(g.position, i / 3), vel: v(), color: "#e8fff0", color2: C, life: 0.28, size: 9, drag: 2 }); u = g.position.clone(); },
+      () => { bate(q, n, { crit: o.crit, cor: C, som: "flechada" }); const w = G.views.get(q.m.id)?.group; if (w) w.updateWorldMatrix(true, false), w.attach(g), presas.push({ g, e: q }); if (o.cai && !q.chao) derruba(q, 1.3, 0.7); });
+  };
+  em(0.1, () => titulo("Arqueiro", "Atirador de Elite", "#9affc0"));
+  em(0.75, () => { for (const [q, x, z] of [[a, 1.3, 0], [b, 3.4, -1.3], [c, 3.4, 1.3]] as const) puxa(q, x, z, 0.5); ataca(a, 0.5); });
+  em(1.25, () => { nome("Salto do Caçador"), olha(a.x, a.z), gesto("recuo-leque", 1.1), toca("pano sopro*.6^1.2"), fx.onda(eu(), H.yaw, C, 1.6, 120, 0.3, 2), G.vfx.dustBurst(eu(), 10, 2.4), vai(-1.9, 0, 0.55, { alt: 1.5, olha: false, rastro: C }); });
+  [a, b, c, a, d, b, c].forEach((q, i) => em(1.42 + i * 0.06, () => atira(q, 1320, { cai: i === 3 })));
+  em(2.35, () => { nome("Tiro Carregado"), olha(d.x, 0), gesto("abate", 0.75), toca("arco-puxa*1.3 magia-leve*.6"), cam(7, 0.5, 2.4, 0), fx.junta(() => eu(1).add(v(0.6, 0, 0)), C, 0.6, 46, 1.9, 7); levanta(a), vira(a); });
+  em(3.05, () => { const p = eu(1).add(v(0.5, 0, 0)), cil = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 13, 12, 1, true).rotateZ(PI / 2), luz(C, 0.95)), cil2 = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 13, 8, 1, true).rotateZ(PI / 2), luz("#ffffff", 1)); for (const q of [cil, cil2]) { q.position.copy(p).add(v(6.5, 0, 0)); solta(q, 0.45, (o, k) => { o.scale.set(1, (1 - k) * 1.8, (1 - k) * 1.8), (((o as any).material.opacity as number) = 1 - k); }); }
+    toca("arco*1.3^.8 raio*.8^1.3 flecha-passa*1.3"), treme(0.7), cam(8, 0.25, 3.6, 0); for (let i = 1; i < 8; i++) G.vfx.ring(P(H.x + i * 1.35, 0, 0.9), 0.9, 0.3, C, 0.2, 0); const x0 = H.x; tw(0.1, (k) => (H.x = x0 - 0.45 * k));
+    for (const q of [a, b, c, d, e]) if (Math.abs(q.z) < 1.4) bate(q, 6900, { crit: true, cor: C }), derruba(q, 1.9, 0.9, PI / 2); });
+  em(3.9, () => { levanta(c), levanta(b); puxa(c, 0.3, 1.1, 0.5), ataca(c, 0.5), vira(b); });
+  em(4.35, () => { rola(0.9, -1.9, C); risco(P(-1.4, 0.7, 0.9), -0.3, 2, "#ff6a4a"), toca("ar-pesado"); });
+  em(4.85, () => { nome("Rajada"), olha(c.x, c.z), gesto("rajada", 1.2), cam(7.2, 0.4, 3, 0); }); [c, c, c, c, b, b, d, e, c, b].forEach((q, i) => em(4.95 + i * 0.075, () => { olha(q.x, q.z), atira(q, 1480, { d: 0.09 }); }));
+  // todas as flechas cravadas voltam de uma vez
+  em(6.0, () => { nome("Retorno das Flechas"), gesto("assobio"), toca("assobio*1.2 magia-leve*.7"), G.vfx.ring(eu(), 2.4, 0.4, C), presas.forEach(({ g }) => fx.jorro(g.getWorldPosition(v()), C, 5, 1.4)); });
+  em(6.35, () => { toca("flecha-passa*1.3 revoada*.6 sopro"); presas.forEach(({ g, e: q }, i) => daqui(i * 0.022, () => { if (!g.parent) return; G.scene.attach(g); g.scale.setScalar(1.3); const p0 = g.position.clone(), p1 = eu(1.1), m = p0.clone().lerp(p1, 0.5).add(v((rnd() - 0.5) * 3, 0.6 + rnd(), (rnd() - 0.5) * 3)); bate(q, 2650, { cor: C, crit: i % 4 === 0, mudo: i % 3 > 0 }); let u = p0.clone();
+    tw(0.42, (k) => { const h = entra(k) * 0.6 + k * 0.4, x = p0.clone().multiplyScalar((1 - h) ** 2).addScaledVector(m, 2 * h * (1 - h)).addScaledVector(p1, h * h); g.lookAt(x.clone().multiplyScalar(2).sub(g.position)), g.position.copy(x); for (let j = 0; j < 3; j++) G.vfx.sparks.spawn({ pos: u.clone().lerp(x, j / 3), vel: v(), color: "#e8fff0", color2: C, life: 0.34, size: 10, drag: 2 }); u = x.clone(); }, () => g.removeFromParent()); })); treme(0.6); for (const q of [a, b, c, d, e]) q.chao || derruba(q, 1, 1.1, atan2(H.x - q.x, H.z - q.z)); });
+  em(7.15, () => { I.forEach((q) => some(q, C)), poe("desertor", [[4, 0.6], [5.4, -1], [6.4, 1], [7.8, 0], [8.8, -1], [9.4, 0.8]]), I.slice(5).forEach((q) => puxa(q, q.x - 0.6, q.z, 0.6)); });
+  em(7.3, () => { suprema("FLECHA FÊNIX", "#ffae5a"), vai(0, 0, 0.3, { olha: false }), olha(8, 0), gesto("certeiro", 0.42), cam(8.6, 0.5, 4.6, 0), toca("fogo-sopra arco-puxa*1.3^.8"), fx.junta(() => eu(1.1).add(v(0.5, 0, 0)), F, 0.95, 80, 2.4, 9); });
+  const ave = new THREE.Group(), as = asas("#ffe08a", "#ff4a08", 3.3), corpo = new THREE.Mesh(new THREE.SphereGeometry(0.42, 16, 12), luz("#ffb050", 0.9)), mi = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 10), luz("#ffffff", 1)), cab = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 10), luz("#ffd890", 1)), bico = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.42, 8).rotateX(PI / 2), luz("#fff4c0", 1));
+  corpo.scale.set(0.8, 0.8, 2.3), mi.scale.set(0.8, 0.8, 2.6), cab.position.set(0, 0.16, 1.05), bico.position.set(0, 0.14, 1.36); as.rotation.set(-1.15, 0, 0), as.position.set(0, -0.1, 0.2); const cauda = [-0.45, 0, 0.45].map((r) => { const m = new THREE.Mesh(new THREE.ConeGeometry(0.16, 2.3, 8).rotateX(-PI / 2).translate(0, 0, -1.6), luz("#ff7a20", 0.8)); m.rotation.y = r; return m; });
+  ave.add(as, corpo, mi, cab, bico, ...cauda), (ave.rotation.y = PI / 2), (ave.visible = false), G.scene.add(ave);
+  em(8.25, () => { clarao(0.1, "#ffd8a0"), toca("arco*1.4^.7 fogo*1.3 aguia*1.3^.8 asas*1.2"), treme(0.9), (ave.visible = true); const ja = new Set<unknown>(); let n = 0; const x0 = H.x; tw(0.12, (k) => (H.x = x0 - 0.5 * k));
+    tw(1.15, (k, dt) => { const x = 0.8 + 9.4 * mole(k), y = 1.3 + 0.5 * sin(k * PI); ave.position.copy(P(x, 0, y)), ave.scale.setScalar(0.5 + 1.0 * min(1, k * 2.6)); as.bate(0.25 + sin(k * 26) * 0.5); void dt;
+      for (let i = 0; i < 4; i++) G.vfx.sparks.spawn({ pos: P(x - 1.2 - rnd() * 1.6, (rnd() - 0.5) * 3, y - 0.5 + rnd() * 0.5), vel: v(-2 - rnd() * 3, rnd(), (rnd() - 0.5) * 2), color: "#ffd870", color2: "#ff3a08", life: 0.7, size: 9 + rnd() * 7, drag: 2 });
+      if (x > n * 1.0 + 1) n++, daqui(0.16, () => G.vfx.fogo(P(x - 1.4, 0), 0.95, 1.1, 1)), G.vfx.light(P(x, 0, 1.2), F, 6, 0.4, 7);
+      for (const q of I) if (q.vis && !ja.has(q) && q.x < x + 0.4) ja.add(q), bate(q, 9800, { crit: true, cor: F, som: "fogo" }), derruba(q, 1.3, 1.4, PI / 2); },
+      () => { ave.visible = false; const p = P(9, 0); clarao(0.3, "#ffe0b0"), estouro(p, 5.4, F, "#fff0b0"), G.vfx.fogo(p, 2.6, 1.3, 2), G.vfx.pillar(p, F, 0.8, 1.7), toca("explosao*1.3 fogo*1.2 desaba*.6"), treme(1.25), (S.ritmo = 0.4), daqui(0.18, () => (S.ritmo = 1)); for (const q of I) q.vis && bate(q, 21400, { crit: true, cor: F, mudo: true }); }); });
+  em(8.3, () => cam(8.4, 0.9, 7, 0)); em(10.3, () => { fimSuprema(); for (const q of I) some(q, F); cam(7.6, 0.7, 4, 0); });
+}
