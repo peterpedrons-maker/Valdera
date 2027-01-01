@@ -304,8 +304,8 @@ com ponto. O dano é o do nível 1 da habilidade. Regra de balanço: um caminho 
 
 | Nv | Habilidade | De quem | O que faz | Recarga |
 |---|---|---|---|---|
-| 18 | **Martelo de Luz** | da classe | Um martelo de luz cai do alto, a até 5 quadrados: **135%** de dano numa área de 3 × 3, e todos ficam atordoados por 1 segundo. | 14 s |
-| 25 | **Martelo Orbital** | Caminho do Cruzado | Um martelo de luz gira em volta de você por 6 segundos, e vai aonde você for: **30%** de dano a cada volta, numa área de 5 × 5. | 20 s |
+| 18 | **Martelo de Luz** | da classe | Um martelo de luz cai do alto, a até 5 quadrados: **120%** de dano numa área de 3 × 3, e todos ficam atordoados por 1 segundo. | 14 s |
+| 25 | **Martelo Orbital** | Caminho do Cruzado | Um martelo de luz gira em volta de você por 6 segundos, e vai aonde você for: **19%** de dano a cada volta, numa área de 5 × 5. | 20 s |
 | 25 | **Lume no Chão** | Caminho do Guardião | Deixa uma luz acesa no lugar, a até 5 quadrados: por 8 segundos, numa área de 5 × 5, você e o grupo recuperam **1,5%** da vida por segundo, e os inimigos levam **24%** de dano. | 18 s |
 
 | Nv | Passiva | Caminho | Efeito nos três graus |
