@@ -29,7 +29,7 @@ export interface SpawnZone {
 
 // FEROZ: inimigo isolado, pra quem prefere caçar um por um. A força é a dele, igual pra toda espécie: multiplicar o bicho comum deixava a vespa fraca e o urso impossível.
 // Medido em tools/bandos.ts. `atk` é por segundo: quem bate devagar bate mais forte, na mesma conta; até o nível 16 o golpe é mais leve, que ali o equipamento ainda é pouco
-export const FEROZ = { hp: 3.7, def: 1.7, atk: 2.3, saque: 3 };
+export const FEROZ = { hp: 3.7, def: 1.7, atk: 2.65, saque: 3 };
 const entre = (a: number, v: number, b: number) => Math.max(a, Math.min(b, v));
 // experiência: quantos comuns ele vale. No começo do jogo cada bicho já é um pedação do nível, então vale menos; depois do 25, cheio
 export const ferozVale = (L: number) => 2 + 3 * entre(0, (L - 8) / 17, 1);

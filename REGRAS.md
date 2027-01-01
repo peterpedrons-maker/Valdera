@@ -323,7 +323,7 @@ com ponto. O dano é o do nível 1 da habilidade. Regra de balanço: um caminho 
 
 | Nv | Habilidade | De quem | O que faz | Recarga |
 |---|---|---|---|---|
-| 18 | **Flecha Ricochete** | da classe | Acerta um inimigo a até 6 quadrados e salta pra mais três que já estejam na luta: **160%** de dano em cada um. | 10 s |
+| 18 | **Flecha Ricochete** | da classe | Acerta um inimigo a até 6 quadrados e salta pra mais três que já estejam na luta: **150%** de dano em cada um. | 10 s |
 | 25 | **Barragem** | Caminho do Tiro | Por 3 segundos, atira sem parar num leque à frente, na direção do alvo: **60%** de dano a cada instante em todos a até 5 quadrados. Dá pra andar. Outro ataque interrompe. | 18 s |
 | 25 | **Falcão** | Caminho da Sombra | Chama um falcão por 12 segundos: ele mergulha no seu alvo a cada 1,6 segundo, com **55%** de dano. | 30 s |
 
@@ -753,7 +753,7 @@ mesmo tempo não dá. Aguenta pouco, então o jogo dela é não deixar ninguém 
 | 1 | **Tiro Certeiro** | Uma flecha puxada até o fim: **210% → 382%** de dano num alvo a até 6 quadrados. Atravessa: quem está colado nele leva metade. | 10 | 4 s |
 | 1 | **Chuva de Flechas** | Flechas caem numa área de 5 × 5 no alvo: **65% → 137%** de dano por segundo, por 5 segundos. | 20 | 9 s |
 | 10 | **Tiro na Perna** | Causa **120% → 218%** de dano, e o alvo fica 40% mais lento por 5 segundos. | 9 | 9 s |
-| 20 | **Flecha Perfurante** | Atravessa todos em linha reta, até 6 quadrados: **210% → 382%** de dano em cada um. | 18 | 8 s |
+| 20 | **Flecha Perfurante** | Atravessa todos em linha reta, até 6 quadrados: **185% → 336%** de dano em cada um. | 18 | 8 s |
 | 50 | **Tiro de Abate** | Uma flecha só, no lugar certo, a até 7 quadrados: **440% → 800%** de dano. Só pega em alvo com menos de 25% da vida, e, se ele cair, metade da recarga volta. | 22 | 14 s |
 | 60 | **Leque de Flechas** 🕓 | Acerta tudo num leque de 5 quadrados à frente. |  |  |
 
@@ -783,7 +783,7 @@ O maior dano de longe: rajadas, explosões e mais alcance.
 |---|---|---|---|---|
 | 5 | **Tiro Triplo** | Três flechas seguidas no alvo, cada uma com **80% → 145%** de dano. Quem está colado nele leva 40%. | 14 | 6 s |
 | 15 | **Olho de Águia** | Você causa **8% → 16%** a mais de dano e o golpe automático alcança 1 quadrado a mais, por 3 minutos. | 30 | 10 s |
-| 20 | **Flecha Explosiva** | Explode no alvo: **200% → 364%** de dano numa área de 3 × 3. | 18 | 8 s |
+| 20 | **Flecha Explosiva** | Explode no alvo: **185% → 336%** de dano numa área de 3 × 3. | 18 | 8 s |
 | 30 | **Prender o Fôlego** | O próximo tiro (ou a próxima habilidade inteira) não erra, sai crítico e com **+20% → +40%** de dano crítico. Dura 8 s. | 14 | 16 s |
 | 50 | **Rajada** | Atira sem parar por 4 segundos, mesmo andando: uma flecha a cada instante no seu alvo, cada uma com **70% → 127%** de dano. | 32 | 26 s |
 | 50 | **Passo do Vento** | Por 8 segundos, você anda 30% mais rápido e tem **20% → 40%** de chance de desviar de qualquer golpe. | 18 | 35 s |
@@ -1323,7 +1323,7 @@ pra caçar vários de uma vez, e contra um alvo só os golpes principais batem m
 | Paladino | **Queda de Luz**: 130% em 5 × 5 | **Peso da Lei**: causam 10% → 20% menos, 8 s |
 | Bárbaro | **Pisão**: 125% em 5 × 5 | Grito Feroz (nível 10) |
 | Ladino | **Dança das Lâminas**: 145% em 5 × 5, +25% por brecha que o alvo já tinha (gasta todas; 2,25 vezes com 5), e abre 1 nova em cada | **Pó de Vidro**: 3 brechas e lentidão de 2 → 4 s |
-| Caçador | **Tiro em Leque**: 190% em leque de 3 | **Rede de Cipó**: presos por 1,5 → 3 s |
+| Caçador | **Tiro em Leque**: 175% em leque de 3 | **Rede de Cipó**: presos por 1,5 → 3 s |
 | Mago | Nova Gélida (nível 1) | **Peso do Ar**: por 3,5 → 7 s, quem estiver ou chegar a até 3 quadrados do Mago anda e bate 40% mais devagar |
 | Clérigo | **Badalada**: 135% em 5 × 5 | **Quietude**: sem golpe especial por 3 → 6 s |
 | Bardo | **Todo Mundo Junto**: 140% em 5 × 5 | **Olho Pesado**: dormem por 1,5 → 2,8 s |
@@ -1426,7 +1426,7 @@ Todo mapa ao ar livre é feito de spots. É a regra pra qualquer mapa novo, e `n
 
 São 122 pelo mundo, de 10 a 12 por mapa, em pares da mesma espécie. **Um só em cada lugar:** cai e volta ali mesmo uns 12 segundos depois (com alguém em cima do lugar, espera sair). O próximo fica a mais de 55 passos, e ele larga a 26 da casa: não dá pra juntar dois.
 
-- **A força é a dele**, igual pra toda espécie (`FEROZ`, em `spots.ts`): uns 35 segundos de luta e perto de uma vida inteira de dano, contra alguém do mesmo nível, sem poção nem cura. Quase 5 vezes a vida do lobo comum, mais que o dobro da defesa, e golpe duas vezes e meia mais forte (mais leve até o nível 16).
+- **A força é a dele**, igual pra toda espécie (`FEROZ`, em `spots.ts`): uns 35 segundos de luta e perto de uma vida inteira de dano, contra alguém do mesmo nível, sem poção nem cura. Quase 5 vezes a vida do lobo comum, mais que o dobro da defesa, e golpe quase três vezes mais forte (mais leve até o nível 16). Subiu 15% quando os dois caminhos abriram juntos: com mais habilidade na mão, ele estava saindo barato.
 - **Experiência:** vale 2 comuns até o nível 8, e vai subindo até 5 no nível 25. Por minuto rende metade de limpar bando de cinco: é caça calma, sem bando em cima, com 3 vezes a chance de equipamento e pedra (e mais 60% de equipamento do lugar). Conta como dois níveis abaixo do que é, na regra de cima do bicho fraco.
 - **No mapa (M):** anel vermelho; no seu nível, moldura vermelha com dois dentes. `npm run spots` confere cada lugar: um só, chão livre em volta, caminho a pé desde a cidade, longe de spot, gente, gruta, passagem e de outro feroz.
 

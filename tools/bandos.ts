@@ -94,8 +94,9 @@ else if (process.env.MEDE) {
 else if (!process.env.JUNTA) {
   // a prova (npm run bandos): ninguém limpa bando muito mais depressa que os outros, e correr pelo campo não junta o campo
   let ruim = 0; const ok = (nome: string, v: boolean, q: string) => { console.log(`${v ? "ok" : "FALHOU"}: ${nome} (${q})`); if (!v) ruim++; };
+  const SORTES = Array.from({ length: 12 }, (_, i) => i + 1); // com uma a três, a mesma conta passava ou não por acaso: o erro era de 5%, e com doze é de 1 a 3%
   for (const lv of [8, 20]) for (const n of [5, 10]) {
-    const l = CLS.map((c) => [c, caca(c, lv, n).porMin] as const), o = l.filter(([c]) => c !== "mago").map(([, v]) => v).sort((a, b) => a - b), m = l.find(([c]) => c === "mago")![1], meio = o[Math.floor(o.length / 2)];
+    const l = CLS.map((c) => [c, SORTES.reduce((t, sem) => t + caca(c, lv, n, 0, sem).porMin, 0) / SORTES.length] as const), o = l.filter(([c]) => c !== "mago").map(([, v]) => v).sort((a, b) => a - b), m = l.find(([c]) => c === "mago")![1], meio = o[Math.floor(o.length / 2)];
     ok(`nível ${lv}, ${n} inimigos: o Mago e as outras limpam parecido`, m <= meio * 1.4 && m >= meio * 0.8, `Mago ${m.toFixed(1)} por minuto, os outros ${meio.toFixed(1)}`);
   }
   // 31/12: "não tem problema ter os mobs seguindo, deixa eles apenas mais agressivos"
@@ -104,7 +105,7 @@ else if (!process.env.JUNTA) {
   const ritmo = (n: number) => { const r = caca("guerreiro", 20, n, 0, 5, "lobo", false, true); return r.golpes / r.seg / n; };
   const um = ritmo(2), cinco = ritmo(6); ok("com quatro ou mais em cima, cada um bate mais depressa", cinco > um * 1.15, `${um.toFixed(2)} golpes por segundo com dois, ${cinco.toFixed(2)} com seis`);
   // ferozes: pra quem prefere um contra um. Luta de verdade, que rende menos por minuto que limpar bando (é um só, e volta), e nunca dois juntos
-  for (const lv of [8, 20, 40]) { const l = CLS.map((c) => duela(c, lv)), t = l.map((q) => q.seg).sort((a, b) => a - b), k = l.map((q) => q.k).sort((a, b) => a - b), d = l.map((q) => q.dor);
+  for (const lv of [8, 20, 40]) { const l = CLS.map((c) => duela(c, lv)), t = l.map((q) => q.seg).sort((a, b) => a - b), k = l.map((q) => q.k).sort((a, b) => a - b), d = CLS.map((c) => [3, 5, 8].reduce((t, sem) => t + caca(c, lv, 1, 0, sem, "lobo", true).vidas, 0) / 3);
     ok(`nível ${lv}: feroz do mesmo nível é luta longa`, t[0] >= 18 && t[4] >= 25 && t[7] <= 80, `de ${t[0].toFixed(0)} a ${t[7].toFixed(0)} segundos`);
     ok(`nível ${lv}: e custa perto de uma vida, sem poção nem cura`, Math.min(...d) >= 0.4 && media(d) >= 0.75, `de ${Math.min(...d).toFixed(1)} a ${Math.max(...d).toFixed(1)}`);
     ok(`nível ${lv}: nenhuma classe sobe mais depressa neles do que limpando bando`, k[7] < 1, `de ${k[0].toFixed(2)} a ${k[7].toFixed(2)} vezes`); }
