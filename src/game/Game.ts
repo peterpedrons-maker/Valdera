@@ -21,7 +21,7 @@ import { MEC_CHEFE } from "../sim/data/mec-chefes";
 import { MONSTERS, type MonsterTpl } from "../sim/data/monsters";
 import { nvMin, type Service, type Viagem, PEOPLE, QUESTS, contaNa, donoDe, estadoDe, missaoDe } from "../sim/data/people";
 import { NOTAS } from "../sim/data/notas";
-import { SKILL, classSkills, TRAIN_NAME, skillCd, skillMp } from "../sim/data/skills";
+import { firma, SKILL, classSkills, TRAIN_NAME, skillCd, skillMp } from "../sim/data/skills";
 import { MAP_HALF, SHALLOW, WALL_Z, areaAt, deepWater, onBridge, onPier, waterAt } from "../sim/data/vale";
 import { esperaPocao, goleDe } from "../sim/data/grupo";
 import { NOME_MAPA, NV_MAPA, entraEm, mapaDe, passagem, type Mapa } from "../sim/data/passagens";
@@ -2698,7 +2698,7 @@ export class Game {
         return { ref, kind: "s", id, name: s.name, mp: skillMp(s, Math.max(1, c.skillLv(id))), cd: W.wait(id), max: own > W.gcd ? skillCd(s, c.skillLv(id)) : GCD, n: c.skillLv(id) };
       }),
       mec: W.mec.hud(),
-      cast: W.montando ? { id: "montar", name: W.montando.m.nome, k: W.montando.t / TEMPO_MONTAR } : W.chan && { id: W.chan.id, name: W.chan.ponto ? OFICIOS[W.chan.ponto.of].verbo : SKILL[W.chan.id].name, k: W.chan.max ? W.chan.t / W.chan.max : -1 },
+      cast: W.montando ? { id: "montar", name: W.montando.m.nome, k: W.montando.t / TEMPO_MONTAR } : !W.chan || firma(SKILL[W.chan.id]) ? null : { id: W.chan.id, name: W.chan.ponto ? OFICIOS[W.chan.ponto.of].verbo : SKILL[W.chan.id].name, k: W.chan.max ? W.chan.t / W.chan.max : -1 },
       buffs: [...W.buffs.map((b) => ({ id: b.id, name: b.name, left: b.t, max: b.max, n: b.id === "laminas-inquietas" ? W.guardadas() : DOM[b.id] ? b.n : undefined })), ...W.apoios.l.filter((r) => !W.buff(r.id)).map((r) => ({ id: r.id, name: SKILL[r.id].name, left: r.t, max: r.max, de: r.de }))],
       ills: ills(W),
       mesa: [d.comida, d.petisco, W.ton && { id: W.ton.tpl ?? `tonico-${W.ton.id}`, t: W.ton.t }].flatMap((q) => (q ? [{ ...q }] : [])),

@@ -75,7 +75,7 @@ export const skillCd = (s: Skill, n: number) => (s.fixed || s.kind === "song" ||
 export const skillVal = (s: Skill, n: number) => (s.val ? s.val[0] + ((s.val[1] - s.val[0]) * (n - 1)) / (s.kind === "passive" ? 99 : 18) : 0);
 // conjurar também se aprende: do nível 1 ao 19 da habilidade, o tempo cai 35%
 // MIRADA CURTA (só o Caçador): o pé finca sozinho, a flecha sai, e o passo continua de onde estava, sem soltar a tecla. Andar não cancela, apanhar também não
-export const firma = (s?: Skill) => s?.cls === "cacador" && !!s.conj && s.conj <= 0.6;
+export const firma = (s?: Skill) => s?.cls === "cacador" && !!s.conj;
 export const skillConj = (s: Skill, n: number) => (s.conj ? Math.round(s.conj * (1 - 0.35 * ((Math.min(SKILL_MAX, Math.max(1, n)) - 1) / 18)) * 100) / 100 : 0);
 const segs = (v: number) => `${v.toLocaleString("pt-BR")} segundo${v >= 2 ? "s" : ""}`;
 const pct = (v: number) => (Math.round(v * 10) / 10).toLocaleString("pt-BR");
@@ -103,7 +103,7 @@ export const FIRME: Cresce = { guerreiro: [1, 1.3], paladino: [1, 1.3], barbaro:
 export const forteEm = (q: Cresce, cls: ClassId, lv: number) => { const v = q[cls]; return v ? v[0] + (v[1] - v[0]) * Math.min(1, Math.max(0, (lv - 10) / 25)) : 1; };
 const REPARTIDA = new Set<SkillKind>(["blast", "ring", "ground", "line"]);
 const EM_VOLTA = new Set<SkillKind>(["ring", "cone", "arc", "blast", "leap", "ground", "line", "plow"]);
-export const describe = (s: Skill, n: number) => (s.desc + (firma(s) ? ` Você firma o pé por ${segs(skillConj(s, n))} e atira.` : s.conj ? ` ${s.cls === "cacador" ? "Mira" : s.cls === "guerreiro" ? "Arma o golpe" : "Conjura"} parado por ${segs(skillConj(s, n))}: andar cancela, apanhar não.` : "") + (s.power && LIMPA[s.cls!] && EM_VOLTA.has(s.kind) ? ` Em inimigo comum, de ${LIMPA[s.cls!]!.map((q) => Math.round((q - 1) * 100)).join("% a ")}% mais forte, conforme o seu nível.` : "") + (s.power && REPARTE[s.cls!] && (REPARTIDA.has(s.kind) || s.bounce) ? ` Com mais de ${REPARTE[s.cls!]!.cheio} inimigos, a força se reparte entre eles.` : "") + (largo(s) ? ` Quem estiver colado no alvo leva ${Math.round(largo(s) * 100)}% disso.` : "")).replace("{s}", String(saltos(s, n))).replace("{p}", `${Math.round(skillPower(s, n) * 100)}%`).replace("{v}", valTxt(s, n)).replace("{x}", `${Math.round((s.pulsa ? skillPower(s, n) * (s.pulsa.power / s.power!) : 0) * 100)}%`).replace("{d}", `${Math.round(skillDot(s, n) * 100)}%`);
+export const describe = (s: Skill, n: number) => (s.desc + (firma(s) ? " Precisa parar pra lançar." : s.conj ? ` ${s.cls === "guerreiro" ? "Arma o golpe" : "Conjura"} parado por ${segs(skillConj(s, n))}: andar cancela, apanhar não.` : "") + (s.power && LIMPA[s.cls!] && EM_VOLTA.has(s.kind) ? ` Em inimigo comum, de ${LIMPA[s.cls!]!.map((q) => Math.round((q - 1) * 100)).join("% a ")}% mais forte, conforme o seu nível.` : "") + (s.power && REPARTE[s.cls!] && (REPARTIDA.has(s.kind) || s.bounce) ? ` Com mais de ${REPARTE[s.cls!]!.cheio} inimigos, a força se reparte entre eles.` : "") + (largo(s) ? ` Quem estiver colado no alvo leva ${Math.round(largo(s) * 100)}% disso.` : "")).replace("{s}", String(saltos(s, n))).replace("{p}", `${Math.round(skillPower(s, n) * 100)}%`).replace("{v}", valTxt(s, n)).replace("{x}", `${Math.round((s.pulsa ? skillPower(s, n) * (s.pulsa.power / s.power!) : 0) * 100)}%`).replace("{d}", `${Math.round(skillDot(s, n) * 100)}%`);
 // o que muda no próximo nível: [nome, agora, depois]
 export function nextLevel(s: Skill, n: number): [string, string, string][] {
   const out: [string, string, string][] = [];
@@ -113,7 +113,7 @@ export function nextLevel(s: Skill, n: number): [string, string, string][] {
   if (s.val) out.push([s.valName ?? "Efeito", valTxt(s, n, true), valTxt(s, n + 1, true)]);
   if (saltos(s, n) !== saltos(s, n + 1)) out.push(["Saltos", String(saltos(s, n)), String(saltos(s, n + 1))]);
   if (skillCd(s, n) !== skillCd(s, n + 1)) out.push(["Recarga", `${skillCd(s, n).toLocaleString("pt-BR")} s`, `${skillCd(s, n + 1).toLocaleString("pt-BR")} s`]);
-  if (skillConj(s, n) !== skillConj(s, n + 1)) out.push([s.cls === "cacador" ? "Mira" : s.cls === "guerreiro" ? "Preparo" : "Conjuração", `${skillConj(s, n).toLocaleString("pt-BR")} s`, `${skillConj(s, n + 1).toLocaleString("pt-BR")} s`]);
+  if (!firma(s) && skillConj(s, n) !== skillConj(s, n + 1)) out.push([s.cls === "guerreiro" ? "Preparo" : "Conjuração", `${skillConj(s, n).toLocaleString("pt-BR")} s`, `${skillConj(s, n + 1).toLocaleString("pt-BR")} s`]);
   if (s.mp && skillMp(s, n) !== skillMp(s, n + 1)) out.push(["Mana", String(skillMp(s, n)), String(skillMp(s, n + 1))]);
   return out;
 }
