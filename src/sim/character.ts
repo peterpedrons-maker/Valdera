@@ -168,7 +168,7 @@ export class Character {
   constructor(d: CharacterData) {
     this.d = d;
     const era = d.molde; juntaMissoes(d), juntaCaminhos(d);
-    while (d.bar.length < BAR * FILEIRAS) d.bar.push(null); // ficha de quando eram duas fileiras
+    while (d.bar.length < ATALHOS) d.bar.push(null); // ficha de quando a barra era menor
     d.quests ??= {}; // todo personagem tem o caderno de missões, no jogo de um só e no servidor
     if (ehClassica(d.cls)) this.passivas();
     if (d.molde && !era && d.antes) this.learn(), (this.events = this.events.filter((e) => e.type !== "skill")), (d.bar = d.bar.map((r) => (r?.startsWith("s:") && SKILL[r.slice(2)]?.cls && !d.skills[r.slice(2)] ? null : r)));
@@ -307,8 +307,8 @@ export class Character {
     // Retorno e Chamar Montaria são de todo dia: com os dois caminhos abertos, as habilidades não podem tomar o lugar deles na barra
     const guarda = ["montar", "retorno"].filter((q) => q !== s.id && !this.d.skills[q]).length;
     if (i >= 0 && i < 2 * BAR && (vagas > guarda || s.id === "montar" || s.id === "retorno") && !this.d.bar.includes("s:" + s.id)) this.d.bar[i] = "s:" + s.id;
-    // barra cheia: a da classe entra no lugar de uma das que servem a todos (elas continuam na janela, e cabem na terceira fileira)
-    else if (this.classica && s.cls && !this.d.bar.includes("s:" + s.id)) { const j = ["s:descansar", "s:corrida", "s:socorros"].map((q) => this.d.bar.indexOf(q)).find((q) => q >= 0 && q < 2 * BAR); if (j !== undefined) this.d.bar[j] = "s:" + s.id; }
+    // as duas fileiras cheias: vai pro lado delas
+    else if (!this.d.bar.includes("s:" + s.id)) { const j = [0, 1].flatMap((f) => [10, 11, 12, 13, 14].map((c) => lugarDe(f, c))).find((q) => !this.d.bar[q]); if (j !== undefined) this.d.bar[j] = "s:" + s.id; }
     this.events.push({ type: "skill", id: s.id });
   }
   // gasta 1 ponto e sobe a habilidade. Devolve por que não deu. As dos dois caminhos chegam sozinhas, nos mesmos níveis (dono, 01/01/2027)
@@ -580,9 +580,11 @@ export class Character {
   }
 }
 
-export const BAR = 10, FILEIRAS = 4; // atalhos por fileira, e quantas fileiras cabem
+// atalhos: quatro fileiras de dez e, do lado de cada uma, até mais dez. O lugar 0 a 39 é o de sempre; do 40 em diante é o lado (40 a 49 do lado da primeira fileira, 50 a 59 da segunda…)
+export const BAR = 10, FILEIRAS = 4, ATALHOS = BAR * FILEIRAS * 2;
+export const lugarDe = (fileira: number, coluna: number) => (coluna < BAR ? fileira * BAR + coluna : (FILEIRAS + fileira) * BAR + coluna - BAR);
 const emptyBar = (cls: ClassId): (string | null)[] => {
-  const b: (string | null)[] = Array(BAR * FILEIRAS).fill(null);
+  const b: (string | null)[] = Array(ATALHOS).fill(null);
   (cls === "guerreiro" ? ["pocao-vida-p", "pocao-vida-m"] : ["pocao-vida-p", "pocao-mana-p", "pocao-vida-m", "pocao-mana-m"]).forEach((id, i) => (b[4 + i] = "i:" + id));
   return b;
 };

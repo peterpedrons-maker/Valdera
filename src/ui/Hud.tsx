@@ -13,14 +13,14 @@ import { MARCOS, PEDRAS, PORTAL_GRUPO } from "@/sim/data/pedras";
 import { PORTAO_TERRA } from "@/sim/data/terreno";
 import { pintaSinal, sinalDe } from "./sinais";
 import { Elem, Impeto, Losangos, Males, Medidor, Posturas } from "./Mecanica";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState , type CSSProperties } from "react";
 import type { Game, Hud } from "@/game/Game";
 import { ITEM_TPL, iconOf } from "@/sim/data/items";
 import { SKILL, describe } from "@/sim/data/skills";
 import { DOM, domDesc } from "@/sim/data/talentos";
-import { BAR, FILEIRAS, descDe } from "@/sim/character";
+import { BAR, FILEIRAS, descDe, lugarDe } from "@/sim/character";
 import { ferozVale } from "@/sim/data/spots";
-import { atalhoDe, deFabrica, doMouse, mudaBarras, poeTecla, teclaDe, trocaTeclas, useBarras, usadas, useTeclas, useTroca, voltaTeclas, teclaLivre } from "./atalhos";
+import { atalhoAgora, colunasUsadas, medidas, mudaLargura, paginas, sozinha, useLargura, usaCtrl, deFabrica, doMouse, mudaBarras, poeTecla, teclaDe, trocaTeclas, useBarras, usadas, useTeclas, useTroca, voltaTeclas, teclaLivre } from "./atalhos";
 import { Btn, Bar, Giro, Icon, hideTip, tipFor, Face } from "./kit";
 import { SkillInfo, type StartRef } from "./Skills";
 import { ILLS } from "@/game/perigo";
@@ -278,14 +278,21 @@ function FaixaXp({ hud }: { hud: Hud }) {
   );
 }
 
-// de uma a quatro fileiras de 10 atalhos (atalhos.ts); o + e o − do lado põem e tiram. No celular, uma por vez.
+// em tela cheia o navegador entrega ao jogo até o Ctrl + W
+const telaCheia = () => void document.documentElement.requestFullscreen?.().then(() => (navigator as unknown as { keyboard?: { lock?: (k: string[]) => Promise<void> } }).keyboard?.lock?.(["KeyW", "KeyT", "KeyN", "KeyR", "Tab"])).catch(() => {});
+// de uma a quatro fileiras de 10 a 20 atalhos (atalhos.ts); o + e o − do lado põem e tiram. No celular, uma por vez.
 export function Hotbar({ game, hud, wide, start, placing, place }: P & { wide: boolean; start: StartRef; placing: string | null; place: (i: number) => void }) {
   const [hit, setHit] = useState(-1);
   const [page, setPage] = useState(0), cheias = usadas(hud.bar), n = useBarras(hud.bar);
+  // a largura: cabe entre a conversa e o menu, e a conversa encolhe um pouco se precisar
+  const querL = useLargura(), cols = colunasUsadas(hud.bar), [tela, setTela] = useState<[number, number]>(() => [innerWidth, 316]);
+  useEffect(() => { const f = () => setTela([innerWidth, document.querySelector<HTMLElement>(".micro")?.offsetWidth ?? 316]); f(); addEventListener("resize", f); return () => removeEventListener("resize", f); }, [wide]);
+  const L = medidas(tela[0], tela[1], querL, cols);
+  useEffect(() => { if (!wide) return; document.documentElement.style.setProperty("--meia", `${Math.round(L.meia)}px`); return () => void document.documentElement.style.removeProperty("--meia"); }, [wide, L.meia]);
   // tecla apertada afunda o botão, igual ao clique
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
-      const n = atalhoDe(e);
+      const n = atalhoAgora(e, game.ch.d.bar);
       if (e.type === "keyup") return setHit(-1);
       if (n >= 0 && (e.target as HTMLElement).tagName !== "INPUT") setHit(n);
     };
@@ -299,18 +306,22 @@ export function Hotbar({ game, hud, wide, start, placing, place }: P & { wide: b
   useEffect(() => {
     if (troca === null) return;
     setDiz("");
+    let so = "";
     const ouve = (e: KeyboardEvent | MouseEvent) => {
       const t = e instanceof KeyboardEvent ? e : doMouse(e); if (!t || (e.target as HTMLElement)?.tagName === "INPUT") return;
       e.preventDefault(); if (e.type === "mouseup") return;
       e.stopImmediatePropagation();
-      if (t.code === "Escape") return trocaTeclas(troca < 0 ? null : -1);
+      if (t.code === "Escape") return void (e.type === "keydown" && trocaTeclas(troca < 0 ? null : -1));
       if (troca < 0) return setDiz("Clique primeiro no atalho que quer mudar.");
+      // Shift, Ctrl e Alt só contam sozinhos quando são soltos sem nada no meio: até lá, podem ser par de outra tecla
+      if (e.type === "keydown" && sozinha(t.code)) return void (so = t.code);
+      if (e.type === "keyup") { if (so !== t.code) return; } so = "";
       const r = poeTecla(troca, t); if (!r) return;
       setDiz(r.diz); if (r.ok) sfx.click(), (feito.current = r.diz), trocaTeclas(-1);
     };
-    const L = ["keydown", "mousedown", "mouseup"] as const;
-    L.forEach((k) => window.addEventListener(k, ouve, true));
-    return () => L.forEach((k) => window.removeEventListener(k, ouve, true));
+    const J = ["keydown", "keyup", "mousedown", "mouseup"] as const;
+    J.forEach((k) => window.addEventListener(k, ouve, true));
+    return () => J.forEach((k) => window.removeEventListener(k, ouve, true));
   }, [troca]);
   const feito = useRef("");
   useEffect(() => { if (troca === -1 && feito.current) setDiz(feito.current), (feito.current = ""); }, [troca]);
@@ -344,9 +355,9 @@ export function Hotbar({ game, hud, wide, start, placing, place }: P & { wide: b
       </button>
     );
   };
-  const row = (r: number) => Array.from({ length: BAR }, (_, i) => cell(r * BAR + i));
+  const row = (r: number) => Array.from({ length: wide ? L.c : BAR }, (_, i) => cell(wide ? lugarDe(r, i) : r * BAR + i)), pags = paginas(hud.bar, n, !!placing);
   return (
-    <div className="hotbar">
+    <div className="hotbar" style={wide ? ({ "--slot": `${L.slot}px` } as CSSProperties) : undefined}>
       {wide ? (
         <>
           {troca === null && (() => { const a = game.ch.d.equip.weapon?.tpl, t = game.ch.arm.time; return (
@@ -356,22 +367,27 @@ export function Hotbar({ game, hud, wide, start, placing, place }: P & { wide: b
           {Array.from({ length: Math.max(n, placing ? 2 : 1) }, (_, k) => k).reverse().map((k) => <div key={k} className="line">{row(k)}</div>)}
           {troca !== null && (
             <div className="troca-teclas" role="status">
-              <p><b>{troca < 0 ? "Clique no atalho que quer mudar" : <>Aperte a tecla nova pro lugar de <kbd>{teclaDe(troca)}</kbd></>}</b><small>{diz || "Vale com Shift, com Alt e com os botões do lado do mouse."}</small></p>
+              <p><b>{troca < 0 ? "Clique no atalho que quer mudar" : <>Aperte a tecla nova pro lugar de <kbd>{teclaDe(troca)}</kbd></>}</b><small>{diz || "Vale com Shift, Ctrl ou Alt, só o Shift, o Ctrl ou o Alt, e os botões do lado do mouse."}</small>{usaCtrl(hud.bar) && !document.fullscreenElement && <small className="alert">Com Ctrl, jogue em tela cheia: fora dela, Ctrl + W fecha a aba do navegador.</small>}</p>
+              {usaCtrl(hud.bar) && !document.fullscreenElement && <Btn small onClick={telaCheia}>Tela cheia</Btn>}
               <Btn small disabled={deFabrica()} onClick={() => (voltaTeclas(), trocaTeclas(-1), setDiz("Todas voltaram ao padrão."))}>Voltar ao padrão</Btn>
               <Btn small main onClick={() => trocaTeclas(null)}>Pronto</Btn>
             </div>
           )}
           {troca === null && <div className="mais-barra">
             <button className="teclas" onClick={() => (hideTip(), sfx.click(), trocaTeclas(-1))} {...tipFor(() => <><h5>Trocar teclas</h5><p>Escolha que tecla usa cada atalho da barra.</p></>)}>Teclas</button>
-            <button disabled={n >= FILEIRAS} aria-label="Pôr mais uma barra de atalhos" onClick={() => (hideTip(), mudaBarras(n + 1))} {...tipFor(() => <><h5>Mais uma barra</h5><p>{n >= FILEIRAS ? "Já são quatro, o máximo." : `Teclas ${teclaDe(n * BAR)} a ${teclaDe(n * BAR + BAR - 1)}.`}</p></>)}>+</button>
+            <span>Largura</span>
+            <button disabled={L.c <= BAR || L.c === cols} aria-label="Barra mais estreita" onClick={() => (hideTip(), mudaLargura(L.c - 1))} {...tipFor(() => <><h5>Barra mais estreita</h5><p>{L.c > BAR && L.c === cols ? "Esvazie a última coluna primeiro." : "Um botão a menos em cada fileira."}</p></>)}>−</button>
+            <button disabled={L.c >= L.max} aria-label="Barra mais larga" onClick={() => (hideTip(), mudaLargura(L.c + 1))} {...tipFor(() => <><h5>Barra mais larga</h5><p>{L.c >= L.max ? "É o que cabe nesta tela." : "Mais um botão em cada fileira."}</p></>)}>+</button>
+            <span>Fileiras</span>
             <button disabled={n <= 1 || n === cheias} aria-label="Tirar a barra de cima" onClick={() => (hideTip(), mudaBarras(n - 1))} {...tipFor(() => <><h5>Tirar a barra de cima</h5><p>{n > 1 && n === cheias ? "Esvazie a barra de cima primeiro." : "Some da tela. Nada se perde."}</p></>)}>−</button>
+            <button disabled={n >= FILEIRAS} aria-label="Pôr mais uma barra de atalhos" onClick={() => (hideTip(), mudaBarras(n + 1))} {...tipFor(() => <><h5>Mais uma barra</h5><p>{n >= FILEIRAS ? "Já são quatro, o máximo." : `Teclas ${teclaDe(n * BAR)} a ${teclaDe(n * BAR + BAR - 1)}.`}</p></>)}>+</button>
           </div>}
           <FaixaXp hud={hud} />
         </>
       ) : (
         <>
           <div className="line">{row(page)}</div>
-          <button className="page" aria-label={`Trocar de fileira, mostrando a ${page + 1}`} onClick={() => setPage((page + 1) % (placing ? FILEIRAS : Math.max(2, n)))}>{page + 1}</button>
+          <button className="page" aria-label={`Trocar de fileira, mostrando a ${page + 1}`} onClick={() => setPage(pags[(pags.indexOf(page) + 1) % pags.length])}>{page + 1}</button>
         </>
       )}
     </div>
