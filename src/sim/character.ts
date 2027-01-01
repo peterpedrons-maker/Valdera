@@ -123,6 +123,8 @@ export function newCharacter(name: string, cls: ClassId, ap?: Aparencia): Charac
 
 export const ROUPA: Record<ClassId, string> = { guerreiro: "armadura", paladino: "placas-sagradas", cacador: "couro-leve", barbaro: "peles", mago: "tecido-runico", clerigo: "vestes-bentas", bardo: "casaco-estrada", ladino: "couro-silencioso" };
 
+// quanto a habilidade de longe do Bardo ganha ao sair de perto, com as maracas
+const MARACAS = 1.3;
 export class Character {
   d: CharacterData;
   stats: Stats = emptyStats();
@@ -314,6 +316,11 @@ export class Character {
   }
   // bate com o ataque mágico? A classe manda, menos com arma de ataque físico (as maracas do Bardo)
   get magico() { return !!CLASSES[this.d.cls].magic && !(this.arm as { fisico?: boolean }).fisico; }
+  // a mesma habilidade com a arma que está na mão. MARACAS: o que o Bardo joga longe sai de perto, e sai mais forte por isso (o ataque já é o físico)
+  comArma(s: Skill): Skill {
+    if (s.cls !== "bardo" || this.arm.train !== "maracas" || s.kind !== "bolt" || !s.power) return s;
+    return { ...s, range: 2, power: s.power * MARACAS, desc: s.desc.replace(/,? ?a até \d+ quadrados/, ", de perto") };
+  }
   get weaponTrain() {
     return this.arm.train;
   }

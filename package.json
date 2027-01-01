@@ -17,6 +17,7 @@
     "chao": "node tools/confere-chao.mjs",
     "espelho": "node tools/confere-espelho.mjs",
     "bandos": "node tools/bandos.mjs",
+    "armas": "JUNTA=nada node tools/mede-armas.mjs",
     "arena": "node tools/confere-arena.mjs",
     "guerra": "node tools/confere-guerra.mjs",
     "copias": "node tools/confere-copias.mjs",

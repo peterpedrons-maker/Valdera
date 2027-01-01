@@ -1129,7 +1129,7 @@ export class TileWorld {
   }
   // `at`: o lugar escolhido (mira livre). Sem ele, vale o alvo marcado
   cast(id: string, at?: [number, number]) {
-    const s = SKILL[id], n = this.ch.skillLv(id), me = this.me;
+    const s = SKILL[id] && this.ch.comArma(SKILL[id]), n = this.ch.skillLv(id), me = this.me;
     if (!s || !n || me.dead) return;
     const warn = (text: string) => this.events.push({ k: "warn", text });
     if (s.kind === "monta") return this.monta(); // o mesmo que a tecla R: sobe ou desce, sem espera nem alvo

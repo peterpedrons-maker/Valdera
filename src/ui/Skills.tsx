@@ -28,7 +28,7 @@ export function SkillInfo({ game, s }: { game: P["game"]; s: Skill }) {
           {n > 0 && !s.fixed && <span className="nv">nível {n}</span>}
         </p>
       )}
-      <p>{describe(s, lv)}</p>
+      <p>{describe(game.ch.comArma(s), lv)}</p>
       {s.id === "retorno" && <p className="good">Marcado agora: {pedraDe(game.ch.d.lar).nome}.</p>}
       {s.id === "montar" && <p className="good">{montariaDe(game.ch.d.montaria ?? game.ch.d.montarias?.[0])?.nome ?? "Você ainda não tem montaria: os tratadores de grifo vendem."}</p>}
       {!s.soon && falaApoio(s.id, lv) && <p className="pro-grupo">{falaApoio(s.id, lv)}</p>}
@@ -88,7 +88,7 @@ function Detail({ game, hud, s, place }: P & { s: Skill; place: (ref: string) =>
         </div>
       </header>
       {nivel && <span className="barra" aria-hidden="true">{!passive && <s style={{ width: `${(teto(c) / max) * 100}%` }} />}<u style={{ transform: `scaleX(${n / max})` }} /></span>}
-      <ul className="selos">{selos(s).map((q) => <li key={q}>{q}</li>)}</ul>
+      <ul className="selos">{selos(c.comArma(s)).map((q) => <li key={q}>{q}</li>)}</ul>
       <div className="texto"><SkillInfo game={game} s={s} /></div>
       {next.length > 0 && (
         <table className="next"><caption>No nível {n + 1}</caption><tbody>{next.map(([k, a, b]) => <tr key={k}><th>{k}</th><td>{a}</td><td><em>{b}</em></td></tr>)}</tbody></table>

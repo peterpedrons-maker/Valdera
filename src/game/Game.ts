@@ -596,7 +596,7 @@ export class Game {
   }
   // sem mouse: no alvo marcado, se ele alcança; senão, à frente de quem usa
   private semCursor(id: string): [number, number] | undefined {
-    const W = this.world, t = W.target, me = W.me, R = SKILL[id].range ?? 1;
+    const W = this.world, t = W.target, me = W.me, R = this.ch.comArma(SKILL[id]).range ?? 1;
     if (t && t.sim.state !== "dead" && cheb(t.x, t.z, me.x, me.z) <= R && SKILL[id].kind !== "blink") return undefined;
     return [Math.round(me.x + Math.sin(me.facing) * R), Math.round(me.z + Math.cos(me.facing) * R)];
   }
