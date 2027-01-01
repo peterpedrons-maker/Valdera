@@ -2024,9 +2024,9 @@ input[type="range"] { accent-color: #d9a94a; }
 .exige li strong { font-size: 16.5px; font-weight: 800; color: #eaffd6; }
 .exige li.nao { color: #ffc2b2; background: #8a1e1260; box-shadow: inset 0 0 0 1.5px #e0543c; } .exige li.nao strong { color: #fff; }
 .exige li small { font-size: 13px; color: #ffb8a6; }
-/* ---- comparar: duas fichas lado a lado, a do item e a do que está no corpo, e embaixo o que muda */
+/* ---- comparar: duas fichas lado a lado, a do item, com a seta de melhor ou pior em cada linha, e a do que está no corpo */
 .tip:has(.cmp) { max-width: 500px; width: 500px; } .chat .citado-ficha:has(.cmp) { width: 500px; } .chat.big .citado-ficha:has(.cmp) { width: auto; }
-.cmp .fichas { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.cmp .fichas { display: grid; grid-template-columns: 1.24fr 1fr; gap: 10px; margin-bottom: 6px; }
 .cmp section { min-width: 0; display: flex; flex-direction: column; background: #ffffff08; box-shadow: inset 0 0 0 1px #6a5636; }
 .cmp section > em { padding: 5px 10px; font: 800 14px/1.1 var(--sans); font-style: normal; color: #f0e2c0; background: #ffffff1a; }
 .cmp section.usa { box-shadow: inset 0 0 0 2px var(--gold); background: #6a4a1c26; } .cmp section.usa > em { color: #2a1604; background: linear-gradient(#f4d27e, #c8963a); }
@@ -2034,11 +2034,10 @@ input[type="range"] { accent-color: #d9a94a; }
 .cmp .quem .pic, .cmp .quem .icon { display: block; width: 44px; height: 44px; } .cmp .quem b { display: block; font: 700 15.5px/1.12 var(--serif); overflow-wrap: anywhere; } .cmp .quem small { font-size: 13px; color: var(--dim); }
 .cmp dl { margin: 0; padding: 0 10px 7px; } .cmp dl > div { display: flex; justify-content: space-between; gap: 8px; padding: 2px 0; box-shadow: inset 0 1px #ffffff14; }
 .cmp dt { font-size: 14.5px; color: #cbbd9f; } .cmp dd { margin: 0; font: 800 15.5px/1.25 var(--sans); font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; } .cmp .igual dd { font-weight: 600; color: var(--dim); }
-.cmp .troca { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 10px 0 4px; }
-.cmp .troca > div { padding: 7px 10px 8px; } .cmp .troca b { font: 800 14.5px/1.15 var(--sans); } .cmp .troca ul, .info .cmp .troca ul { margin: 3px 0 0; padding: 0; list-style: none; } .cmp .troca li { padding: 1px 0; font: 700 15px/1.3 var(--sans); font-variant-numeric: lining-nums; }
-.cmp .ganha { background: #3c6a2438; box-shadow: inset 3px 0 #7cc452; } .cmp .ganha b { color: #b9ec98; } .cmp .ganha li::before { content: "+ "; color: #7cc452; }
-.cmp .perde { background: #8a1e1238; box-shadow: inset 3px 0 #e0543c; } .cmp .perde b { color: #ffb09c; } .cmp .perde li::before { content: "− "; color: #ff8068; }
-.cmp .troca p { color: var(--dim); }
 .port .cmp .fichas, .land .cmp .fichas { gap: 6px; } .port .cmp .quem, .land .cmp .quem { grid-template-columns: 34px minmax(0, 1fr); gap: 7px; padding: 5px 7px; min-height: 64px; } .port .cmp .quem .pic, .port .cmp .quem .icon, .land .cmp .quem .pic, .land .cmp .quem .icon { width: 34px; height: 34px; }
-.port .cmp .quem b, .land .cmp .quem b { font-size: 14px; } .port .cmp dl, .land .cmp dl { padding: 0 7px 5px; } .port .cmp dt, .land .cmp dt { font-size: 13.5px; } .port .cmp dd, .land .cmp dd { font-size: 14.5px; } .port .cmp .troca, .land .cmp .troca { gap: 6px; margin: 7px 0 3px; } .port .cmp .troca li, .land .cmp .troca li { font-size: 14px; }
+.port .cmp .quem b, .land .cmp .quem b { font-size: 14px; } .port .cmp dl, .land .cmp dl { padding: 0 7px 5px; } .port .cmp dt, .land .cmp dt { font-size: 13.5px; } .port .cmp dd, .land .cmp dd { font-size: 14.5px; }
 .cmp .exige { margin: 0 0 9px; } .port .cmp .exige li, .land .cmp .exige li { padding: 3px 7px; font-size: 13.5px; }
+.cmp dd i { display: inline-block; min-width: 62px; margin-left: 9px; text-align: right; font-style: normal; font-size: 14.5px; } .cmp .sobe { color: #93e36a; } .cmp .desce { color: #ff8a70; }
+.port .cmp dd i, .land .cmp dd i { min-width: 0; margin-left: 6px; font-size: 13px; } .port .cmp .fichas, .land .cmp .fichas { grid-template-columns: 1.34fr 1fr; }
+@supports (grid-template-rows: subgrid) { .cmp .fichas { grid-template-rows: auto auto auto; row-gap: 0; } .cmp section { display: grid; grid-row: span 3; grid-template-rows: subgrid; } } /* nome de três linhas não desencontra as fichas */
+.port .cmp dd i, .land .cmp dd i { min-width: 50px; }

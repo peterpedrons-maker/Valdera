@@ -64,24 +64,22 @@ export function Comparada(p: P & { it: ItemInstance; from: From | "loja"; price?
   const eu = p.game.ch.d.cls, a = statsDe(eu, itemStats(w)), b = statsDe(eu, itemStats(p.it)), tw = tpl(w.tpl), t = tpl(p.it.tpl), n = (v: number, k?: StatKey) => `${(Math.round(v * 10) / 10).toLocaleString("pt-BR")}${k && PCT_STATS.has(k) ? "%" : ""}`;
   const linhas: { k: string; a: string; b: string; d: number; txt: string }[] = [];
   const red = (v: number, k: StatKey) => (PCT_STATS.has(k) ? Math.round(v * 10) / 10 : Math.round(v)); // a conta é a do que está escrito, sem casa escondida
-  const poe = (k: string, x: number, y: number, mostra: (v: number) => string, menor?: boolean) => { const d = Math.round((y - x) * 100) / 100; linhas.push({ k, a: x ? mostra(x) : "–", b: y ? mostra(y) : "–", d: menor ? -d : d, txt: menor ? (d < 0 ? "Golpe mais rápido" : "Golpe mais lento") : `${mostra(Math.abs(d))} de ${k.replace(/^\p{Lu}(?=\p{Ll})/u, (c) => c.toLowerCase())}` }); };
+  const poe = (k: string, x: number, y: number, mostra: (v: number) => string, menor?: boolean) => { const d = Math.round((y - x) * 100) / 100; linhas.push({ k, a: x ? mostra(x) : "–", b: y ? mostra(y) : "–", d: menor ? -d : d, txt: mostra(Math.abs(d)) }); };
   for (const k of new Set([...Object.keys(b), ...Object.keys(a)]) as Set<StatKey>) poe(STAT_NAMES[k], red(a[k] ?? 0, k), red(b[k] ?? 0, k), (v) => n(v, k));
   if (tw.arm && t.arm) { poe("Golpe a cada", tw.arm.time, t.arm.time, (v) => `${v.toLocaleString("pt-BR")} s`, true); if (tw.arm.range !== t.arm.range || t.arm.range > 1) poe("Alcance", tw.arm.range, t.arm.range, String); }
-  if (w.sockets || p.it.sockets) { const x = w.sockets ?? 0, y = p.it.sockets ?? 0; poe("Encaixes", x, y, String); linhas[linhas.length - 1].txt = `${Math.abs(y - x)} encaixe${Math.abs(y - x) > 1 ? "s" : ""}`; }
-  // duas fichas iguais, lado a lado, com as linhas na mesma altura: a do item e a do que está no corpo. Embaixo, o que muda se trocar
+  if (w.sockets || p.it.sockets) { const x = w.sockets ?? 0, y = p.it.sockets ?? 0; poe("Encaixes", x, y, String); }
+  // duas fichas iguais, lado a lado, com as linhas na mesma altura: a do item e a do que está no corpo. Na do item, na frente de cada número, quanto ele é melhor (▲ verde) ou pior (▼ vermelho) que o vestido
   const ficha = (it: ItemInstance, usa: boolean) => (
     <section className={usa ? "usa" : ""}>
       <em>{usa ? "Equipado" : DE_ONDE[p.from] ?? "Este"}</em>
       <div className="quem"><span className="pic"><Icon of="itens" id={iconOf(it.tpl)} /></span><div><b style={{ color: GRADE_COLOR[it.grade ?? "comum"] }}>{itemName(it)}</b><small>Nível {tpl(it.tpl).level}</small></div></div>
-      <dl>{linhas.map((l) => <div key={l.k} className={l.d ? "" : "igual"}><dt>{l.k}</dt><dd>{usa ? l.a : l.b}</dd></div>)}</dl>
+      <dl>{linhas.map((l) => <div key={l.k} className={l.d ? "" : "igual"}><dt>{l.k}</dt><dd className={usa || !l.d ? "" : l.d > 0 ? "sobe" : "desce"}>{usa ? l.a : l.b}{!usa && <i>{l.d ? `${l.d > 0 ? "▲" : "▼"} ${l.txt}` : "="}</i>}</dd></div>)}</dl>
     </section>
   );
-  const ganha = linhas.filter((l) => l.d > 0), perde = linhas.filter((l) => l.d < 0), lado = (l: typeof linhas, c: string, tit: string) => l.length > 0 && <div className={c}><b>{tit}</b><ul>{l.map((q) => <li key={q.k}>{q.txt}</li>)}</ul></div>;
   return (
     <div className="cmp">
       <Exige game={p.game} hud={p.hud} it={p.it} />
       <div className="fichas">{ficha(p.it, false)}{ficha(w, true)}</div>
-      <div className="troca">{ganha.length || perde.length ? <>{lado(ganha, "ganha", "Trocando, você ganha")}{lado(perde, "perde", ganha.length ? "e perde" : "Trocando, você perde")}</> : <p>As duas dão a mesma coisa.</p>}</div>
       <ItemInfo {...p} resto />
     </div>
   );
