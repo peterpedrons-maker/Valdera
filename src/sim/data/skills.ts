@@ -128,28 +128,28 @@ export const PATHS: Partial<Record<ClassId, { id: PathId; name: string; short: s
     { id: "fortaleza", name: "Defensor", short: "Defensor", art: "a", text: "Puxa todo mundo pra si e aguenta. É quem segura a luta pro grupo." },
   ],
   paladino: [
-    { id: "cruzado", name: "Caminho do Cruzado", short: "Cruzado", art: "o", text: "Luta com a luz: acerta de longe, em leque e com a lâmina acesa." },
-    { id: "guardiao", name: "Caminho do Guardião", short: "Guardião", art: "o", text: "Cura enquanto bate, bloqueia mais e enfraquece os inimigos. Causa menos dano." },
+    { id: "cruzado", name: "Cruzado", short: "Cruzado", art: "o", text: "A luz como arma: fere de longe, em leque e em linha, e termina quem está quase caindo." },
+    { id: "guardiao", name: "Guardião", short: "Guardião", art: "o", text: "Puxa os inimigos pra si, bloqueia, enfraquece e cura o grupo enquanto bate." },
   ],
   cacador: [
     { id: "atirador", name: "Atirador", short: "Atirador", art: "o", text: "O maior dano de longe num inimigo só. Mira com calma e acaba com ele de uma vez." },
     { id: "sombra", name: "Caçador", short: "Caçador", art: "o", text: "Luta junto com um lobo. Segura, prende e acerta vários de uma vez." },
   ],
   barbaro: [
-    { id: "furia-c", name: "Caminho da Fúria", short: "Fúria", art: "a", text: "Quanto mais ferido, mais perigoso. Sangra o inimigo e bebe da luta." },
-    { id: "totem", name: "Caminho do Totem", short: "Totem", art: "o", text: "Finca totens, chama o urso e atordoa quem chega perto. Aguenta mais." },
+    { id: "furia-c", name: "Berserker", short: "Berserker", art: "a", text: "O maior dano do Bárbaro: sangra, bebe vida da luta e acaba com quem está quase caindo." },
+    { id: "totem", name: "Xamã", short: "Xamã", art: "o", text: "Finca totens e chama os espíritos: prende, atordoa e fere todo mundo em volta. Aguenta mais." },
   ],
   mago: [
     { id: "elemental", name: "Elementalista", short: "Elementalista", art: "os", text: "Fogo, gelo e raio em área. Junta elementos e acerta muitos de uma vez." },
     { id: "arcano", name: "Arcanista", short: "Arcanista", art: "o", text: "Aperta num inimigo só, com um familiar do lado. Prende, corta golpes e acaba com quem está quase caindo." },
   ],
   clerigo: [
-    { id: "luz", name: "Caminho da Luz", short: "Luz", art: "a", text: "A maior cura do jogo. Ninguém cai enquanto você está de pé." },
-    { id: "juizo", name: "Caminho do Juízo", short: "Juízo", art: "o", text: "A luz que queima: mais dano, menos cura. O melhor pra caçar sozinho." },
+    { id: "luz", name: "Sacerdote", short: "Sacerdote", art: "a", text: "A maior cura do jogo. Ninguém cai enquanto você está de pé." },
+    { id: "juizo", name: "Inquisidor", short: "Inquisidor", art: "o", text: "A luz que queima: muito mais dano, e menos cura. O melhor pra lutar sozinho." },
   ],
   bardo: [
-    { id: "guerra", name: "Caminho da Guerra", short: "Guerra", art: "a", text: "Os hinos que fazem um grupo inteiro bater mais. O maior reforço de ataque do jogo." },
-    { id: "estrada", name: "Caminho da Estrada", short: "Estrada", art: "a", text: "Rima, truque e dedo rápido: mais dano seu, pra quem viaja sozinho." },
+    { id: "guerra", name: "Arauto", short: "Arauto", art: "a", text: "Hinos que fazem o grupo inteiro bater mais e aguentar mais." },
+    { id: "estrada", name: "Trovador", short: "Trovador", art: "a", text: "Dano próprio: versos que ferem, notas seguidas e golpes que ecoam. Bom pra lutar sozinho." },
   ],
   ladino: [
     { id: "veneno", name: "Envenenador", short: "Envenenador", art: "o", text: "Envenena o bando inteiro: o veneno soma, passa de um pro outro e se espalha quando alguém cai." },

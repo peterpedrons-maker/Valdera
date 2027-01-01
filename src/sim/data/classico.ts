@@ -3,7 +3,7 @@ import type { PathId, Skill } from "./skills";
 
 // MOLDE CLÁSSICO (dono, 01/01/2027): cada classe refeita tem uma BASE curta, do nível 1 ao 14, e no 15 escolhe UMA subclasse, que traz as outras. A base já tem dano em área; uma
 // subclasse aperta num inimigo só, a outra em área ou em grupo. Trocar de subclasse custa ouro (a primeira é de graça). As passivas dela sobem sozinhas com o nível, sem ponto pra gastar.
-// Uma classe por vez entra aqui: as que ainda não entraram continuam com os dois caminhos de antes.
+// As oito estão aqui desde 01/01/2027.
 type Muda = Partial<Skill>;
 interface Molde { base: [id: string, lv: number][]; treino: string[]; sub: Partial<Record<PathId, { hab: [id: string, lv: number][]; pas: [id: string, lvs: [number, number, number]][] }>> }
 export const SUB_NV = 15;
@@ -64,6 +64,62 @@ export const MOLDE: Partial<Record<ClassId, Molde>> = {
       },
     },
   },
+  paladino: {
+    base: [["sagrado", 1], ["cura", 1], ["avanco", 1], ["consagrar", 4], ["escudo", 5], ["pancada", 7], ["pao-repartido", 10], ["martelo-luz", 13]],
+    treino: ["fe", "placas-sagradas"],
+    sub: {
+      cruzado: {
+        hab: [["julgamento", 15], ["fulgor", 18], ["aurora", 22], ["martelo-orbital", 26], ["lanca-luz", 30], ["fervor", 40], ["veredito", 50]],
+        pas: [["maestria-cruzado", [15, 25, 35]], ["juramento-ardente", [20, 30, 40]]],
+      },
+      guardiao: {
+        hab: [["palavra-dura", 15], ["peso-lei", 18], ["graca", 22], ["clarao", 26], ["bencao", 30], ["lume-chao", 40], ["muralha-fe", 50]],
+        pas: [["maestria-guardiao", [15, 25, 35]], ["juramento-sereno", [20, 30, 40]]],
+      },
+    },
+  },
+  barbaro: {
+    base: [["machadada", 1], ["ceifada", 1], ["salto", 1], ["pisao", 4], ["furia", 5], ["estouro-furia", 7], ["berro", 10], ["batuque", 13]],
+    treino: ["casca", "peles"],
+    sub: {
+      "furia-c": {
+        hab: [["dilacerar", 15], ["sede-guerra", 18], ["frenesi", 22], ["furacao", 26], ["arranque", 30], ["sangue-ferve", 40], ["decapitar", 50]],
+        pas: [["maestria-furia-c", [15, 25, 35]], ["cicatrizes", [20, 30, 40]]],
+      },
+      totem: {
+        hab: [["totem-brasa", 15], ["pele-urso", 18], ["rugido", 22], ["raizes", 26], ["totem-guerra", 30], ["totem-pedra", 40], ["espiritos", 50]],
+        pas: [["maestria-totem", [15, 25, 35]], ["elo-totens", [20, 30, 40]]],
+      },
+    },
+  },
+  clerigo: {
+    base: [["centelha", 1], ["alento", 1], ["afastar", 1], ["badalada", 4], ["veu", 5], ["agua-benta", 7], ["reviver", 10], ["prece-manha", 13]],
+    treino: ["devocao", "vestes-bentas"],
+    sub: {
+      luz: {
+        hab: [["poco", 15], ["vela", 18], ["anel-sol", 22], ["clamor", 26], ["anjo", 30], ["lavar", 40], ["chuva-mansa", 50]],
+        pas: [["maestria-luz", [15, 25, 35]], ["cantico", [20, 30, 40]]],
+      },
+      juizo: {
+        hab: [["raio-sol", 15], ["zelo", 18], ["ferida-luz", 22], ["colunas", 26], ["cruz-fogo", 30], ["expiacao", 40], ["ultima-palavra", 50]],
+        pas: [["maestria-juizo", [15, 25, 35]], ["sem-perdao", [20, 30, 40]]],
+      },
+    },
+  },
+  bardo: {
+    base: [["nota", 1], ["marcha", 1], ["passo-danca", 1], ["todos-juntos", 4], ["refrao", 5], ["acorde", 7], ["cantiga-estrada", 10], ["desafino", 13]],
+    treino: ["ouvido", "casaco-estrada"],
+    sub: {
+      guerra: {
+        hab: [["hino-lamina", 15], ["chacoalhada", 18], ["rufo", 22], ["hino-tempestade", 26], ["hino-muralha", 30], ["avancar", 40], ["acorde-final", 50]],
+        pas: [["maestria-guerra", [15, 25, 35]], ["pe-ritmo", [20, 30, 40]]],
+      },
+      estrada: {
+        hab: [["satira", 15], ["cantiga-eco", 18], ["solo", 22], ["onda-som", 26], ["ciranda", 30], ["bis", 40], ["ultima-nota", 50]],
+        pas: [["maestria-estrada", [15, 25, 35]], ["dedos-rapidos", [20, 30, 40]]],
+      },
+    },
+  },
 };
 export const ehClassica = (cls: ClassId) => !!MOLDE[cls];
 // o que muda nas que já existiam, quando entram no molde
@@ -77,6 +133,13 @@ const MUDA: Record<string, Muda> = {
   triplo: { power: 0.98 }, sangria: { power: 1.7 }, "golpe-armado": { cd: 11 },
   // Mago: as mesmas magias, com menos espera entre as de área, já que agora são menos
   nova: { power: 1.45 }, bola: { cd: 7, power: 2.55 }, raios: { cd: 7 }, "redemoinho-fogo": { power: 3, cd: 11 }, meteoro: { power: 4.7, cd: 13 }, geada: { power: 0.5, cd: 14 }, orbe: { cd: 8 }, "dreno-arcano": { power: 2.1, cd: 9 },
+  // Paladino: o Cruzado aperta num só; o Guardião fica como era, que o trabalho dele é segurar
+  sagrado: { power: 2.5 }, consagrar: { power: 0.64 }, julgamento: { power: 3.2, cd: 6 }, aurora: { power: 1.9 }, "lanca-luz": { power: 2.3 },
+  // Bárbaro: o Berserker passa o Xamã num inimigo só
+  dilacerar: { power: 2.3, dot: 3.2, cd: 6 }, frenesi: { power: 1.25, cd: 7 }, arranque: { power: 1.5 },
+  // Clérigo e Bardo: começavam devagar demais pra quem joga sozinho
+  centelha: { power: 2.3 }, badalada: { power: 1.35 }, "agua-benta": { power: 1.7 }, "raio-sol": { power: 2.4 }, "ferida-luz": { power: 3.4, cd: 10 }, colunas: { power: 2.8, cd: 12 },
+  nota: { power: 2.35 }, "todos-juntos": { power: 1.55 }, acorde: { power: 2.5 }, satira: { power: 1.5, dot: 2.8 }, solo: { power: 1.3, cd: 11 }, "acorde-final": { power: 3.2 },
   explosiva: { power: 1.65,  desc: "A flecha explode numa área de 3 × 3, no lugar que você apontar: {p} de dano." },
 };
 const L = "ladino" as const, C = "cacador" as const;

@@ -24,7 +24,7 @@ export const APOIO: Record<string, Apoio> = {
   muralha: { da: { defesa: 0.3 } },
   // Paladino: a guarda, ou a luz na arma de todos
   fulgor: { da: { dano: 0.16 } },
-  bencao: { da: { defesa: 0.4 } },
+  bencao: { da: { defesa: 0.4, dano: 0.4 } },
   voto: { da: { dano: 1 } },
   "bencao-coragem": { da: { dano: 1, critico: 0.5 } },
   // Caçador: aponta o alvo, ou tira o grupo da vista
