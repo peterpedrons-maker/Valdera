@@ -27,7 +27,7 @@ export function luta(chao: string, lv: number, cls: ClassId[], semente: number, 
   });
   for (const j of l) j.W.aliados = l.filter((o) => o !== j).map((o) => ({
     id: o.W.eu, w: o.W.me, grupo: () => true, leva() {}, vida: () => ({ hp: o.ch.d.hp, max: o.ch.stats.hpMax, caido: o.W.me.dead }),
-    cura: (k: number) => { const a = o.ch.d.hp; o.W.heal(k); const g = o.ch.d.hp - a; conta.curou += g; return Math.round(g); }, recebe: (r: never) => o.W.recebe(r), anjo: (k: number) => void o.W.buffs.push({ id: "anjo", name: "", t: 30, max: 30, v: k * 100 }), levanta: (k: number) => { if (!o.W.me.dead) return; (o.W.me.dead = false), (o.ch.d.hp = Math.round(o.ch.stats.hpMax * k)), (o.quedas = 0), conta.levantou++, o.W.moveTo(o.W.me.x, o.W.me.z); },
+    cura: (k: number) => { const a = o.ch.d.hp; o.W.curado(k); const g = o.ch.d.hp - a; conta.curou += g; return Math.round(g); }, recebe: (r: never) => o.W.recebe(r), anjo: (k: number) => void o.W.buffs.push({ id: "anjo", name: "", t: 30, max: 30, v: k * 100 }), levanta: (k: number) => { if (!o.W.me.dead) return; (o.W.me.dead = false), (o.ch.d.hp = Math.round(o.ch.stats.hpMax * k)), (o.quedas = 0), conta.levantou++, o.W.moveTo(o.W.me.x, o.W.me.z); },
   })) as never;
   // o robô bebe a poção que gente de verdade compraria nesse nível
   for (const j of l) { const p = ITEM_TPL[`pocao-prova-vida-${lv}`]; if (p?.heal) p.heal.hp = Math.max(...Object.values(ITEM_TPL).filter((t) => t.id.startsWith("pocao-vida-") && t.level <= lv).map((t) => t.heal?.hp ?? 0)); }

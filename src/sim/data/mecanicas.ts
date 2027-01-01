@@ -69,6 +69,7 @@ export const NOTA: Record<string, { ganha: string; pw?: number; eco?: number; cd
   "hino-muralha": { ganha: "enfraquece o inimigo", dull: 12 },
 };
 export const RUFO_ECO = 5; // segundos a mais no eco da canção que saiu
+export const FE_AMIGO = 0.35; // Fé no Escudo: quanto rende a mais, no Paladino, a cura que vem dos outros
 export const JURAMENTO = { golpes: 5, power: 0.65, cura: 0.004, volta: 0.5 }; // cura: parte da vida máxima; volta: quanto disso leva quem está colado no alvo
 export const SANGUE = { bate: 7, apanha: 6, vel: 0.25, espera: 4, esfria: 14 };
 export const MIRA = { crit: 25, dura: 30 }; // crit: dano crítico a mais, em pontos; dura: segundos parado até a mira afrouxar

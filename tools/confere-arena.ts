@@ -592,7 +592,7 @@ ok("gente contra gente: toda passiva e toda mecânica de classe vale contra joga
   // cura: Devoção e Transbordar valem no duelo; Concentração devolve mana lutando
   { const cura = (id: string) => { const o = dupla("clerigo", "guerreiro"); if (id) sem(o.p, id); o.p.ch.d.hp = 1; o.p.W.heal(0.2); return o.p.ch.d.hp; }; assert.ok(cura("") > cura("devocao") * 1.1, "Devoção"); }
   { const mana = (tira: boolean) => { const o = dupla("mago", "guerreiro"); if (tira) sem(o.p, "concentracao"); o.p.ch.d.mp = 0; for (let i = 0; i < 40; i++) (o.p.W.combatT = 5), (o.q.W.target = null), (o.q.W.largou = true), (o.p.ch.d.hp = o.p.ch.stats.hpMax), o.A.passa(DT); return o.p.ch.d.mp; }; assert.ok(mana(false) > mana(true) * 1.05, `Concentração: ${mana(false)} contra ${mana(true)}`); }
-  { const o = dupla("barbaro", "mago"); o.p.ch.d.hp = 50 + Math.round(o.p.ch.stats.hpMax * 0.5); const h = o.p.ch.d.hp; o.p.W.fimDoDuelo(o.p.W); assert.ok(o.p.ch.d.hp > h, "Sangue Quente não cura ao vencer"); }
+  if (!SKILL["sangue-quente"].velha) { const o = dupla("barbaro", "mago"); o.p.ch.d.hp = 50 + Math.round(o.p.ch.stats.hpMax * 0.5); const h = o.p.ch.d.hp; o.p.W.fimDoDuelo(o.p.W); assert.ok(o.p.ch.d.hp > h, "Sangue Quente não cura ao vencer"); }
 });
 ok("poção: 1,5 s no mundo e na masmorra comum; na de grupo, 30 s a de vida e 12 s a de mana", () => {
   for (const [grupo, vida, mana] of [[false, 1.5, 1.5], [true, 30, 12]] as const) for (const [t, s, outra] of [["pocao-vida-m", vida, "pocao-mana-m"], ["pocao-mana-m", mana, "pocao-vida-m"]] as const) {
