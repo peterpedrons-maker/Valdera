@@ -89,16 +89,17 @@ export class Mec {
     const id = o.act.id ?? "";
     if (this.cls === "guerreiro") this.junta(o.auto ? IMPETO.auto : novo ? IMPETO.skill : id === "triplo" ? IMPETO.corte : IMPETO.outro);
     else if (this.cls === "barbaro") this.junta(SANGUE.bate * (id === "pisao" ? 2 : 1));
-    else if (this.cls === "clerigo") this.luz += dano * LUZ_VIVA.cura;
+    else if (this.cls === "clerigo") this.luz += dano * LUZ_VIVA.cura * (1 + W.ch.dom("luz-partilhada") / 100);
     else if (this.cls === "cacador") {
       if ((novo || id === "trio") && o.act.crit === undefined) this.junta(m.rootT > 0 || (o.auto && W.buff("passo-caca")) ? 2 : 1); // o tiro da mira não conta pro próximo; bicho preso é alvo fácil
     } else if (this.cls === "paladino" && novo && (this.n += JURA.has(id) || (id === "julgamento" && this.n >= JURAMENTO.golpes - 2) ? 2 : 1) >= JURAMENTO.golpes) {
       this.n = 0;
-      const selo = W.sinal(m, "selo-luz"), R = selo ? LEVA2.selo.raio : 1, volta = selo ? LEVA2.selo.volta : JURAMENTO.volta;
+      const selo = W.sinal(m, "selo-luz"), ardente = W.ch.dom("juramento-ardente"), R = (selo ? LEVA2.selo.raio : 1) + (ardente ? 1 : 0), volta = (selo ? LEVA2.selo.volta : JURAMENTO.volta) * (1 + ardente / 100), sereno = W.ch.dom("juramento-sereno");
       if (selo) { W.heal(selo.v / 100); for (const a of W.doGrupo(LUZ_VIVA.longe)) if (!a.vida().caido) a.cura(selo.v / 100); W.events.push({ k: "pulso", id: "selo-luz", x: m.x, z: m.z, mob: m, r: 2 }); }
       W.pendingHit.push({ mob: m, t: 0.05, power: JURAMENTO.power, sure: true });
       for (const q of W.alvos) if (q !== m && (q.angry || q.gente) && q.sim.state !== "dead" && !q.under && cheb(q.x, q.z, m.x, m.z) <= R) W.pendingHit.push({ mob: q, t: 0.1, power: JURAMENTO.power * volta, sure: true });
-      W.heal(JURAMENTO.cura, true);
+      W.heal(JURAMENTO.cura + sereno / 100, true);
+      if (sereno) for (const a of W.doGrupo(8)) if (!a.vida().caido) a.cura(sereno / 100);
       W.events.push({ k: "mec", id: "juramento", mob: m });
     }
   }
@@ -111,7 +112,7 @@ export class Mec {
     (m.elem = e), (m.elemT = MARCA_DURA), (m.elemFraco = false);
     if (!r || (m.reageT ?? 0) > 0) return;
     m.reageT = REAGE_DE_NOVO;
-    const p = REACAO[r].power * (W.buff("foco") ? FOCO_REAGE : 1) * (fraco ? LEVA2.contagio.fraco : 1), V = 0.35, perto = (R: number) => fraco ? [] : W.alvos.filter((q) => q !== m && q.angry && q.sim.state !== "dead" && cheb(q.x, q.z, m.x, m.z) <= R);
+    const p = REACAO[r].power * (W.buff("foco") ? FOCO_REAGE : 1) * (1 + W.ch.dom("faisca") / 100) * (fraco ? LEVA2.contagio.fraco : 1), V = 0.35, perto = (R: number) => fraco ? [] : W.alvos.filter((q) => q !== m && q.angry && q.sim.state !== "dead" && cheb(q.x, q.z, m.x, m.z) <= R);
     const bate = (q: Mob, k: number, t: number, x: object = {}) => W.pendingHit.push({ mob: q, t, power: p * k, skill: true, sure: true, odio: REACAO_ODIO, dull: [4, ABALA], n, ...x });
     if (r === "vapor") for (const q of [m, ...perto(1)]) bate(q, q === m ? 1 : V, 0.1, { dull: [4, ABALA * 2] });
     else if (r === "conducao") [m, ...perto(3).sort((a, b) => cheb(a.x, a.z, m.x, m.z) - cheb(b.x, b.z, m.x, m.z)).slice(0, 3)].forEach((q, i) => bate(q, i ? V : 1, 0.08 + i * 0.1, { stun: 0.7 }));

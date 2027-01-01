@@ -38,7 +38,7 @@ const TRAMA: Record<string, [number, number, number, number]> = {
 // cor da faísca do golpe automático: uma por arma. Habilidade usa a cor dela
 const COR_ARMA: Record<string, string> = {
   greatsword: "#9cc4ff", katana: "#7fe0ff", sword: "#ffd35a", mace: "#ffb638", bow: "#a8e05a", crossbow: "#d8c06a", axe: "#ff7a3a", axes: "#ff5436",
-  staff: "#b78aff", wand: "#7ab8ff", crozier: "#fff0a0", bell: "#ffdf8a", lute: "#5ae0c0", flute: "#8affa8", daggers: "#c58aff", claws: "#ff6ab0", longsword: "#8ab8ff", warhammer: "#ffc84a", shortsword: "#b07aff", halberd: "#7ad0ff", twinswords: "#a8c0ff", flail: "#ffdc6a", handbows: "#c8c85a", club: "#ff8a4a", scythe: "#c08aff", banner: "#fff0b0", maracas: "#ffb85a",
+  staff: "#b78aff", wand: "#7ab8ff", crozier: "#fff0a0", bell: "#ffdf8a", lute: "#5ae0c0", flute: "#8affa8", daggers: "#c58aff", claws: "#ff6ab0", longsword: "#8ab8ff", warhammer: "#ffc84a", shortsword: "#b07aff", halberd: "#7ad0ff", twinswords: "#a8c0ff", flail: "#ffdc6a", handbows: "#c8c85a", club: "#ff8a4a", scythe: "#c08aff", banner: "#fff0b0", scepter: "#fff0a0", maracas: "#ffb85a",
 };
 const alto = (p: V3, y: number) => p.clone().setY(y);
 
@@ -110,7 +110,7 @@ export class GolpesHeroi {
   saida(id: string): V3 {
     const w = this.hero.rig.weapon, h = this.hero.weapon;
     if (h === "bow" && w) return w.getWorldPosition(new THREE.Vector3());
-    if (["estaca", "bola", "orbe", "prisao", "agua-benta"].includes(id) || (id === "centelha" && h === "crozier")) return this.mao("L");
+    if (["estaca", "bola", "orbe", "prisao", "agua-benta"].includes(id) || (id === "centelha" && h === "scepter")) return this.mao("L");
     return this.ponta();
   }
   // enquanto canaliza: cada uma com a sua luz

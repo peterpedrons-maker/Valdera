@@ -147,7 +147,7 @@ Object.assign(PESSOAS, {
   "eco-perdido": raro("eco-imperio", { app: { dye: { "#bcc7d4": "#a87af0", "#75849a": "#5a34a0", "#dde5ee": "#e0ccff", "#f0be4e": "#ffd8ff", "#dcd4c0": "#c8a8f0", "#2f56a6": "#5a2ab0", "#203a6e": "#34186a", "#e8b448": "#ffd8ff", "#7f8896": "#7a4ac0" } }, eq: { head: "p3-head", chest: "p3-chest", shoulders: "p3-shoulders", hands: "p3-hands", legs: "p3-legs", feet: "p3-feet", back: "manto-estrelado" }, w: ["sword", 2, 2], k: 1.12 }),
 } satisfies Record<string, Pessoa>);
 // o Eco do Império luta com a classe de quem encontra: mesma luz roxa, a arma muda
-for (const [cls, w] of Object.entries({ guerreiro: ["greatsword", 2], paladino: ["sword", 2, 2], cacador: ["bow", 2], barbaro: ["axe", 2], mago: ["staff", 2], clerigo: ["crozier", 50], bardo: ["lute", 50], ladino: ["daggers", 50] }) as [string, Pessoa["w"]][]) PESSOAS["eco-" + cls] = { ...PESSOAS["eco-imperio"], w };
+for (const [cls, w] of Object.entries({ guerreiro: ["greatsword", 2], paladino: ["sword", 2, 2], cacador: ["bow", 2], barbaro: ["axe", 2], mago: ["staff", 2], clerigo: ["scepter", 50], bardo: ["lute", 50], ladino: ["daggers", 50] }) as [string, Pessoa["w"]][]) PESSOAS["eco-" + cls] = { ...PESSOAS["eco-imperio"], w };
 export const isPessoa = (id: string) => id in PESSOAS;
 const LOD = 1.6; // escultura mais grossa que a do jogador: monta bem mais rápido
 export const prebuildPessoa = (body: string) => { const { app, eq, w } = PESSOAS[body]; adiantarCorpo({ ...MAN, ...app }, eq, LOD), adiantarArma(w[0], w[1], w[2] ?? null); };

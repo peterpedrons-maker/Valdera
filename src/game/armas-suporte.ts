@@ -46,6 +46,19 @@ export function buildBaculo(t: TemaS): Geo {
   ], 0.0112), carved(cabeca(t, 0.58), 0.0094)])!;
 }
 
+// CETRO: curto, de metal, numa mão só. A cabeça é a do tema; voluta e gancho eram de quem anda apoiado, e aqui viram uma coroa de garras com a pedra dentro
+function coroa(t: TemaS): Prim[] {
+  return [ell([0, 0, 0], [0.042, 0.042, 0.034], t.g, 0.006), cone([0, 0, 0.01], [0, 0, 0.07], 0.024, 0.05, t.g, 0.006), ell([0, 0, 0.078], [0.058, 0.058, 0.014], t.gd, 0.003), ell([0, 0, 0.165], [0.06, 0.06, 0.066], t.x, 0), ...volta(6, (c, s, i) => fio([[[c * 0.046, s * 0.046, 0.08], 0.0125], [[c * 0.078, s * 0.078, 0.14], 0.012], [[c * 0.076, s * 0.076, 0.205], 0.01], [[c * 0.05, s * 0.05, 0.262], 0.008], [[c * (i % 2 ? 0.062 : 0.07), s * (i % 2 ? 0.062 : 0.07), i % 2 ? 0.285 : 0.315], 0.003]], i % 2 ? t.gd : t.g, 0.004)), ell([0, 0, 0.252], [0.02, 0.02, 0.03], t.g, 0.003)];
+}
+export const CETRO = { cabeca: 0.3, k: 0.86 };
+export function buildCetro(t: TemaS): Geo {
+  const z = CETRO.cabeca, c = (t.baculo === 0 || t.baculo === 3 ? carved(coroa(t), 0.0092) : carved(cabeca(t, 0), 0.0094)).scale(CETRO.k, CETRO.k, CETRO.k).translate(0, 0, z) as Geo;
+  return mergeGeometries([carved([
+    cone([0, 0, -0.17], [0, 0, z], 0.0205, 0.0185, t.g, 0.005), cone([0, 0, -0.1], [0, 0, 0.1], 0.0275, 0.0275, t.r, 0.004), ...[-0.105, -0.035, 0.035, 0.105].map((q) => ell([0, 0, q], [0.033, 0.033, 0.0105], t.r2, 0.003)),
+    ell([0, 0, -0.185], [0.036, 0.036, 0.032], t.g, 0.005), ell([0, 0, -0.222], [0.021, 0.021, 0.02], t.x, 0), ell([0, 0, 0.19], [0.03, 0.03, 0.013], t.gd, 0.003), ell([0, 0, 0.225], [0.026, 0.026, 0.01], t.r2, 0.003), ell([0, 0, z - 0.015], [0.034, 0.034, 0.016], t.gd, 0.003),
+  ], 0.0096), c])!;
+}
+
 // boca do sino pra ponta (+z); a mão segura o cabo. O corpo é torneado: oco de verdade, com o badalo dentro
 const PERFIL: Pts[] = [
   [[0.014, 0], [0.036, 0.012], [0.046, 0.05], [0.054, 0.09], [0.078, 0.125], [0.104, 0.14]],

@@ -188,6 +188,7 @@ const RECEITAS: Record<string, string> = {
   "cantiga-eco": "al-eco@.19",
   "cantiga~": "al-leve*.45^1.5",
   "auto-scythe": "magia-leve@.13*.6^.82",
+  "auto-scepter": "sagrado@.14*.42^1.08",
   "auto-banner": "sagrado@.14*.4^.9",
   "auto-crozier": "sagrado@.14*.4",
   "auto-bell": "sino@.13*.45^1.12",

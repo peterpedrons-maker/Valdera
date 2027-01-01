@@ -317,12 +317,13 @@ export function apply(W: TileWorld, m: Mob, fx: Fx, dmg: number) {
   if (me.dead) return;
   const limpo = W.buffs.some((b) => b.id === "lavar"); // Lavar a Alma: nada pega
   for (const k of ["slow", "root", "stun", "blind", "weak", "noheal", "expose", "confuse"] as Status[]) {
-    const s = fx[k];
+    let s = fx[k];
     if (!s) continue;
     if (limpo) {
       W.events.push({ k: "status", id: "resistiu" });
       continue;
     }
+    if (k === "slow" || k === "stun" || k === "root") s *= 1 - (W.ch.dom("postura-firme") + (k === "stun" ? 0 : W.ch.dom("passo-firme"))) / 100;
     if (k === "slow") {
       if (W.slowT <= 0) W.events.push({ k: "status", id: k });
       W.slowT = Math.max(W.slowT, s);

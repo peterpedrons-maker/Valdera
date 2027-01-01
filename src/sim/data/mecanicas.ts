@@ -25,7 +25,7 @@ export const MECANICAS: Record<ClassId, Mecanica> = {
 // `skill`: o primeiro inimigo que a habilidade acerta; `outro`: cada acerto a mais dela, senão bando devolveria mais do que o golpe gasta. `custo` por habilidade: ataque gasta, e o que defende, provoca, salva ou dura minutos é de graça (dá pra usar com a barra vazia)
 export const IMPETO = {
   auto: 12, skill: 9, outro: 1, corte: 4, chega: 15, some: 5,
-  custo: { brutal: 20, giro: 25, rasteira: 10, quebra: 20, "golpe-misericordia": 35, triplo: 25, "peso-ferro": 20, "golpe-armado": 30, linha: 25, sangria: 20, redemoinho: 35, sede: 20, ombro: 15, abalo: 25, contra: 15, chamado: 10, investida: 0, grito: 0, "linha-frente": 0, "meia-lua": 20, "abrir-guarda": 10, provocar: 0, folego: 0, fio: 0, pele: 0, muralha: 0 } as Record<string, number>,
+  custo: { brutal: 20, giro: 25, rasteira: 10, quebra: 20, "golpe-misericordia": 35, triplo: 25, "peso-ferro": 20, "golpe-armado": 30, "chao-espadas": 30, "salto-cortante": 25, "lamina-cravada": 20, linha: 25, sangria: 20, redemoinho: 35, sede: 20, ombro: 15, abalo: 25, contra: 15, chamado: 10, investida: 0, grito: 0, "linha-frente": 0, "meia-lua": 20, "abrir-guarda": 10, provocar: 0, folego: 0, fio: 0, pele: 0, muralha: 0 } as Record<string, number>,
 };
 // SKILLS QUE USAM A MECÂNICA da classe (REGRAS.md, "Habilidades com a cara da classe"). As do Ladino moram nas brechas, em tiles.ts
 export const JURA = new Set(["sagrado", "pancada"]); // contam dois golpes do Juramento; o Julgamento completa, se faltarem até dois
@@ -50,6 +50,15 @@ export const SINAL: Record<SinalId, { nome: string; cor: string; diz: string }> 
   "flecha-cravada": { nome: "Flecha cravada", cor: "#e8c86a", diz: "O próximo crítico de quem cravou arranca a flecha e explode." },
   "ferida-luz": { nome: "Ferida de Luz", cor: "#ffd8c0", diz: "Bater aqui devolve vida a quem é do grupo do Clérigo." },
 };
+// Reforço que fere em volta enquanto dura (LEVA 3): de quantos em quantos segundos, e até onde. `gira`: ocupa a arma, e outro ataque interrompe; `leque`: só na frente, na direção do alvo;
+// `puxa`: traz um passo pra dentro quem está a um quadrado de entrar; `mergulha`: um alvo só, o marcado
+export const PULSOS: Record<string, { cada: number; r: number; gira?: boolean; leque?: boolean; puxa?: boolean; mergulha?: boolean }> = {
+  furacao: { cada: 0.5, r: 2, gira: true, puxa: true },
+  "martelo-orbital": { cada: 1, r: 2 },
+  barragem: { cada: 0.4, r: 5, gira: true, leque: true },
+  falcao: { cada: 1.6, r: 8, mergulha: true },
+};
+export const SINO = { cada: 2 }; // Sino da Vigília: segundos entre um toque e outro
 export const FOCO_REAGE = 1.25; // Foco Elemental: as reações
 export const BOLA_LARGA = 2; // Bola de Fogo em alvo marcado por outro elemento: raio da explosão
 export const NOTA: Record<string, { ganha: string; pw?: number; eco?: number; cd?: number; dull?: number; sangra?: number }> = { // Nota Cortante, conforme a canção no ar
@@ -79,6 +88,7 @@ export const ELEMENTO: Record<string, Elemento> = {
   nova: "gelo", estaca: "gelo", geada: "gelo",
   raios: "raio", "tempestade-raios": "raio",
   orbe: "arcano", prisao: "arcano",
+  "onda-gelo": "gelo", "redemoinho-fogo": "fogo", "dreno-arcano": "arcano",
 };
 export const COR_ELEMENTO: Record<Elemento, string> = { fogo: "#ff7a2a", gelo: "#9fe0ff", raio: "#ffe86a", arcano: "#c070ff" };
 export const NOME_ELEMENTO: Record<Elemento, string> = { fogo: "Fogo", gelo: "Gelo", raio: "Raio", arcano: "Arcano" };

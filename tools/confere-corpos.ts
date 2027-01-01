@@ -1,3 +1,4 @@
+import { MAIN_OF } from "../src/game/rig";
 // Confere o tamanho da escultura de todos os corpos do jogo sem esculpir de verdade (mede a grade e monta uma versão bem grossa).
 import { defDe, esculpeBicho, temBicho } from "../src/game/bichos/esculpe";
 import { ehCristal } from "../src/game/cristais";
@@ -50,7 +51,7 @@ for (const n of NPCS) ve("morador " + n.id, () => characterGeometry(n.app, n.eq,
 for (const cls of Object.keys(CLASSES) as ClassId[])
   for (const lv of [1, 5, 12, 18, 24, 30, 40]) {
     const d = fighter(cls, lv), eq = Object.fromEntries(Object.values(d.equip).flatMap((q) => { const t = q && ITEM_TPL[q.tpl]; return t?.visual && t.slot ? [[t.slot, t.visual]] : []; }));
-    const w = CLASSES[cls].weapon as keyof typeof CLASS_APPEARANCE;
+    const w = MAIN_OF[CLASSES[cls].weapon] as keyof typeof CLASS_APPEARANCE;
     ve(`${cls} nível ${lv}`, () => characterGeometry(CLASS_APPEARANCE[w], vestir(w, eq), 1));
   }
 // monta de verdade todo inimigo com corpo emprestado: o Severino, com o corpo do Capitão Afogado, parava o desenho do jogo

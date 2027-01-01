@@ -37,7 +37,7 @@ export type Start = (it: ItemInstance, from: From) => (e: PE) => void;
 export const SLOT_NAME: Record<EquipSlot, string> = { head: "Cabeça", chest: "Peito", shoulders: "Ombros", hands: "Mãos", legs: "Pernas", feet: "Pés", weapon: "Arma", back: "Costas", neck: "Colar", ring1: "Anel", ring2: "Anel", ring3: "Anel", ring4: "Anel", ear1: "Brinco", ear2: "Brinco", wrist1: "Bracelete", wrist2: "Bracelete" };
 export const itemName = nomeItem;
 // toda arma é um item só; aqui se diz o que vem nele
-const MAOS = { duas: "Duas mãos", par: "Par, uma em cada mão", conjunto: "Conjunto, as duas mãos cheias" } as const;
+const MAOS = { uma: "Uma mão", duas: "Duas mãos", par: "Par, uma em cada mão", conjunto: "Conjunto, as duas mãos cheias" } as const;
 
 // ------------------------------------------------------------------ ficha do item (dica e cartão)
 // degraus de um conjunto: os já alcançados ficam acesos
@@ -170,7 +170,7 @@ const LEFT: EquipSlot[] = ["head", "shoulders", "chest", "hands"], RIGHT: EquipS
 const BOM: Record<ClassId, Primary[]> = { guerreiro: ["for", "vit"], paladino: ["vit", "for"], barbaro: ["for", "vit"], cacador: ["des"], ladino: ["des"], mago: ["int"], clerigo: ["int", "vit"], bardo: ["int", "des"] };
 const PEDE: Record<Primary, string> = {
   for: "Armas e escudos pesados pedem Força.", vit: "Também recupera vida mais depressa. Armaduras pedem Vitalidade.",
-  des: "Também dá velocidade de ataque e um pouco de crítico. Arcos, adagas e roupas de couro pedem Destreza.", int: "Também dá recuperação de mana, resistência mágica e força dos reforços e das curas. Cajados, báculos, instrumentos e tecido pedem Inteligência.",
+  des: "Também dá velocidade de ataque e um pouco de crítico. Arcos, adagas e roupas de couro pedem Destreza.", int: "Também dá recuperação de mana, resistência mágica e força dos reforços e das curas. Cajados, cetros, instrumentos e tecido pedem Inteligência.",
 };
 const NOME_PT: [StatKey, string][] = [["hpMax", "de vida"], ["atk", "de ataque"], ["matk", "de ataque mágico"], ["def", "de defesa"], ["mpMax", "de mana"], ["acc", "de precisão"], ["eva", "de esquiva"]];
 function what(cls: ClassId, k: Primary, nivel: number, prim: Record<Primary, number>) {

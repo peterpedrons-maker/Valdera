@@ -3,6 +3,8 @@ import { Character, newCharacter, type CharacterData } from "./character";
 import { CONJUNTO } from "./data/conjuntos";
 import { ITEM_TPL, type ItemTpl } from "./data/items";
 import { LEVA_2 } from "./data/skills-leva2";
+import { LEVA_3 } from "./data/skills-leva3";
+import { donsDe, pontosDom } from "./data/talentos";
 import { PATHS, SKILL_MAX, classSkills } from "./data/skills";
 import type { ClassId, EquipSlot, Primary, Stats } from "./types";
 
@@ -30,6 +32,7 @@ export const roupasDe = (cls: ClassId): Opcao[] => daClasse(cls).filter((t) => t
 export const laminasDe = (cls: ClassId, second: boolean | number = false): Opcao[] => daClasse(cls).filter((t) => t.arm && tipo(t.id) === armasDe(cls)[Number(second)]).map((t) => ({ id: t.id.replace(/^[^-]+-/, ""), nome: t.name, nivel: t.level })).sort((a, b) => a.nivel - b.nivel);
 
 // `o` escolhe a roupa e a arma (sem ele, as do nível mais alto que o personagem alcança) e o caminho (0 ou 1)
+export const PROVA = { dons: true, leva3: true }; // as medidas desligam pra comparar com o que era antes
 export function fighter(cls: ClassId, L: number, second: boolean | number = false, o: { roupa?: string; arma?: string; via?: number } = {}): CharacterData {
   const d = newCharacter("Aprendiz", cls), ch = new Character(d);
   d.prova = true;
@@ -55,12 +58,15 @@ export function fighter(cls: ClassId, L: number, second: boolean | number = fals
     const [k] = w.sort((a, b) => d.alloc[a[0]] / a[1] - d.alloc[b[0]] / b[1])[0];
     if (!ch.allocate(k)) break;
   }
-  // divide os pontos entre as de sempre; as da leva 2 ficam no nível 1. Repartir com todas deixava cada uma mais fraca, e quem joga põe ponto no que usa
-  const own = classSkills(cls).filter((s) => ch.skillLv(s.id) && !s.fixed && !LEVA_2.includes(s));
+  // divide os pontos entre as de sempre; as das levas 2 e 3 ficam no nível 1. Repartir com todas deixava cada uma mais fraca, e quem joga põe ponto no que usa
+  const own = classSkills(cls).filter((s) => ch.skillLv(s.id) && !s.fixed && !LEVA_2.includes(s) && !LEVA_3.includes(s));
   for (let go = true; go && d.sp > 0; ) {
     go = false;
     for (const s of own) if (ch.skillLv(s.id) < SKILL_MAX && ch.raise(s.id)) go = true;
   }
+  // passivas de caminho: o da pessoa primeiro, e o que sobrar no outro
+  if (PROVA.dons) { const r: Record<string, number> = {}; let n = pontosDom(L); for (const via of [d.path, ...PATHS[cls]!.map((q) => q.id).filter((q) => q !== d.path)]) for (const t of donsDe(cls).filter((q) => q.via === via && q.lv <= L)) { const g = Math.min(n, t.val.length); if (g) (r[t.id] = g), (n -= g); } ch.poeDons(r); }
+  if (!PROVA.leva3) for (const s of LEVA_3) delete d.skills[s.id];
   const T = Math.min(100, 5 + L);
   d.train[ch.weaponTrain] = [T, 0];
   if (cls === "paladino") d.train.escudo = [T, 0];

@@ -123,7 +123,7 @@ export const CLASSES: Record<ClassId, ClassDef> = {
   clerigo: {
     id: "clerigo",
     name: "Clérigo",
-    weapon: "crozier",
+    weapon: "scepter",
     train: "baculo",
     range: 5,
     magic: true,

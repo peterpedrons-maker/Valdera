@@ -7,6 +7,7 @@ import { CLASSES, POINTS_PER_LEVEL, attrCost } from "./data/classes";
 import { DESPERTAR_MAX } from "./data/fabrico";
 import { ITEM_TPL, slotsOf, tpl } from "./data/items";
 import { PATHS, SKILL, SKILL_MAX, classSkills, isPath, skillVal, trainNeed, type PathId, type Skill } from "./data/skills";
+import { DOM, donsDe, donsValem, pontosDom } from "./data/talentos";
 import { trocaArmas } from "./troca-armas";
 import { INV_H, INV_W, addItem, canPlace, consume, countItem, findSpot, removeEntry, sortInv } from "./inventory";
 import { CURVA, MAX_LEVEL, acertaCurva, deathXpLossPct, forcaDoNivel, xpToNext } from "./progression";
@@ -32,6 +33,7 @@ export interface CharacterData {
   sp: number; // pontos de habilidade livres
   skills: Record<string, number>; // nível de cada habilidade aprendida
   path: PathId | null; // caminho principal
+  dons?: Record<string, number>; // passivas de caminho: o grau de cada uma (data/talentos.ts)
   train: Record<string, [number, number]>; // treino: [nível, golpes desde o último nível]
   bar: (string | null)[]; // 2 fileiras de 10 atalhos: "s:habilidade" ou "i:item"
   uidSeq: number;
@@ -171,6 +173,7 @@ export class Character {
     const pet = this.petisco;
     if (pet?.moveSpd) s.moveSpd = Math.min(Math.max(CAPS.moveSpd!, s.moveSpd), s.moveSpd + pet.moveSpd);
     if (pet?.hpRegen) s.hpRegen *= 1 + pet.hpRegen / 100;
+    if (this.d.dons) { const vida = this.dom("couro-bicho"), crit = this.dom("ponta-aco") + this.dom("lamina-fria"); if (vida) s.hpMax = Math.round(s.hpMax * (1 + vida / 100)); s.critDmg += crit; }
     if (this.furor) (s.atk *= 1 + this.furor), (s.matk *= 1 + this.furor);
     this.inactive = r.inactive;
     const arma = this.d.equip.weapon;
@@ -318,8 +321,26 @@ export class Character {
   get magico() { return !!CLASSES[this.d.cls].magic && !(this.arm as { fisico?: boolean }).fisico; }
   // a mesma habilidade com a arma que está na mão. MARACAS: o que o Bardo joga longe sai de perto, e sai mais forte por isso (o ataque já é o físico)
   comArma(s: Skill): Skill {
-    if (s.cls !== "bardo" || this.arm.train !== "maracas" || s.kind !== "bolt" || !s.power) return s;
-    return { ...s, range: 2, power: s.power * MARACAS, desc: s.desc.replace(/,? ?a até \d+ quadrados/, ", de perto") };
+    let q = s.cls === "bardo" && this.arm.train === "maracas" && s.kind === "bolt" && s.power ? { ...s, range: 2, power: s.power * MARACAS, desc: s.desc.replace(/,? ?a até \d+ quadrados/, ", de perto") } : s;
+    if (this.d.dons && q.cls === this.d.cls) for (const id of Object.keys(this.d.dons)) { const d = DOM[id], v = d?.mod && this.dom(id), m = v && d.mod!(q, v); if (m) q = { ...q, ...m }; }
+    return q;
+  }
+  // ---------------------------------------------------------------- passivas de caminho
+  get armaTipo() { const w = this.d.equip.weapon; return w ? w.tpl.slice(0, w.tpl.indexOf("-")) : ""; }
+  // o número da passiva no grau que se tem; 0 = não tem (ou é Maestria de outra arma)
+  dom(id: string): number {
+    const n = this.d.dons && Object.prototype.hasOwnProperty.call(this.d.dons, id) ? this.d.dons[id] : 0, d = n ? DOM[id] : undefined;
+    return !d || (d.armas && !d.armas.includes(this.armaTipo)) ? 0 : d.val[Math.min(n, d.val.length) - 1];
+  }
+  get donsLivres() { return pontosDom(this.d.level) - Object.values(this.d.dons ?? {}).reduce((a, b) => a + b, 0); }
+  // troca a distribuição inteira de uma vez: a janela monta, mostra, e só manda quando a pessoa confirma
+  poeDons(r: Record<string, number>): string | null {
+    const por = donsValem(r, this.d.cls, this.d.level);
+    if (por) return por;
+    this.d.dons = Object.fromEntries(donsDe(this.d.cls).filter((d) => r[d.id]).map((d) => [d.id, r[d.id]]));
+    if (!Object.keys(this.d.dons).length) delete this.d.dons;
+    this.recompute();
+    return null;
   }
   get weaponTrain() {
     return this.arm.train;

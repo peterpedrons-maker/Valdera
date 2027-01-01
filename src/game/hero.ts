@@ -23,7 +23,7 @@ export function stocky(B: Record<string, THREE.Bone>) {
 // andando com a arma na mão
 // espada, montante e as parecidas têm corrida própria; as outras levam a guarda e as pernas da corrida
 const RUN: Partial<Record<WeaponId, Clip>> = { greatsword: GAIT.jogGs, sword: GAIT.jogSh, katana: GAIT.jogGs, mace: GAIT.jogSh, longsword: GAIT.jogSh, warhammer: GAIT.jogGs, halberd: GAIT.jogGs, club: GAIT.jogGs };
-const HIP = new Set<WeaponId>(["sword", "katana", "mace", "wand", "bell", "flute", "daggers", "claws", "longsword", "shortsword", "flail", "handbows", "maracas"]); // guardadas na cintura
+const HIP = new Set<WeaponId>(["sword", "katana", "mace", "wand", "bell", "flute", "daggers", "claws", "longsword", "shortsword", "flail", "handbows", "maracas", "scepter"]); // guardadas na cintura
 
 const LEGS = ["thighL", "shinL", "footL", "toeL", "thighR", "shinR", "footR", "toeR"] as const;
 const BANK = new THREE.Quaternion(), AXZ = new THREE.Vector3(0, 0, 1), AXX = new THREE.Vector3(1, 0, 0), AXY = new THREE.Vector3(0, 1, 0), UP = new THREE.Vector3(0, 1, 0);

@@ -36,7 +36,7 @@ const TABELA: Record<WeaponId, Record<string, Coreo>> = {
   flute: FLAUTA,
   daggers: ADAGAS,
   claws: GARRAS,
-  longsword: GUERREIRO, halberd: GUERREIRO, twinswords: GUERREIRO, warhammer: PALADINO, flail: PALADINO, handbows: BESTA, club: MACHADO, scythe: CAJADO, banner: BACULO, maracas: FLAUTA, shortsword: ADAGAS,
+  longsword: GUERREIRO, halberd: GUERREIRO, twinswords: GUERREIRO, warhammer: PALADINO, flail: PALADINO, handbows: BESTA, club: MACHADO, scythe: CAJADO, banner: BACULO, scepter: BACULO, maracas: FLAUTA, shortsword: ADAGAS,
 };
 // ---- as armas que vieram depois repetem o gesto da irmã, com as mãos refeitas. Vale pra toda habilidade, a que veio e a que vier. O golpe automático próprio mora em coreo-armas.ts
 type T3 = [number, number, number];
@@ -49,6 +49,8 @@ const duasMaos = cada(({ L: _l, sh: _s, cL: _c, pL: _p, dL: _d, bL: _b, ...p }) 
 const esticado = cada(({ g: _g, L: _l, ...p }) => ({ ...p, ...(p.R && { R: [p.R[0] - 0.08, p.R[1], p.R[2] + 0.14] as T3 }) }));
 // chacoalha: uma sobe enquanto a outra desce, e na pancada as duas vão pra frente
 const chacoalha = cada(({ g: _g, L: _l, bL: _b, pL: _p, dL: _d, pR: _q, dR: _e, cR: _c, cL: _k, ...p }, i) => { const s = i % 2 ? 1 : -1, seco = p.w === "seco"; return { ...p, R: (seco ? [-0.14, 1.12, 0.5] : [-0.34, 1.26 + s * 0.2, 0.2]) as T3, b: (seco ? [0.16, 0.1, 0.98] : [-0.1, 0.9, 0.3 - s * 0.3]) as T3, L: (seco ? [0.14, 1.18, 0.46] : [0.34, 1.26 - s * 0.2, 0.2]) as T3, bL: (seco ? [-0.16, 0.24, 0.96] : [0.1, 0.9, 0.3 + s * 0.3]) as T3, cR: [-1, -0.4, -0.2] as T3, cL: [1, -0.4, -0.2] as T3 }; });
+// uma mão só, e curto: não se apoia nem se crava. O que era fincar o cabo no chão vira erguer o cetro, e a esquerda fica solta pra abençoar
+const cetro = (c: Coreo): Coreo => { const q = cada(({ g: _g, ...p }) => { const baixo = (p.b?.[1] ?? 1) < -0.4; return { ...p, g: 0, ...(baixo && { b: [0.06, 0.96, 0.26] as T3, ...(p.R && { R: [p.R[0] - 0.14, Math.max(p.R[1], 1.22), p.R[2]] as T3 }) }) }; })(c); return { ...q, crava: undefined }; };
 const IRMA: Partial<Record<WeaponId, { de: WeaponId; auto?: WeaponId; f?: (c: Coreo) => Coreo }>> = {
   longsword: { de: "greatsword", auto: "sword", f: umaMao },
   halberd: { de: "greatsword" },
@@ -60,11 +62,12 @@ const IRMA: Partial<Record<WeaponId, { de: WeaponId; auto?: WeaponId; f?: (c: Co
   club: { de: "axe" },
   scythe: { de: "staff", f: duasMaos },
   banner: { de: "crozier" },
+  scepter: { de: "crozier", f: cetro },
   maracas: { de: "flute", f: chacoalha },
 };
-const LIVRE = new Set<WeaponId>(["staff", "wand", "crozier", "bell", "banner"]); // a mão esquerda anda solta
+const LIVRE = new Set<WeaponId>(["staff", "wand", "crozier", "bell", "banner", "scepter"]); // a mão esquerda anda solta
 const feitas = new Map<string, Clip>();
-export const AUTOS: Record<WeaponId, string[]> = { greatsword: ["auto1", "auto2", "auto3"], katana: ["auto1", "auto2"], sword: ["auto1", "auto2", "auto3"], mace: ["auto1", "auto2", "auto3"], axe: ["auto1", "auto2"], axes: ["auto1", "auto2"], bow: ["auto1"], crossbow: ["auto1"], staff: ["auto1", "auto2"], wand: ["auto1", "auto2"], crozier: ["auto1", "auto2"], bell: ["auto1", "auto2"], lute: ["auto1", "auto2"], flute: ["auto1", "auto2"], daggers: ["auto1", "auto2", "auto3"], claws: ["auto1", "auto2", "auto3"], longsword: ["auto1", "auto2", "auto3"], warhammer: ["auto1", "auto2", "auto3"], shortsword: ["auto1", "auto2", "auto3"], halberd: ["auto1", "auto2", "auto3"], twinswords: ["auto1", "auto2"], flail: ["auto1", "auto2"], handbows: ["auto1", "auto2"], club: ["auto1", "auto2"], scythe: ["auto1", "auto2"], banner: ["auto1", "auto2"], maracas: ["auto1", "auto2", "auto3"] };
+export const AUTOS: Record<WeaponId, string[]> = { greatsword: ["auto1", "auto2", "auto3"], katana: ["auto1", "auto2"], sword: ["auto1", "auto2", "auto3"], mace: ["auto1", "auto2", "auto3"], axe: ["auto1", "auto2"], axes: ["auto1", "auto2"], bow: ["auto1"], crossbow: ["auto1"], staff: ["auto1", "auto2"], wand: ["auto1", "auto2"], crozier: ["auto1", "auto2"], bell: ["auto1", "auto2"], lute: ["auto1", "auto2"], flute: ["auto1", "auto2"], daggers: ["auto1", "auto2", "auto3"], claws: ["auto1", "auto2", "auto3"], longsword: ["auto1", "auto2", "auto3"], warhammer: ["auto1", "auto2", "auto3"], shortsword: ["auto1", "auto2", "auto3"], halberd: ["auto1", "auto2", "auto3"], twinswords: ["auto1", "auto2"], flail: ["auto1", "auto2"], handbows: ["auto1", "auto2"], club: ["auto1", "auto2"], scythe: ["auto1", "auto2"], banner: ["auto1", "auto2"], scepter: ["auto1", "auto2"], maracas: ["auto1", "auto2", "auto3"] };
 
 export function coreo(id: string, w: WeaponId): Clip | null {
   const k = `${w}/${id}`, ok = feitas.get(k);

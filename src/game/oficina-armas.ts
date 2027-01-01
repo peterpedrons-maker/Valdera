@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { buildAdaga, buildGarra } from "./armas-ladino";
 import { buildAlaude, buildFlauta } from "./armas-bardo";
-import { buildBaculo, buildLivro, buildLivroFechado, buildSineta, temaS } from "./armas-suporte";
+import { buildBaculo, buildCetro, buildLivro, buildLivroFechado, buildSineta, temaS } from "./armas-suporte";
 import { bainhaSimples, buildAlabarda, buildAparo, buildBola, buildBroquel, buildClava, buildCorrente, buildCurta, buildEstandarte, buildFoice, buildLanterna, buildLonga, buildMangual, buildMaraca, buildMarreta, buildPano, buildRelicario, buildTomo } from "./armas-maos";
 import { alongZ, blade, carved, ext, offhandGeometry, paintGeo, weaponGeometry, type Geo, type V3, type WeaponId } from "./rig";
 import { box, cone, ell, markShiny, ring, type Prim } from "./sculpt";
@@ -544,6 +544,7 @@ export function buildTema(id: WeaponId, v: number): Geo {
   if (id === "flail") return buildMangual(suporte(v), v, T[v]);
   if (id === "club") return buildClava(suporte(v), v, T[v]);
   if (id === "scythe") return buildFoice(suporte(v), v, T[v]);
+  if (id === "scepter") return buildCetro(suporte(v));
   if (id === "banner") return buildEstandarte(suporte(v), v);
   if (id === "maracas") return buildMaraca(suporte(v), v, T[v]);
   if (id === "handbows") return (T[v] ? buildTema("crossbow", v) : weaponGeometry("crossbow", FAIXA[v]).clone()).scale(0.7, 0.7, 0.66) as Geo;

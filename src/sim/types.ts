@@ -8,9 +8,9 @@ export type WeaponModel = "greatsword" | "sword" | "axe" | "bow" | "staff"
   | "katana" | "mace" | "axes" | "crossbow" | "wand" | "crozier" | "bell" | "lute" | "flute" | "daggers" | "claws"
   // as que vieram depois (ARMAS-MAOS.md): espada longa, martelo de guerra, espada curta, alabarda, duas espadas, mangual, duas bestas leves, clava, foice, estandarte, maracas
   // (a katana ficou guardada pro Samurai: nenhum item usa)
-  | "longsword" | "warhammer" | "shortsword" | "halberd" | "twinswords" | "flail" | "handbows" | "club" | "scythe" | "banner" | "maracas";
+  | "longsword" | "warhammer" | "shortsword" | "halberd" | "twinswords" | "flail" | "handbows" | "club" | "scythe" | "banner" | "maracas" | "scepter";
 // como a arma ocupa as mãos
-export type Maos = "duas" | "par" | "conjunto";
+export type Maos = "uma" | "duas" | "par" | "conjunto";
 // o que vai na mão esquerda quando a arma é um conjunto (ou a adaga da Espada e Adaga)
 export type OffModel = "escudo" | "broquel" | "aparo" | "orbe" | "livro" | "tomo" | "relicario" | "lanterna";
 export const OFFS: OffModel[] = ["escudo", "broquel", "aparo", "orbe", "livro", "tomo", "relicario", "lanterna"];

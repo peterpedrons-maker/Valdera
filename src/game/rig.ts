@@ -472,11 +472,11 @@ function bodyGeometry(def: BodyDef) {
 
 // ------------------------------------------------------------------ armas
 export type MainWeapon = "sword" | "greatsword" | "axe" | "bow" | "staff" | "crozier" | "lute" | "daggers";
-export type WeaponId = MainWeapon | "katana" | "mace" | "axes" | "crossbow" | "wand" | "bell" | "flute" | "claws" | "longsword" | "warhammer" | "shortsword" | "halberd" | "twinswords" | "flail" | "handbows" | "club" | "scythe" | "banner" | "maracas";
+export type WeaponId = MainWeapon | "katana" | "mace" | "axes" | "crossbow" | "wand" | "bell" | "flute" | "claws" | "longsword" | "warhammer" | "shortsword" | "halberd" | "twinswords" | "flail" | "handbows" | "club" | "scythe" | "banner" | "maracas" | "scepter";
 export const PARES = new Set<WeaponId>(["axes", "daggers", "claws", "twinswords", "handbows", "maracas"]); // uma em cada mão, a esquerda espelhada
 // de que classe é cada arma, dito pela primeira arma dela
-export const MAIN_OF: Record<WeaponId, MainWeapon> = { greatsword: "greatsword", sword: "sword", axe: "axe", bow: "bow", staff: "staff", katana: "greatsword", mace: "sword", axes: "axe", crossbow: "bow", wand: "staff", crozier: "crozier", bell: "crozier", lute: "lute", flute: "lute", daggers: "daggers", claws: "daggers", longsword: "greatsword", warhammer: "sword", shortsword: "daggers", halberd: "greatsword", twinswords: "greatsword", flail: "sword", handbows: "bow", club: "axe", scythe: "staff", banner: "crozier", maracas: "lute" };
-const SO_TEMA = new Set<WeaponId>(["crozier", "bell", "lute", "flute", "daggers", "claws", "longsword", "warhammer", "shortsword", "halberd", "twinswords", "flail", "handbows", "club", "scythe", "banner", "maracas"]); // só existem em tema
+export const MAIN_OF: Record<WeaponId, MainWeapon> = { greatsword: "greatsword", sword: "sword", axe: "axe", bow: "bow", staff: "staff", katana: "greatsword", mace: "sword", axes: "axe", crossbow: "bow", wand: "staff", crozier: "crozier", bell: "crozier", lute: "lute", flute: "lute", daggers: "daggers", claws: "daggers", longsword: "greatsword", warhammer: "sword", shortsword: "daggers", halberd: "greatsword", twinswords: "greatsword", flail: "sword", handbows: "bow", club: "axe", scythe: "staff", banner: "crozier", scepter: "crozier", maracas: "lute" };
+const SO_TEMA = new Set<WeaponId>(["crozier", "bell", "lute", "flute", "daggers", "claws", "longsword", "warhammer", "shortsword", "halberd", "twinswords", "flail", "handbows", "club", "scythe", "banner", "maracas", "scepter"]); // só existem em tema
 const faixaBaixa = (v: number) => (v >= 30 ? v : 48 + Math.min(2, v));
 const BAINHA = new Set<WeaponId>(["sword", "katana", "longsword", "shortsword"]); // a bainha fica na cintura mesmo com a lâmina na mão
 const chaveBainha = (id: WeaponId, v: number) => (id === "katana" ? -v : id === "longsword" ? 1e6 + v : id === "shortsword" ? 2e6 + v : v);
@@ -966,6 +966,7 @@ export const WEAPON_INFO: Record<WeaponId, WeaponInfo> = {
   handbows: { hand: "handR", trail: null, grip: null, tip: [0, 0.02, 0.31] },
   club: { hand: "handR", trail: [[0, 0, 0.5], [0, 0, 1.0]], grip: [0, 0, -0.2], tip: [0, 0, 0.98] },
   scythe: { hand: "handR", trail: [[0.1, 0, 1.06], [0.56, 0, 0.72]], grip: [0, 0, -0.24], tip: [0.16, 0, 1.0] },
+  scepter: { hand: "handR", trail: [[0, 0, 0.3], [0, 0, 0.56]], grip: null, tip: [0, 0, 0.44] },
   banner: { hand: "handR", trail: [[0, 0, 0.8], [0, 0, 1.18]], grip: [0, 0, -0.26], tip: [0, 0, 1.16] },
   maracas: { hand: "handR", trail: [[0, 0, 0.16], [0, 0, 0.35]], grip: null, tip: [0, 0, 0.33] },
   claws: { hand: "handR", trail: [[-0.07, 0, 0.36], [0.07, 0, 0.38]], grip: null, tip: [0, 0, 0.4] },
@@ -999,6 +1000,7 @@ const STOW: Partial<Record<WeaponId, { bone: string; pos: V3; dir: V3; face: V3 
   handbows: { bone: "hips", pos: [-0.215, 0.05, 0.02], dir: [-0.12, -0.94, -0.3], face: [1, 0, 0] },
   club: { bone: "chest2", pos: [0.13, -0.24, -0.23], dir: [-0.42, 0.9, 0], face: [0, 0, -1] },
   scythe: { bone: "chest2", pos: [0.05, -0.1, -0.2], dir: [0.3, 0.95, 0], face: [0, 0, -1] },
+  scepter: { bone: "hips", pos: [0.215, 0.06, 0.03], dir: [0.1, 0.96, -0.24], face: [1, 0, 0] },
   banner: { bone: "chest2", pos: [0.03, -0.08, -0.215], dir: [0.3, 0.95, 0], face: [0, 0, -1] },
   maracas: { bone: "hips", pos: [-0.2, 0.06, 0.04], dir: [-0.12, -0.95, -0.2], face: [1, 0, 0] },
 };

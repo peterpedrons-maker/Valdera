@@ -41,6 +41,13 @@ export const ACOES: Record<string, (q: Quem, ...a: unknown[]) => Resposta> = {
   arruma: ({ ch }) => (ch.sortBag(), sim()),
   atributo: ({ ch }, p) => { if (["vit", "int", "for", "des"].includes(p as string)) ch.allocate(p as "vit"); return sim(); },
   sobe: ({ ch }, id) => { if (!txt(id)) return nao(""); const why = ch.canRaise(id); return why ? nao(why) : (ch.raise(id), sim()); },
+  // a árvore inteira de uma vez, do jeito que a janela montou: o grau de cada passiva. Trocar é de graça, fora de luta
+  dons: ({ ch, W }, r) => {
+    if (W.combatT > 0 || W.duelo) return nao("Só fora de luta.");
+    if (typeof r !== "string" || r.length > 2000) return nao("");
+    const q: Record<string, number> = {}; for (const p of r.split(",")) { const [id, n] = p.split(":"); if (id) q[id] = Number(n); }
+    const por = ch.poeDons(q); return por ? nao(por) : sim();
+  },
   // tira um ponto do atributo; "tudo" devolve todos. Por enquanto livre: de graça, quantas vezes quiser e a qualquer hora (pedido do dono)
   devolve: ({ ch, W }, p) => {
     if (W.duelo) return nao("No meio de um duelo, não.");

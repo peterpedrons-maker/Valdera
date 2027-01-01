@@ -1,6 +1,7 @@
 import type { ClassId } from "../types";
 import { IMPETO } from "./mecanicas";
 import { LEVA_2 } from "./skills-leva2";
+import { LEVA_3 } from "./skills-leva3";
 import { OUTRAS } from "./skills-outras";
 import { SUPORTE } from "./skills-suporte";
 
@@ -51,7 +52,7 @@ export interface Skill {
   unit?: "s"; // `val` em segundos, não em %
   abre?: number; // Ladino: brechas que o golpe abre (sem ele, 1)
   suga?: boolean; // Ladino: parte do dano causado (`val`) volta em vida, e mais SUGA_BRECHA por brecha aberta em quem apanhou
-  pulsa?: { n: number; cada: number; power: number; segue?: boolean; slow?: number }; // depois do primeiro golpe, a área continua ferindo: `n` vezes, de `cada` em `cada` segundos, com `power` × ataque. `segue`: vai com a pessoa; sem ele, fica no chão
+  pulsa?: { n: number; cada: number; power: number; segue?: boolean; slow?: number; cresce?: boolean }; // depois do primeiro golpe, a área continua ferindo: `n` vezes, de `cada` em `cada` segundos, com `power` × ataque. `cresce`: cada uma pega um quadrado a mais; `segue`: vai com a pessoa; sem ele, fica no chão
   gasta?: boolean; // Ladino: golpe em área que gasta as brechas de cada um, com 25% a mais de dano por brecha
   final?: boolean; // Ladino: golpe final, gasta todas as brechas do alvo; `power` e `dot` são por brecha
   so?: boolean; // de um alvo só, por escolha: não pega quem está colado
@@ -184,7 +185,7 @@ export const DE_AREA: Skill[] = [
   { id: "quietude", name: "Quietude", cls: "clerigo", group: "basica", lv: 12, kind: "shout", mp: 16, cd: 20, range: 3, dur: 5, val: [3, 6], unit: "s", valName: "Calados por", color: "#e8e0ff", desc: "Um dedo nos lábios: quem estiver a até 3 quadrados não usa golpe especial por {v}. Chefe, metade do tempo." },
   { id: "olho-pesado", name: "Olho Pesado", cls: "bardo", group: "basica", lv: 12, kind: "shout", mp: 18, cd: 24, range: 3, dur: 3, val: [1.5, 2.8], unit: "s", valName: "Dormem por", color: "#b8a8ff", desc: "Três notas, e os olhos pesam: quem estiver a até 3 quadrados cochila por {v}. Chefe, metade do tempo." },
 ];
-export const SKILLS: Skill[] = [...DE_GRUPO, ...DE_AREA, ...LEVA_2, 
+const TODAS: Skill[] = [...DE_GRUPO, ...DE_AREA, ...LEVA_2, ...LEVA_3, 
   // ---------------------------------------------------------------- Guerreiro: básicas
   { id: "brutal", name: "Golpe Brutal", cls: G, group: "basica", lv: 1, kind: "melee", mp: 10, cd: 4, power: 2.2, range: 1, color: "#ffb060", desc: "Um golpe com todo o peso da arma: {p} de dano no alvo." },
   { id: "giro", name: "Giro de Aço", cls: G, group: "basica", lv: 1, kind: "ring", mp: 16, cd: 6, power: 0.45, dur: 3, color: "#9fe0ff", desc: "O ciclone: gira a arma por 3 segundos, e dá pra andar girando. {p} de dano duas vezes por segundo nos 8 quadrados em volta. Outro ataque interrompe." },
@@ -260,7 +261,7 @@ export const SKILLS: Skill[] = [...DE_GRUPO, ...DE_AREA, ...LEVA_2,
   laterP("santuario", "Santuário", "guardiao", 100, "Chão sagrado de 5 × 5 em que ninguém do grupo morre. A habilidade máxima do caminho."),
   // ---------------------------------------------------------------- Paladino: passivas
   { id: "fe", name: "Fé no Escudo", cls: P, group: "passiva", lv: 10, kind: "passive", mp: 0, cd: 0, val: [1, 4], color: "#9fc8ff", desc: "Cada golpe bloqueado devolve {v} da vida máxima. Treina bloqueando." },
-  { id: "purificar", name: "Luz Purificadora", cls: P, group: "passiva", lv: 15, kind: "passive", mp: 0, cd: 0, val: [8, 25], color: "#fff0a0", desc: "+{v} de dano em mortos-vivos. Treina batendo neles." },
+  { id: "purificar", name: "Braço de Luz", cls: P, group: "passiva", lv: 15, kind: "passive", mp: 0, cd: 0, val: [3, 15], color: "#fff0a0", desc: "+{v} de dano nas habilidades do Juramento e no golpe automático. Treina batendo." },
   { id: "placas-sagradas", name: "Placas Consagradas", cls: P, group: "passiva", lv: 30, kind: "passive", mp: 0, cd: 0, val: [3, 15], color: "#e8dcc0", desc: "+{v} na defesa das peças de armadura. Treina apanhando com placas no corpo." },
   laterP("vigilia", "Vigília", "passiva", 60, "Bloquear também devolve mana."),
   ...OUTRAS,
@@ -272,13 +273,15 @@ export const SKILLS: Skill[] = [...DE_GRUPO, ...DE_AREA, ...LEVA_2,
   { id: "retorno", name: "Retorno à Cidade", group: "geral", lv: 1, kind: "channel", mp: 0, cd: 600, dur: 8, fixed: true, color: "#c8b0ff", desc: "Parado por 8 segundos, volta pra cidade marcada. Começa em Tresvias; pra mudar, clique na Pedra de Retorno de outra cidade. Só fora de luta." },
   { id: "corrida", name: "Corrida", group: "geral", lv: 40, kind: "buff", mp: 0, cd: 60, dur: 10, calm: true, fixed: true, color: "#ffe28a", desc: "Anda 30% mais rápido por 10 segundos. Só fora de luta." },
 ];
+// as que eram só ideia pro 60 em diante não entram: o jogo vai até o 50, e várias viraram de verdade na leva 3
+export const SKILLS = TODAS.filter((s) => !s.soon);
 export const SKILL: Record<string, Skill> = Object.fromEntries(SKILLS.map((s) => [s.id, s]));
 for (const [id, n] of Object.entries(IMPETO.custo)) SKILL[id].imp = n;
 export const classSkills = (cls: ClassId) => SKILLS.filter((s) => !s.cls || s.cls === cls);
 
 // ------------------------------------------------------------------ treino: sobe usando (seção 4)
 export const TRAIN_MAX = 100;
-export const TRAIN_NAME: Record<string, string> = { montante: "Montante", alabarda: "Alabarda", espadas: "Espadas", espada: "Espada", escudo: "Escudo", aparar: "Aparar", armadura: "Armadura Pesada", contragolpe: "Contragolpe", "placas-sagradas": "Placas Consagradas", fe: "Fé no Escudo", purificar: "Luz Purificadora", arco: "Arco", machado: "Machado e Clava", cajado: "Cajado e Foice Arcana", daikatana: "Daikatana", maca: "Maça", martelo: "Martelo e Mangual", besta: "Bestas", machados: "Machados Gêmeos", varinha: "Varinha", baculo: "Báculo e Estandarte", sineta: "Sineta", adagas: "Adagas e Espada com Adaga", garras: "Garras", alaude: "Alaúde", flauta: "Flauta", maracas: "Maracas", ...Object.fromEntries([...OUTRAS, ...SUPORTE].filter((s) => s.kind === "passive").map((s) => [s.id, s.name])) };
+export const TRAIN_NAME: Record<string, string> = { montante: "Montante", alabarda: "Alabarda", espadas: "Espadas", espada: "Espada", escudo: "Escudo", aparar: "Aparar", armadura: "Armadura Pesada", contragolpe: "Contragolpe", "placas-sagradas": "Placas Consagradas", fe: "Fé no Escudo", purificar: "Braço de Luz", arco: "Arco", machado: "Machado e Clava", cajado: "Cajado e Foice Arcana", daikatana: "Daikatana", maca: "Maça", martelo: "Martelo e Mangual", besta: "Bestas", machados: "Machados Gêmeos", varinha: "Varinha", baculo: "Cetro e Estandarte", sineta: "Sineta", adagas: "Adagas e Espada com Adaga", garras: "Garras", alaude: "Alaúde", flauta: "Flauta", maracas: "Maracas", ...Object.fromEntries([...OUTRAS, ...SUPORTE].filter((s) => s.kind === "passive").map((s) => [s.id, s.name])) };
 export const trainNeed = (n: number) => Math.round(40 * Math.pow(1.077, n - 1));
 export const trainCap = (monsterLevel: number) => Math.min(TRAIN_MAX, 25 + monsterLevel);
 // por quantos golpes conta uma habilidade que acerta, no treino da arma (o golpe automático conta 1). O Mago vive de habilidade e quase não bate com o
