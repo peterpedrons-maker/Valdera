@@ -13,7 +13,7 @@ import { NOME_MAPA, NV_MAPA, entraEm, type Mapa } from "./data/passagens";
 import { PEDRAS, VIAGEM, pedraPerto } from "./data/pedras";
 import { PORTAO_TERRA, type Movel, type ObraT } from "./data/terreno";
 import { ONDE_FAZ, colhe, limpa, melhora, pertoDaCova, pertoDe, planta, podeTer, rega, temMovel, terraNova, type Visita } from "./terreno";
-import { aprendeu, nvMin, PEOPLE, QUESTS, comeca, missaoDe, pagaDe } from "./data/people";
+import { aprendeu, nvMin, PEOPLE, QUESTS, comeca, missaoDe, pagaDe, andaPasso } from "./data/people";
 import { poleiroDe } from "./data/voo";
 import type { Rng } from "./rng";
 import type { TileWorld } from "./tiles";
@@ -258,6 +258,9 @@ export const ACOES: Record<string, (q: Quem, ...a: unknown[]) => Resposta> = {
     return sim({ nome: p.nome });
   },
   // Pedra de Viagem: de uma pra outra do mesmo mapa
+  // etapa de missão: falou com quem a missão mandou procurar, ou chegou no lugar que era pra investigar
+  conversa: ({ ch, perto }, npc) => { if (!txt(npc) || !perto(npc)) return nao(""); const l = andaPasso(ch.d.quests, "fala", npc); return l.length ? sim({ andou: l.map((e) => e.q.id) }) : nao(""); },
+  investiga: ({ ch, W }, id) => { const p = VIAGEM.find((k) => k.id === id); if (!p || W.me.dead || Math.max(Math.abs(p.x - W.me.x), Math.abs(p.z - W.me.z)) > 9) return nao(""); const l = andaPasso(ch.d.quests, "vai", p.id); return l.length ? sim({ andou: l.map((e) => e.q.id) }) : nao(""); },
   teleporta: (q, id) => {
     const { W } = q, p = VIAGEM.find((k) => k.id === id), aqui = pedraPerto(W.me.x, W.me.z);
     if (!p || q.terra || W.me.dead) return nao("");

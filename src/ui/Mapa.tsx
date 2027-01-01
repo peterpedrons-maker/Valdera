@@ -4,43 +4,19 @@ import { BrasaoFaccao, useGuerra } from "./Faccao";
 import { useEffect, useRef, useState } from "react";
 import { CONJUNTO, LISO, conjuntoDe } from "@/sim/data/conjuntos";
 import { TERRAS } from "@/game/terras";
-import { CAVE_ENTRANCES, FLOORS, floorAt } from "@/sim/data/caves";
-import { LUGARES_B } from "@/sim/data/baixada";
-import { LUGARES_A } from "@/sim/data/altamonte";
-import { LUGARES_K } from "@/sim/data/garganta";
-import { LUGARES_N } from "@/sim/data/passo";
-import { LUGARES_S } from "@/sim/data/salinas";
-import { LUGARES_H } from "@/sim/data/floresta";
-import { LUGARES_G } from "@/sim/data/ferrovale";
-import { LUGARES_F } from "@/sim/data/brejo";
-import { LUGARES_D } from "@/sim/data/breu";
-import { CELEIRO_ENTRADA } from "@/sim/data/celeiro";
-import { CRIPTA_ENTRADA } from "@/sim/data/cripta";
-import { ESCONDERIJO_ENTRADA } from "@/sim/data/esconderijo";
-import { LUGARES } from "@/sim/data/estrada";
-import { FORTIM_ENTRADA } from "@/sim/data/fortim";
-import { MINA_ENTRADA } from "@/sim/data/mina";
-import { CASTELO_ENTRADA } from "@/sim/data/castelo";
-import { PEDREIRA_ENTRADA } from "@/sim/data/pedreira";
-import { FORTE_ENTRADA } from "@/sim/data/forte";
-import { POCOS_ENTRADA } from "@/sim/data/pocos";
-import { PORAO_ENTRADA } from "@/sim/data/porao";
-import { CASULOS_ENTRADA } from "@/sim/data/casulos";
-import { SERRARIA_ENTRADA } from "@/sim/data/serraria";
-import { MOINHO_ENTRADA } from "@/sim/data/moinho";
-import { LUGARES_M } from "@/sim/data/morro";
+import { FLOORS, floorAt } from "@/sim/data/caves";
 import { NV_MAPA, entraEm } from "@/sim/data/passagens";
 import { REGIOES_M, SAIDAS, TERRAS_M, VISTA_MUNDO, contornoM, meioDe, quadro, regiaoDe, type RegiaoM, type TerraId } from "@/sim/data/mundo";
 import { NIVEL_T, OFICIOS } from "@/sim/data/oficios";
 import type { Mapa } from "@/sim/data/passagens";
 import { MARCOS, PEDRAS, PORTAL_GRUPO, VIAGEM } from "@/sim/data/pedras";
 import { PORTAO_TERRA } from "@/sim/data/terreno";
+import { ENTRADAS, LUG } from "@/sim/data/entradas";
 import { PEOPLE, QUESTS, eAlvo } from "@/sim/data/people";
 import { doNivel, meio, verDe } from "@/sim/data/versoes";
 import { ferozVale, LIDER_A_CADA, MODO, RENDA, type SpawnZone } from "@/sim/data/spots";
 import { ZONAS } from "@/sim/data/lugares";
 import { ACIMA_LIVRE, FEROZ_CONTA, xpPorNivel } from "@/sim/progression";
-import { AREAS, type Area } from "@/sim/data/vale";
 import { threat, type P } from "./Hud";
 import { Btn, Icon, hideTip, tipFor } from "./kit";
 import { poePino, usePino } from "./Onde";
@@ -54,26 +30,8 @@ const img = (n: string) => IMG[`../assets/mapa/${n}.webp`];
 type Vista = { k: "mundo" } | { k: "terra"; id: TerraId } | { k: "regiao"; m: Mapa } | { k: "andar" };
 
 const cz = (m: Mapa) => (m === "vale" ? 0 : TERRAS[m].cz);
-const LUG: Record<Mapa, Area[]> = { vale: AREAS, estrada: LUGARES, morro: LUGARES_M, baixada: LUGARES_B, breu: LUGARES_D, brejo: LUGARES_F, altamonte: LUGARES_A, ferrovale: LUGARES_G, floresta: LUGARES_H, salinas: LUGARES_S, passo: LUGARES_N, garganta: LUGARES_K };
 const zonas = (m: Mapa): SpawnZone[] => ZONAS[m];
 const quem = (z: SpawnZone) => z.mix ?? [[z.monster, z.groupSize[1]] as [string, number]];
-// masmorras e cavernas: onde se entra e o que tem lá
-const ENTRADAS: [Mapa, string, [number, number], string][] = [
-  ...CAVE_ENTRANCES.map((a): [Mapa, string, [number, number], string] => ["vale", a.name, [a.x, a.z], "Entrada de caverna"]),
-  ["vale", "Porão dos Palheiros", PORAO_ENTRADA, "Porão de ratazanas, níveis 1 a 5, dois andares"],
-  ["estrada", "Mina do Corvo", MINA_ENTRADA, "Masmorra, níveis 14 a 18, três andares e três chefes"],
-  ["estrada", "Celeiro Abandonado", CELEIRO_ENTRADA, "Masmorra de garimpo, níveis 17 a 20, três andares e três chefes. Cai muito bronze e ferro"],
-  ["morro", "Esconderijo dos Bandidos", ESCONDERIJO_ENTRADA, "Masmorra, níveis 23 a 25, três andares e quatro chefes. Armas do Cofre (dano crítico) e o conjunto do Carcereiro"],
-  ["morro", "Fortim Abandonado", FORTIM_ENTRADA, "Masmorra de desafio, níveis 25 a 28, três andares e quatro chefes. Cada chefe aparece uma vez por dia, com Cinzel e pergaminho raro"],
-  ["baixada", "Cripta da Vila Velha", CRIPTA_ENTRADA, "Masmorra, níveis 20 a 22, três andares e quatro chefes. Armas mágicas e o conjunto do Caminhante"],
-  ["breu", "Serraria Velha", SERRARIA_ENTRADA, "Masmorra de garimpo, níveis 30 a 32, três andares e quatro chefes. Cai muito aço, e o conjunto do Vigia"],
-  ["altamonte", "Castelo dos Desertores", CASTELO_ENTRADA, "Masmorra, níveis 38 a 40, três andares e quatro chefes. Escudos e armas do Castelo, e o conjunto do Desertor"],
-  ["salinas", "Pedreira de Salgema", PEDREIRA_ENTRADA, "Masmorra de garimpo, níveis 43 a 45, três andares e quatro chefes. Muito equipamento, pedra de refino e Aço Temperado"],
-  ["garganta", "Forte dos Saqueadores", FORTE_ENTRADA, "Masmorra, níveis 47 a 50, três andares e quatro chefes. Conjuntos do Saqueador (força) e da Alcateia (velocidade)"],
-  ["ferrovale", "Poços de Ferrovale", POCOS_ENTRADA, "Masmorra, níveis 45 a 48, três andares e quatro chefes. Armas pesadas de Ferrovale (penetração)"],
-  ["breu", "Casulos do Breu", CASULOS_ENTRADA, "Masmorra, níveis 33 a 35, três andares e quatro chefes. Arcos e bestas da Cordoaria, e o conjunto da Caçada"],
-  ["brejo", "Moinho Submerso", MOINHO_ENTRADA, "Masmorra de desafio, níveis 34 a 37, três andares e quatro chefes. Cada chefe aparece uma vez por dia, com Cinzel e pergaminho raro"],
-];
 const CONTORNO = new Map(REGIOES_M.map((r) => [r.id, contornoM(r)])), MEIO = new Map(REGIOES_M.map((r) => [r.id, meioDe(r)]));
 const traco = (r: RegiaoM) => `M${CONTORNO.get(r.id)!.map((q) => q.join(" ")).join("L")}Z`;
 

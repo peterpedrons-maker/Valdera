@@ -20,7 +20,8 @@ import { iconOf, ITEM_TPL, tpl } from "../sim/data/items";
 import { MEC_CHEFE } from "../sim/data/mec-chefes";
 import { MONSTERS, type MonsterTpl } from "../sim/data/monsters";
 import { VERSOES, doNivel, meio } from "../sim/data/versoes";
-import { nvMin, type Service, type Viagem, PEOPLE, QUESTS, contaNa, donoDe, estadoDe, missaoDe } from "../sim/data/people";
+import { nvMin, type Service, type Viagem, PEOPLE, QUESTS, contaNa, donoDe, estadoDe, missaoDe, passoAgora, type Feitas } from "../sim/data/people";
+import { alvoDe, dizPasso, lugarDaMissao, objetivo, pedraDoPasso } from "../sim/data/objetivo";
 import { NOTAS } from "../sim/data/notas";
 import { firma, SKILL, classSkills, TRAIN_NAME, skillCd, skillMp } from "../sim/data/skills";
 import { MAP_HALF, SHALLOW, WALL_Z, areaAt, deepWater, onBridge, onPier, waterAt } from "../sim/data/vale";
@@ -180,7 +181,7 @@ export interface Hud {
   lista: { x: number; y: number; itens: Opcao[] } | null; // várias coisas no mesmo lugar: escolha uma
   perto: (Opcao & { n: number }) | null; // o que o botão de agir faz agora (celular)
   talk: Talk | null;
-  quests: { id: string; title: string; name: string; alvos?: { nome: string; ok: boolean }[]; n: number; need: number; ready: boolean; done: boolean; dia: boolean; nv: number; giver: string; gx: number; gz: number; gmapa: Mapa | null; giverId: string }[];
+  quests: { id: string; title: string; name: string; alvos?: { nome: string; ok: boolean }[]; n: number; need: number; ready: boolean; done: boolean; dia: boolean; nv: number; onde?: string; falta: string; lugar: { mapa: Mapa; x: number; z: number; nome: string } | null; passos?: { txt: string; ok: boolean; agora: boolean }[]; giver: string; gx: number; gz: number; gmapa: Mapa | null; giverId: string }[];
   log: LogLine[];
   banner: { text: string; sub: string; k: number; tom?: Tom; regra?: RegraPvp } | null;
   paz: boolean; // o mapa tem PvP, mesmo que aqui, na cidade, não
@@ -209,6 +210,7 @@ export interface Talk {
   name: string;
   role: string;
   text: string;
+  objetivo?: string; // o que fazer, onde e pra que lado
   sells: string[];
   buys: boolean;
   service: Service | null;
@@ -295,6 +297,7 @@ export class Game {
   private sacos!: Sacolinhas;
   private pedra!: PedraRetorno;
   private pedraV!: PedraRetorno; // a Pedra de Viagem mais perto
+  private investigou = 0;
   private salas!: SalasFx;
   private terreno!: Terreno;
   private abalou = 0; // a última vez que o golpe no grupo todo foi contado na conversa
@@ -1109,7 +1112,10 @@ export class Game {
     if (!p || !n) return;
     const q = this.questState(id);
     const pro = missaoDe(id, this.ch.d.quests!, hoje());
-    this.talk = { id, name: n.name, cedo: pro && estadoDe(pro, this.ch.d.quests!) === "offer" && this.ch.d.level < nvMin(pro) ? nvMin(pro) : undefined, role: n.role, dia: this.doDia(id), nv: missaoDe(id, this.ch.d.quests!, hoje())?.nv, text: q === "wait" ? missaoDe(id, this.ch.d.quests!, hoje())!.wait : q === "ready" ? missaoDe(id, this.ch.d.quests!, hoje())!.thanks : p.fim && [p.quest, ...(p.depois ?? [])].every((k) => !k || this.ch.d.quests?.[k.id]?.done) ? p.fim : p.hello, sells: p.sells ?? [], buys: !!p.buys, service: p.service ?? null, oficina: p.oficina ?? null, quest: q, viagem: (p.viagem ?? []).filter((v) => !v.visto || this.ch.d.viu?.includes(v.visto)), montarias: id === "rui" || !!p.viagem?.some((v) => v.voo) };
+    // uma missão mandou falar com esta pessoa: é disso que ela fala, e a etapa conta
+    const conta = QUESTS.map((k) => passoAgora(k, this.ch.d.quests?.[k.id])).find((k) => k?.k === "fala" && k.quem === id) as { diz: string } | undefined;
+    if (conta) this.age("conversa", [id], (r) => { if (r.ok && !this.espelho) for (const k of r.andou as string[]) this.contou(QUESTS.find((e) => e.id === k)!, this.ch.d.quests![k].n); });
+    this.talk = { id, name: n.name, cedo: pro && estadoDe(pro, this.ch.d.quests!) === "offer" && this.ch.d.level < nvMin(pro) ? nvMin(pro) : undefined, role: n.role, dia: this.doDia(id), nv: missaoDe(id, this.ch.d.quests!, hoje())?.nv, objetivo: pro && q !== "ready" && (q === "wait" || this.ch.d.level >= nvMin(pro)) ? this.ondeDa(pro, this.ch.d.quests![pro.id], n).falta : undefined, text: conta ? conta.diz : q === "wait" ? `${pro!.wait || "Ainda falta terminar o trabalho."} (${this.ch.d.quests![pro!.id].n} de ${pro!.n})` : q === "ready" ? missaoDe(id, this.ch.d.quests!, hoje())!.thanks : p.fim && [p.quest, ...(p.depois ?? [])].every((k) => !k || this.ch.d.quests?.[k.id]?.done) ? p.fim : p.hello, sells: p.sells ?? [], buys: !!p.buys, service: p.service ?? null, oficina: p.oficina ?? null, quest: q, viagem: (p.viagem ?? []).filter((v) => !v.visto || this.ch.d.viu?.includes(v.visto)), montarias: id === "rui" || !!p.viagem?.some((v) => v.voo) };
     if (p.service === "leilao" && this.ch.d.quests?.["aprende-leilao"]?.done === false) this.age("visita", [id]);
     this.say(`${n.name}: ${this.talk.text}`, "#8fd8ff", "local");
     if (this.talk.viagem.some((v) => v.voo)) PINCEL.rumo = this.voo.rumo(this.region); // já vai pintando o que se vai ver lá de cima
@@ -1882,9 +1888,28 @@ export class Game {
     acende(this.hero, this.vfx, this.pos, this.time, dt, brilhaDe(this.ch.d), luz);
   }
 
+  // onde está o alvo de cada missão: a conta é a mesma a cada quadro, então fica guardada até a missão andar
+  private ondes = new Map<string, { onde?: string; falta: string; lugar: Hud["quests"][number]["lugar"]; passos?: { txt: string; ok: boolean; agora: boolean }[] }>();
+  private ondeDa(q: (typeof QUESTS)[number], s: Feitas[string] | undefined, g?: { x: number; z: number }) {
+    const ch = `${q.id}:${q.passos ? s?.n : ""}`, ja = this.ondes.get(ch);
+    if (ja) return ja;
+    const de = g ?? { x: 0, z: 0 }, l = lugarDaMissao(q, de), gente = (id: string) => { const n = this.npcs.spots().find((k) => k.id === id); return n && { nome: n.name, x: n.x, z: n.z }; };
+    const agora = passoAgora(q, s), quem = agora?.k === "fala" ? gente(agora.quem) : undefined, pedra = agora?.k === "vai" ? pedraDoPasso(agora.pedra) : undefined, alvo = quem ?? pedra;
+    const passos = q.passos?.map((p) => ({ txt: dizPasso(q, p, de, gente), ok: !!s?.done || !!s?.por?.includes(p.id), agora: p === agora }));
+    const v = { onde: l?.txt, falta: agora ? `${dizPasso(q, agora, de, gente)}${agora.k === "mata" && l ? ` ${l.txt}` : ""}.` : objetivo(q, de), lugar: alvo ? { mapa: mapaDe(alvo.z), x: alvo.x, z: alvo.z, nome: alvo.nome } : l && { mapa: l.mapa, x: l.x, z: l.z, nome: l.nome }, passos };
+    return this.ondes.set(ch, v), v;
+  }
   private contou(q: (typeof QUESTS)[number], n: number) {
-    this.say(`${q.title}: ${n}/${q.n}`, "#ffd84a");
-    if (n === q.n) this.show("Objetivo cumprido", `Volte e conte a novidade: ${q.title}`);
+    if (q.passos) {
+      const s = this.ch.d.quests![q.id], p = q.passos.find((k) => k.id === s.por?.[s.por.length - 1]), falta = this.ondeDa(q, s, this.npcs.spots().find((k) => k.id === donoDe(q))).falta;
+      if (p?.k === "vai") this.show(pedraDoPasso(p.pedra)!.nome, p.ve);
+      this.say(p?.k === "vai" ? p.ve : `${q.title}: etapa ${n} de ${q.n} concluída.`, "#ffd84a"), vinheta("aceita");
+      if (n < q.n) this.say(`Próxima etapa: ${falta}`, "#ffd84a");
+      else this.show("Objetivo cumprido", `Volte e fale com ${this.npcs.spots().find((k) => k.id === donoDe(q))?.name ?? "quem pediu"}`);
+      return;
+    }
+    this.say(`${q.faz || q.partes ? q.title : alvoDe(q)}: ${n}/${q.n}`, "#ffd84a");
+    if (n === q.n) this.show("Objetivo cumprido", `Volte e fale com ${this.npcs.spots().find((k) => k.id === donoDe(q))?.name ?? "quem pediu"}`);
   }
   // online: o que mudou na ficha desde o último instante
   private vi = { mudou: -1, roupa: 0, q: {} as Record<string, number> };
@@ -2356,6 +2381,11 @@ export class Game {
       vivos.add(id), this.overlay.tag(id, new THREE.Vector3(pr.x, y, z), minha ? "Pedra de Retorno (marcada)" : "Pedra de Retorno", "#bfe4ff", true, "nota-tag");
     }
     const mc = this.pedraV.perto;
+    // etapa de missão: chegou no lugar que era pra investigar
+    if (mc && this.time > this.investigou && !this.dead && Math.max(Math.abs(mc.x - this.world.me.x), Math.abs(mc.z - this.world.me.z)) <= 8 && QUESTS.some((q) => { const k = q.passos && passoAgora(q, this.ch.d.quests?.[q.id]); return k && k.k === "vai" && k.pedra === mc.id; })) {
+      this.investigou = this.time + 2;
+      this.age("investiga", [mc.id], (r) => { if (r.ok && !this.espelho) for (const k of r.andou as string[]) this.contou(QUESTS.find((e) => e.id === k)!, this.ch.d.quests![k].n); });
+    }
     if (mc && Math.hypot(mc.x - p.x, mc.z - p.z) < 16) { const id = "marco-" + mc.id, [y, z] = headAt(mc.z, 3.6); vivos.add(id), this.overlay.tag(id, new THREE.Vector3(mc.x, y, z), `Pedra de Viagem: ${mc.nome}`, "#bfe4ff", true, "nota-tag"); }
     for (const id of this.lidos) if (!vivos.has(id)) this.overlay.tag(id, new THREE.Vector3(), "", "#fff", false, "nota-tag");
     this.lidos = vivos;
@@ -2742,7 +2772,7 @@ export class Game {
       talk: this.talk && { ...this.talk },
       quests: QUESTS.filter((q) => d.quests![q.id] && !(q.dia && d.quests![q.id].done)).map((q) => {
         const s = d.quests![q.id], giverId = donoDe(q), g = this.npcs.spots().find((n) => n.id === giverId);
-        return { id: q.id, title: q.title, name: q.faz ? q.faz.txt : q.partes ? "Chefes" : doNivel(q.monster, q.nv).name, alvos: q.partes?.map((p) => ({ nome: MONSTERS[p.monster].name, ok: s.done || !!s.por?.includes(p.monster) })), n: s.n, need: q.n, ready: !s.done && s.n >= q.n, done: s.done, dia: !!q.dia, nv: q.nv, giverId, giver: g?.name ?? "", gx: g?.x ?? 0, gz: g?.z ?? 0, gmapa: g ? mapaDe(g.z) : null };
+        return { id: q.id, title: q.title, name: q.faz ? q.faz.txt : q.partes ? "Chefes" : alvoDe(q), ...this.ondeDa(q, s, g), alvos: q.partes?.map((p) => ({ nome: MONSTERS[p.monster].name, ok: s.done || !!s.por?.includes(p.monster) })), n: s.n, need: q.n, ready: !s.done && s.n >= q.n, done: s.done, dia: !!q.dia, nv: q.nv, giverId, giver: g?.name ?? "", gx: g?.x ?? 0, gz: g?.z ?? 0, gmapa: g ? mapaDe(g.z) : null };
       }),
       log: this.log.slice(-60),
       luta: this.luta(),

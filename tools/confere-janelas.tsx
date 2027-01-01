@@ -1,3 +1,8 @@
+import { gunzipSync } from "node:zlib";
+import { alvoDe, lugarDaMissao, objetivo, plural } from "../src/sim/data/objetivo";
+import { VIAGEM } from "../src/sim/data/pedras";
+import { mapaDe } from "../src/sim/data/passagens";
+import { ZONAS } from "../src/sim/data/lugares";
 import { Fantasias, Presente } from "../src/ui/Fantasias";
 import { FANTASIAS } from "../src/sim/data/fantasias";
 import { readFileSync } from "node:fs";
@@ -7,7 +12,7 @@ import { CLASSES, attrCost } from "../src/sim/data/classes";
 import { ITEM_TPL } from "../src/sim/data/items";
 import { MONSTERS } from "../src/sim/data/monsters";
 import { FLOORS } from "../src/sim/data/caves";
-import { DIARIAS, PEOPLE, QUESTS, alvosDe, comeca, contaNa, donoDe, estadoDe, juntaMissoes, missaoDe, pagaDe, type Feitas } from "../src/sim/data/people";
+import { DIARIAS, PEOPLE, QUESTS, alvosDe, andaPasso, comeca, contaNa, donoDe, estadoDe, juntaMissoes, missaoDe, pagaDe, type Feitas } from "../src/sim/data/people";
 import { xpToNext } from "../src/sim/progression";
 import { premioDe } from "../src/sim/acoes";
 import { Character } from "../src/sim/character";
@@ -67,6 +72,16 @@ let n = 0;
   }
   const limpa = { quests: {} as Feitas }; juntaMissoes(limpa); assert.deepEqual(limpa.quests, {}); }
 // trabalho do dia: só depois das únicas, uma vez por dia, e no seguinte volta
+// a linha do objetivo: toda caçada tem um acampamento de verdade com a versão pedida, no nível dela, no mapa de quem pediu; e nenhum texto de missão fica comprido
+{ const G = new Map((JSON.parse(gunzipSync(readFileSync("servidor/chao.gz")).toString()).gente as [string, number, number][]).map(([i, x, z]) => [i, { x, z }]));
+  for (const q of QUESTS) { assert.ok(q.ask.length > 15 && q.ask.length < 230, `"${q.title}": pedido com ${q.ask.length} letras`); if (q.faz) continue; const de = G.get(donoDe(q))!, l = lugarDaMissao(q, de), t = objetivo(q, de); assert.ok(l && mapaDe(l.z) === mapaDe(de.z), `"${q.title}": sem lugar no mapa de quem pediu`); assert.ok(/^(Derrote|Entre) .+ de .+\.$|^(Derrote|Entre) .+ d[oa] .+\.$/.test(t), t);
+    if (q.partes || q.passos || q.monster === "ratazana") continue; if (MONSTERS[q.monster].boss || MONSTERS[q.monster].rare) continue; const z = ZONAS[l.mapa].find((k) => k.x === l.x && k.z === l.z)!; assert.ok(z.levels[0] <= q.nv && q.nv <= z.levels[1], `"${q.title}" (nível ${q.nv}): o alvo mais perto é de nível ${z.levels}`); assert.ok(q.n === 1 || t.includes(plural(alvoDe(q))), t); }
+  // as etapas: falar e investigar na ordem, o chefe quando cair, e quem já estava no meio da missão não perde nada
+  const E = QUESTS.filter((q) => q.passos); assert.equal(E.length, 12); for (const q of E) { const f: Feitas = { [q.id]: comeca(q, {}, () => true) }, [a, b] = q.passos as unknown as [{ quem: string }, { pedra: string }]; assert.ok(G.has(a.quem) && mapaDe(G.get(a.quem)!.z) === mapaDe(G.get(donoDe(q))!.z) && a.quem !== donoDe(q), q.title); assert.ok(VIAGEM.some((p) => p.id === b.pedra && p.mapa === mapaDe(G.get(donoDe(q))!.z)), q.title);
+    assert.equal(andaPasso(f, "vai", b.pedra).length, 0); assert.ok(contaNa(q, f[q.id], q.monster)); assert.ok(!contaNa(q, f[q.id], q.monster)); assert.equal(andaPasso(f, "fala", a.quem).length, 1); assert.equal(andaPasso(f, "fala", a.quem).length, 0); assert.equal(estadoDe(q, f), "wait"); assert.equal(andaPasso(f, "vai", b.pedra).length, 1); assert.equal(estadoDe(q, f), "ready");
+    const v = { quests: { [q.id]: { n: 1, done: false } } as Feitas, missoesV: 1 }; juntaMissoes(v); assert.equal(estadoDe(q, v.quests), "ready"); const w = { quests: { [q.id]: { n: 0, done: false } } as Feitas, missoesV: 1 }; juntaMissoes(w); assert.equal(w.quests[q.id].n, 0); }
+  // e só conta a versão pedida
+  const lobo = QUESTS.find((q) => q.id === "lobos")!, s = { n: 0, done: false }; assert.ok(!contaNa(lobo, s, "lobo", 1) && contaNa(lobo, s, "lobo", 0)); }
 for (const [npc, d] of Object.entries(DIARIAS)) { const f: Feitas = {}, unicas = QUESTS.filter((q) => !q.dia && donoDe(q) === npc); for (const q of unicas) { assert.equal(missaoDe(npc, f, "hoje"), q); f[q.id] = { n: q.n, done: true }; } assert.equal(missaoDe(npc, f, "hoje"), d); assert.equal(estadoDe(d, f), "offer"); f[d.id] = { n: d.n, done: true, em: "hoje" }; assert.equal(missaoDe(npc, f, "hoje"), undefined); assert.equal(missaoDe(npc, f, "amanhã"), d); assert.equal(estadoDe(d, f), "offer"); }
 for (const q of QUESTS) { if (q.faz) continue; const id = rostoDe(MONSTERS[q.monster]); assert.ok(id in ATLAS.retratos.map || id in ATLAS.bichos.map, `"${q.title}": ${q.monster} sem retrato`); }
 for (const cls of CLS) {

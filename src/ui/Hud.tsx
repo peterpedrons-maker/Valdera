@@ -240,7 +240,8 @@ export function Tracker({ game, hud, open }: P & { open: (id: string) => void })
       {list.map((q) => (
         <button key={q.id} className={`q${q.ready ? " ready" : ""}${q.dia ? " dia" : ""}`} onClick={() => open(q.id)}>
           <b>{q.title}{q.dia && <small>do dia</small>}</b>
-          {q.ready ? <span>Volte e fale com {q.giver}</span> : <span>{q.name} <em>{q.n} / {q.need}</em></span>}
+          {q.ready ? <span>Volte e fale com {q.giver}</span> : q.passos ? <span>{q.falta} <em>etapa {q.n + 1} de {q.need + 1}</em></span> : <span>{q.name} <em>{q.n} / {q.need}</em></span>}
+          {!q.ready && !q.passos && q.onde && <small className="onde-q">{q.onde}</small>}
           {!q.ready && q.alvos?.map((a) => <span key={a.nome} className={`alvo${a.ok ? " ok" : ""}`}>{a.nome}</span>)}
           {!q.ready && q.need > 1 && <i><u style={{ transform: `scaleX(${q.n / q.need})` }} /></i>}
         </button>

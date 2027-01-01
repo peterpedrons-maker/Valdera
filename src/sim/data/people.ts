@@ -1,4 +1,5 @@
 // O que cada morador diz, vende e pede (ids iguais aos de game/npcs.ts)
+import { TEXTO } from "./missoes-texto";
 import { verDe } from "./versoes";
 import { type Poleiro, poleiroDe, PRECO_VOO } from "./voo";
 import { MEIO } from "./faixas";
@@ -30,6 +31,7 @@ export interface Quest {
   item?: [string, number];
   faz?: Licao; // missão que ensina: o objetivo é fazer uma coisa, e não caçar (`monster` fica vazio)
   partes?: Parte[]; // masmorra inteira numa missão só: um chefe por parte, cada um com o prêmio dele. `n`, `xp` e `gold` são a soma
+  passos?: Passo[]; // missão em etapas: falar com alguém, investigar um lugar, derrotar o chefe. `n` é quantas são, e `por` guarda as feitas
   ask: string;
   wait: string;
   thanks: string;
@@ -37,6 +39,8 @@ export interface Quest {
 // LIÇÃO (REGRAS.md, "Missões que ensinam"): o que se faz, como se diz isso na tela, e o que o morador entrega pra dar pra fazer na hora (uma vez só por personagem)
 export type Oque = "reforca" | "grava" | "colhe" | "receita" | "leilao";
 export interface Licao { oque: Oque; txt: string; of?: OficioId; da?: [string, number][]; ouro?: number; ferr?: OficioId }
+// ETAPAS: `fala` com um morador (que responde `diz`), `vai` até uma Pedra de Viagem (e lê `ve`), `mata` o chefe. Falar e investigar seguem a ordem; o chefe conta quando cair
+export type Passo = { id: string } & ({ k: "fala"; quem: string; diz: string } | { k: "vai"; pedra: string; ve: string } | { k: "mata"; monster: string });
 export interface Parte { id: string; monster: string; nv: number; xp: number; gold: number; item?: [string, number] }
 export type Service = "refino" | "gravacao" | "armazem" | "leilao";
 export interface Viagem {
@@ -1082,16 +1086,37 @@ for (const m of MASMORRA) {
     (p.quest = r[0]), (p.depois = r.slice(1));
   }
 }
+// uma missão principal de cada mapa anda em etapas: alguém que sabe, um lugar pra ver com os próprios olhos, e o chefe
+const ETAPAS: Record<string, [quem: string, diz: string, pedra: string, ve: string]> = {
+  "aranha-mae": ["berta", "A Aranha-Mãe? Ela prende a vítima na teia antes de morder. Leve poções e olhe primeiro perto da Serraria da Orla: foi lá que acharam os últimos casulos.", "viagem-vale-6", "Há teias grossas entre as árvores, e todas vêm da gruta do Carvalho."],
+  varro: ["caio", "Varro foge na fumaça e chama ajuda. Antes de entrar, veja de perto quantos guardas ele tem no forte.", "viagem-estrada-1", "O portão do forte está aberto, e os guardas estão distraídos. É a hora de atacar."],
+  capataz: ["gumercindo", "Os ogros obedecem ao tambor do Capataz. Suba até o Alto e veja onde ele fica. Quando o tambor parar, os outros desistem.", "viagem-morro-2", "O chão treme com os tambores. O Capataz está logo adiante."],
+  "coveiro-mor": ["cremilda", "As velas apagam sempre que ele abre uma cova nova. Procure a última que ele cavou, no alto da rua velha.", "viagem-baixada-0", "A cova está aberta e a terra ainda está úmida. O Coveiro-Mor está por perto."],
+  uivo: ["nestor", "Ouvi o uivo três noites seguidas, sempre vindo da torre. Ele ataca quem chega sem luz e chama os lobos pra cercar.", "viagem-breu-3", "Há marcas de garra por toda a torre. O Uivo mora aqui."],
+  "boca-larga": ["genesio", "Joguei três anzóis nele e perdi os três! Ele dorme na boca da comporta. Veja com cuidado antes de chegar perto.", "viagem-brejo-1", "A corrente da comporta está presa embaixo de um corpo enorme. Ele se mexeu."],
+  conde: ["gregorio", "O Conde desafia todo mundo no portão do castelo, todas as manhãs. Luta bem com a espada, mas não sabe recuar.", "viagem-altamonte-2", "O portão do castelo está fechado, e o Conde anda de um lado pro outro na frente dele."],
+  "galhada-leopoldo": ["silverio", "O Galhada chama as raízes do chão. Nunca pare no mesmo lugar. Ele fica na clareira do norte.", "viagem-floresta-1", "As árvores formam uma roda em volta da clareira. No meio, algo enorme respira."],
+  "rainha-jurandir": ["conceicao", "A Rainha levanta o sal do chão e prende quem fica parado. Ela não sai da bacia.", "viagem-salinas-0", "O chão está branco e rachado, e as estátuas de sal apontam todas pro mesmo lado."],
+  "broca-onofre": ["parafuso", "Aquela máquina? Ela só enxerga o que faz barulho. Gira, para e gira de novo: bata quando ela parar.", "viagem-ferrovale-1", "O chão está cheio de buracos recentes. A Broca passou por aqui há pouco."],
+  "olho-honorato": ["aristides", "Ele ainda junta as carroças numa roda, como fazia quando era o nosso guia. Não enxerga bem: ele ouve você.", "viagem-passo-1", "As carroças estão arrumadas em círculo, e as pegadas ao redor são enormes."],
+  "khaled-malaquias": ["hassan", "Khaled luta com as quatro armas dos irmãos, uma de cada vez. Aprenda o golpe de cada uma e você tem chance.", "viagem-garganta-1", "A tenda está aberta. Khaled espera lá dentro, com as quatro armas ao lado."],
+};
+for (const q of Object.values(PEOPLE).flatMap((p) => [p.quest, ...(p.depois ?? [])])) {
+  if (!q) continue;
+  const e = ETAPAS[q.id], t = TEXTO[q.id];
+  if (e) (q.passos = [{ id: "fala", k: "fala", quem: e[0], diz: e[1] }, { id: "vai", k: "vai", pedra: e[2], ve: e[3] }, { id: "mata", k: "mata", monster: q.monster }]), (q.n = q.passos.length);
+  if (t) (q.ask = t[0]), (q.thanks = t[1]), !q.faz && (q.wait = ""); // `wait` vazio: o jogo diz o que falta (data/objetivo.ts)
+}
 // TRABALHO DO DIA: quem já fez tudo que o morador tinha de único pode repetir a caçada dele, uma vez por dia, por menos. Só vale pra caçada (chefe não).
 const DE_NOVO = [
-  ["O serviço de sempre voltou a encher. Hoje eu pago de novo, se você quiser.", "Ainda falta um pouco pro combinado de hoje.", "Por hoje está feito. Amanhã, se quiser, tem mais."],
-  ["Você resolveu e eles voltaram. É assim todo dia. Ajuda mais uma vez?", "O de hoje ainda não acabou.", "Obrigado. Descanse, que amanhã isso enche outra vez."],
-  ["Tem trabalho do dia. É o mesmo de antes, e o pagamento sai na hora.", "Volte quando terminar o de hoje.", "Certinho. O próximo é só amanhã."],
+  ["Eles voltaram. Se quiser, hoje eu pago de novo pelo mesmo trabalho.", "", "Trabalho feito. Amanhã tem mais."],
+  ["Preciso da sua ajuda outra vez. É o mesmo serviço de antes.", "", "Obrigado. Volte amanhã, se quiser."],
+  ["Hoje tem trabalho do dia, e o pagamento sai na hora.", "", "Tudo certo. O próximo é só amanhã."],
 ];
 const redondo = (n: number) => { const e = 10 ** Math.max(0, Math.floor(Math.log10(n)) - 1); return Math.max(1, Math.round(n / e) * e); };
 const cadeia = (p: Person) => (p.quest ? [p.quest, ...(p.depois ?? [])] : []);
 export const DIARIAS: Record<string, Quest> = Object.fromEntries(Object.entries(PEOPLE).flatMap(([id, p], i) => {
-  const q = cadeia(p).filter((k) => k.n > 1 && !k.partes && !k.faz).pop(); // masmorra não vira trabalho do dia
+  const q = cadeia(p).filter((k) => k.n > 1 && !k.partes && !k.faz && !k.passos).pop(); // masmorra não vira trabalho do dia
   if (!q) return [];
   const [ask, wait, thanks] = DE_NOVO[i % DE_NOVO.length];
   return [[id, { id: "dia-" + id, title: q.title, monster: q.monster, n: q.n, nv: q.nv, xp: redondo(q.xp * 0.5), gold: redondo(q.gold * 0.4), dia: true, ask, wait, thanks } as Quest]];
@@ -1106,16 +1131,25 @@ export type Feitas = Record<string, { n: number; done: boolean; em?: string; por
 export const alvosDe = (q: Quest): string[] => q.partes?.map((p) => p.monster) ?? (q.faz ? [] : [q.monster]);
 // caiu um monstro: conta nesta missão? Devolve se a conta mudou
 // a versão da espécie que a missão pede (versoes.ts): a do nível dela. Chefe e masmorra não têm versão
-export const verDaMissao = (q: Quest): number => (q.partes || q.faz ? 0 : verDe(q.monster, q.nv));
+export const verDaMissao = (q: Quest): number => (q.partes || q.faz || q.passos ? 0 : verDe(q.monster, q.nv));
 export const eAlvo = (q: Quest, monstro: string, ver = 0): boolean => alvosDe(q).includes(monstro) && (!!q.partes || verDaMissao(q) === ver);
 export function contaNa(q: Quest, s: Feitas[string] | undefined, monstro: string, ver = 0): boolean {
   if (!s || s.done || s.n >= q.n || !eAlvo(q, monstro, ver)) return false;
+  if (q.passos) return faz1(s, "mata");
   if (q.partes) { if (s.por?.includes(monstro)) return false; s.n = (s.por = [...(s.por ?? []), monstro]).length; return true; }
   return s.n++, true;
+}
+const faz1 = (s: Feitas[string], id: string) => (s.por?.includes(id) ? false : ((s.n = (s.por = [...(s.por ?? []), id]).length), true));
+// a etapa que se faz agora, entre falar e investigar: uma de cada vez, na ordem
+export const passoAgora = (q: Quest, s: Feitas[string] | undefined): Passo | undefined => (s && !s.done ? q.passos?.find((p) => !s.por?.includes(p.id)) : undefined);
+// falou com este morador, ou chegou nesta pedra: conta em toda missão que pedia isso. Devolve as missões que andaram
+export function andaPasso(feitas: Feitas | undefined, k: "fala" | "vai", onde: string): { q: Quest; p: Passo }[] {
+  return QUESTS.flatMap((q) => { const s = q.passos && feitas?.[q.id], p = s ? passoAgora(q, s) : undefined; return s && p && p.k === k && (p.k === "fala" ? p.quem : p.k === "vai" ? p.pedra : "") === onde && faz1(s, p.id) ? [{ q, p }] : []; });
 }
 // como ela começa: o que já foi entregue na forma antiga, e o chefe de desafio que já caiu hoje (só volta amanhã), contam
 export function comeca(q: Quest, feitas: Feitas, caiuHoje: (monstro: string) => boolean): Feitas[string] {
   if (q.faz) return { n: 0, done: false };
+  if (q.passos) return { n: 0, done: false, por: [] };
   if (!q.partes) return { n: caiuHoje(q.monster) ? 1 : 0, done: false };
   const por = q.partes.filter((p) => feitas[p.id]?.done || caiuHoje(p.monster)).map((p) => p.monster);
   return { n: por.length, done: false, por };
@@ -1135,6 +1169,8 @@ export function aprendeu(d: { quests?: Feitas }, oque: Oque, of?: OficioId): boo
 }
 // ficha de antes das missões de masmorra: quem estava com uma parte na mão, ou já tinha entregue alguma, fica com a missão nova e tudo que já fez nela
 export function juntaMissoes(d: { quests?: Feitas; missoesV?: number }) {
+  // quem já estava com a missão quando ela ganhou etapas: se o chefe já tinha caído, está pronta; senão, começa da primeira
+  for (const q of QUESTS) { const s = q.passos && d.quests?.[q.id]; if (s && !s.done && !s.por) (s.por = s.n ? q.passos!.map((p) => p.id) : []), (s.n = s.por.length); }
   if (d.missoesV) return;
   d.missoesV = 1;
   const f = (d.quests ??= {});

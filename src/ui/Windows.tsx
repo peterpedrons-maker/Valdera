@@ -1,4 +1,5 @@
-import { Guia, OndeMelhorar, OndeUsar, abreGuia } from "./Onde";
+import { NOME_MAPA } from "@/sim/data/passagens";
+import { Guia, OndeMelhorar, OndeUsar, abreGuia, poePino } from "./Onde";
 import { descDe } from "@/sim/character";
 import { forcaDoNivel } from "@/sim/progression";
 import { teclaDe, trocaTeclas } from "./atalhos";
@@ -328,8 +329,10 @@ export function Quests({ game, hud, abreEm = null, vez = 0 }: P & { abreEm?: str
         <h4>{q.title}</h4>
         <p className={`tipo${q.dia ? " dia" : ""}`}>{q.dia ? "Trabalho do dia: repete amanhã" : d.faz ? "Lição" : "Missão única"} · nível {q.nv}</p>
         <p>{q.done ? d.thanks : q.ready ? `Trabalho feito. Volte e fale com ${q.giver}.` : d.ask}</p>
+        {!q.done && !q.ready && <div className="obj"><h6>Objetivo</h6><p>{q.falta}</p>{q.lugar && <Btn small onClick={() => (sfx.click(), poePino({ mapa: q.lugar!.mapa, x: q.lugar!.x, z: q.lugar!.z, nome: q.lugar!.nome, lugar: NOME_MAPA[q.lugar!.mapa] }), window.dispatchEvent(new CustomEvent("aurem-mapa")))}>Mostrar no mapa</Btn>}</div>}
+        {q.passos && <ol className="etapas">{q.passos.map((p) => <li key={p.txt} className={p.ok ? "ok" : p.agora ? "agora" : ""}>{p.txt}</li>)}<li className={q.done ? "ok" : q.ready ? "agora" : ""}>Volte e fale com {q.giver}</li></ol>}
         {q.alvos && <ul className="alvos">{q.alvos.map((a, i) => <li key={a.nome} className={a.ok ? "ok" : ""}><Face id={rostoDe(MONSTERS[d.partes![i].monster])} />{a.nome}<b>{a.ok ? "vencido" : ""}</b></li>)}</ul>}
-        {!q.done && !q.alvos && <p className="goal">{d.faz ? <Icon of="retratos" id={donoDe(d)} /> : <Face id={rostoDe(MONSTERS[d.monster])} />} {q.name} <b>{q.n} / {q.need}</b></p>}
+        {!q.done && !q.alvos && !q.passos && <p className="goal">{d.faz ? <Icon of="retratos" id={donoDe(d)} /> : <Face id={rostoDe(MONSTERS[d.monster])} />} {q.name} <b>{q.n} / {q.need}</b></p>}
         <hr />
         <p className="reward">
           <span>{q.done ? "Recebido" : "Recompensa"}</span>
@@ -410,6 +413,7 @@ export function Talk({ game, hud, montarias }: P & { montarias: () => void }) {
       <div>
         <h4>{t.name} <small>{t.role}</small></h4>
         <p>{t.text}</p>
+        {t.objetivo && (t.pediu || t.quest !== "offer") && <div className="obj"><h6>Objetivo</h6><p>{t.objetivo}</p></div>}
         {t.cedo && <p className="cedo">Tem missão pra você a partir do nível {t.cedo}.</p>}
         <div className="row">
           {q && <span className={`tipo${t.dia ? " dia" : ""}`}>{t.dia ? "Trabalho do dia" : "Missão única"} · nível {t.nv}</span>}

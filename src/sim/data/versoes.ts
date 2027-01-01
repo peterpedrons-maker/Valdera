@@ -59,7 +59,7 @@ export const VERSOES: Record<string, Linha[]> = {
   "lodo-musgo": [[34.5, "Lodo de Musgo"], [99, "Lodo Espinhento", "#c8a878", "crista", 1.1]],
   "vigia-pedra": [[36, "Vigia de Pedra"], [99, "Vigia Musgoso", "#b0d0a0", "musgo", 1.08]],
   "sombra-mato": [[36, "Sombra do Mato"], [99, "Sombra Profunda", "#9078c0", "crista", 1.1]],
-  "troll-raiz": [[36.5, "Troll da Raiz"], [99, "Troll da Raiz Ancião", "#a8a090", "cogumelos", 1.08]],
+  "troll-raiz": [[36.5, "Troll da Raiz"], [99, "Troll Ancião", "#a8a090", "cogumelos", 1.08]],
   // ---- Salinas
   "diabrete-seco": [[39, "Diabrete Seco"], [99, "Diabrete de Sal", "#f0e0e8", "cristais", 1.1]],
   encrostado: [[39, "Encrostado"], [99, "Encrostado Antigo", "#b0a8c0", "cristais", 1.08]],
