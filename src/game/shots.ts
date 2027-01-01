@@ -1,3 +1,4 @@
+import { Lobos } from "./lobos";
 import { fazOrbe, pecasDoOrbe, type Vivo } from "./orbe";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
@@ -135,8 +136,12 @@ export class Shots {
   private malho: THREE.Group | null = null;
   private ave: { g: THREE.Group; asas: THREE.Object3D[]; t: number; alvo: (() => THREE.Vector3) | null; de: THREE.Vector3 } | null = null;
   mergulha(alvo: () => THREE.Vector3) { if (this.ave) (this.ave.t = 0), (this.ave.alvo = alvo), this.ave.de.copy(this.ave.g.position); }
+  private lobos: Lobos | null = null;
+  // o lobo (e a matilha) vai pra cima do alvo: a regra avisa a cada mordida
+  morde(alvo: () => THREE.Vector3, todos: boolean) { this.lobos?.morde(alvo, todos); }
   private companhia(dt: number) {
     const W = this.world, vivo = !W.me.dead, gira = vivo && !!W.buff("martelo-orbital"), voa = vivo && !!W.buff("falcao");
+    if (W.ch.d.cls === "cacador") { const um = vivo && !!W.buff("lobo"), tres = vivo && !!W.buff("matilha"); if ((um || tres) && !this.lobos) this.lobos = new Lobos(this.scene, this.me); this.lobos?.update(dt, W.me.facing, um, tres); }
     if (gira && !this.malho) { const g = (this.malho = new THREE.Group()), m = new THREE.Mesh(geoOf("malho"), this.solid), h = this.glow("#ffd45a", 0.3); m.rotation.z = Math.PI / 2, m.position.set(0, 0, 0), m.scale.setScalar(0.72), (h.children[0].visible = false), h.position.set(-0.17, 0, 0), g.add(m, h), this.scene.add(g); }
     if (this.malho) {
       this.malho.visible = gira;
@@ -221,6 +226,7 @@ export class Shots {
       if (q) this.fire("orb", "#ff8a2a", new THREE.Vector3(q.x, 1.2, q.z), to, e.t, 0, { size: 0.8, arc: 0.4, fogo: true });
       return;
     }
+    if (e.kind === "bote") return void this.morde(() => p, false); // quem vai é o lobo
     if (e.kind === "familiar") return this.fire("orb", "#d8a0ff", this.wisp.position.clone(), to, e.t, 0, { size: 0.75 }), sfx.magic(1.5);
     // a mão solta um instante depois do começo do gesto
     const lead = Math.min(0.16, e.t * 0.55), n = e.n ?? 1;
@@ -269,7 +275,7 @@ export class Shots {
   }
 
   dispose() {
-    this.reset(), this.wisp.removeFromParent(), this.malho?.removeFromParent(), this.ave?.g.removeFromParent();
+    this.reset(), this.wisp.removeFromParent(), this.malho?.removeFromParent(), this.ave?.g.removeFromParent(), this.lobos?.reset();
   }
   update(dt: number) {
     this.time += dt;

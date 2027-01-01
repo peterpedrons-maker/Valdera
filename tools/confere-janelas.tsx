@@ -1,3 +1,4 @@
+import { MOLDE, NOVAS_CLASSICAS, SUB_NV, ehClassica, precoSub } from "../src/sim/data/classico";
 import { gunzipSync } from "node:zlib";
 import { alvoDe, lugarDaMissao, objetivo, plural } from "../src/sim/data/objetivo";
 import { VIAGEM } from "../src/sim/data/pedras";
@@ -96,7 +97,17 @@ for (const cls of CLS) {
   }
   for (const lv of [1, 4, 5, 20, 50]) { const c = new Character(fighter(cls, lv, false)); assert.ok(renderToStaticMarkup(<Skills game={{ ch: c } as never} hud={{ level: lv, sp: c.d.sp, bar: [] } as never} start={() => () => {}} place={() => {}} />).length > 500), n++; }
   // árvore: os dois caminhos, com passivas pela metade e no máximo; ninguém põe ponto onde não pode, e refazer devolve tudo
-  for (const via of PATHS[cls]!) for (const lv of [5, 10, 22, 50]) {
+  // molde clássico: a base de todos, a subclasse escolhida e mais nada; trocar devolve os pontos e cobra; a ficha de antes fica guardada
+  if (ehClassica(cls)) for (const via of PATHS[cls]!) for (const lv of [5, 14, 15, 22, 50]) {
+    const c = new Character(fighter(cls, lv, false, { via: PATHS[cls]!.indexOf(via) })), M = MOLDE[cls]!, outra = PATHS[cls]!.find((q) => q.id !== via.id)!, soma = () => c.d.sp + Object.values(c.d.skills).reduce((a, b) => a + b - 1, 0);
+    assert.equal(c.d.sub, lv >= SUB_NV ? via.id : null); assert.ok(M.base.every(([id, q]) => q > lv || c.skillLv(id) > 0)); assert.ok(M.sub[via.id]!.hab.every(([id, q]) => c.skillLv(id) > 0 === (q <= lv)), `${cls} ${via.id} ${lv}`); assert.ok(M.sub[outra.id]!.hab.every(([id]) => !c.skillLv(id)), "aprendeu da outra");
+    assert.equal(soma(), lv - 1); assert.ok(c.poeDons({ [donsDe(cls)[0].id]: 1 }), "passiva de subclasse não aceita ponto"); assert.equal(Object.keys(c.d.dons ?? {}).length, lv >= 20 ? 2 : lv >= 15 ? 1 : 0);
+    const abas = ["classe", "treino", "sub"].map((aba) => renderToStaticMarkup(<Skills abre={aba as never} game={{ ch: c } as never} hud={{ level: lv, sp: c.d.sp, bar: [] } as never} start={() => () => {}} place={() => {}} />)), t = abas.join(""); assert.ok(!/undefined|NaN/.test(t), `${cls} ${via.id} ${lv}`), n += 3;
+    for (const [id] of [...M.base, ...M.sub[via.id]!.hab]) assert.ok(t.includes(SKILL[id].name), `não aparece: ${id}`); if (lv < SUB_NV) { assert.ok(c.poeSub(via.id)), assert.ok(t.includes("Abre no nível 15")); continue; }
+    c.d.gold = 0; assert.ok(c.poeSub(outra.id), "trocou sem ouro"); assert.equal(c.poeSub("nada" as never), "Isso não existe."); c.d.gold = precoSub(lv); assert.equal(c.poeSub(outra.id), null); assert.equal(c.d.gold, 0); assert.equal(soma(), lv - 1); assert.ok(M.sub[via.id]!.hab.every(([id]) => !c.skillLv(id)) && c.d.bar.every((q) => !q?.startsWith("s:") || c.skillLv(q.slice(2)) > 0));
+    const livre = new Character(fighter(cls, 3, false, { via: 0, livre: true, medio: true })); assert.ok([...M.base, ...M.sub[PATHS[cls]![0].id]!.hab].every(([id]) => livre.skillLv(id) > 0), "no teste, tudo aberto"); assert.equal(livre.poeSub(PATHS[cls]![1].id), null, "no teste, troca de graça");
+    const velha = fighter(cls, 30, false); delete velha.molde; velha.sub = undefined, (velha.skills = { talho: 5, gancho: 7 }), (velha.sp = 3); const m = new Character(velha); assert.equal(m.d.antes!.skills.gancho, 7); assert.equal(m.d.sp, 29); assert.ok(!m.skillLv("gancho") && m.skillLv(M.base[0][0]) === 1); assert.equal(new Character(m.d).d.sp, 29, "devolve uma vez só");
+  } else for (const via of PATHS[cls]!) for (const lv of [5, 10, 22, 50]) {
     const c = new Character(fighter(cls, lv, false, { via: PATHS[cls]!.indexOf(via) })); assert.ok(classSkills(cls).every((q) => q.soon || q.kind === "passive" || q.lv > lv || c.skillLv(q.id) > 0), `${cls} ${lv}: os dois caminhos chegam no mesmo nível`);
     for (const d of [...donsDe(cls), ...donsDe(cls), ...donsDe(cls)]) c.poeDons({ ...c.d.dons, [d.id]: (c.d.dons?.[d.id] ?? 0) + 1 });
     assert.equal(c.donsLivres, 0, `${cls} ${lv}: sobrou ponto de passiva`);
@@ -104,6 +115,7 @@ for (const cls of CLS) {
     for (const r of [{ "maestria-nada": 1 }, { [donsDe(cls)[3].id]: 1 }, Object.fromEntries(donsDe(cls).map((d) => [d.id, 3])), { [donsDe(cls)[0].id]: 4 }, { [donsDe(cls)[0].id]: -1 }, { constructor: 1 }, { [DONS.find((d) => d.cls !== cls)!.id]: 1 }] as Record<string, number>[]) assert.ok(c.poeDons(r), `passou: ${JSON.stringify(r)}`);
     c.refazHabilidades(), assert.ok(!c.d.dons && c.donsLivres === pontosDom(lv));
   }
+  for (const q of NOVAS_CLASSICAS) assert.ok((atlas.golpes.map as Record<string, number>)[q.id] !== undefined, `sem ícone: ${q.id}`);
   for (const d of donsDe(cls)) assert.ok((atlas.golpes.map as Record<string, number>)[d.id] !== undefined, `sem ícone: ${d.id}`);
   for (const q of classSkills(cls)) assert.ok(q.soon || q.id === "montar" || (atlas.golpes.map as Record<string, number>)[q.id] !== undefined, `sem ícone: ${q.id}`);
   // leilão: comprar, com anúncio de item e de recurso, sem prazo nenhum escrito
@@ -140,7 +152,7 @@ for (const cls of CLS) {
   const h = new Character(fighter(cls, 50, false)), conta = () => h.d.sp + Object.entries(h.d.skills).reduce((t, [, v]) => t + v - 1, 0);
   h.refazHabilidades(); const total = h.d.sp; assert.equal(total, 49);
   // ficha de antes, com caminho escolhido e duas do outro abertas com ponto: os pontos voltam, e nada se perde
-  { const v = fighter(cls, 30, false), [meu, outro] = PATHS[cls]!, l = classSkills(cls).filter((q) => q.group === outro.id && !q.soon && q.lv <= 20); v.skills = { [l[0].id]: 4, [l[1].id]: 1 }; v.sp = 3; v.path = meu.id; const c2 = new Character(v); assert.equal(c2.d.sp, 5); assert.equal(c2.d.path, null); assert.equal(c2.skillLv(l[0].id), 4); assert.equal(new Character(c2.d).d.sp, 5, "devolve uma vez só"); }
+  if (!ehClassica(cls)) { const v = fighter(cls, 30, false), [meu, outro] = PATHS[cls]!, l = classSkills(cls).filter((q) => q.group === outro.id && !q.soon && q.lv <= 20); v.skills = { [l[0].id]: 4, [l[1].id]: 1 }; v.sp = 3; v.path = meu.id; const c2 = new Character(v); assert.equal(c2.d.sp, 5); assert.equal(c2.d.path, null); assert.equal(c2.skillLv(l[0].id), 4); assert.equal(new Character(c2.d).d.sp, 5, "devolve uma vez só"); }
   for (let i = 0; i < 300; i++) { const ids = Object.keys(h.d.skills), outros = classSkills(cls).map((s) => s.id), id = i % 5 ? ids[(i * 13) % ids.length] : outros[(i * 11) % outros.length]; if (i % 2) h.raise(id); else h.desce(id); assert.equal(conta(), total, `${cls}: ${id}`); for (const r of h.d.bar) if (r?.startsWith("s:")) assert.ok(h.skillLv(r.slice(2)) > 0, r); }
   assert.equal(h.desce("constructor"), false);
 }

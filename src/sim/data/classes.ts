@@ -64,7 +64,7 @@ export const CLASSES: Record<ClassId, ClassDef> = {
   },
   cacador: {
     id: "cacador",
-    name: "Caçadora",
+    name: "Arqueira",
     weapon: "bow",
     train: "arco",
     range: 6,

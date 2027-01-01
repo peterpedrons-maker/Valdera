@@ -650,6 +650,7 @@ export class Game {
   descarta(id: string, n: number) { this.age("descarta", id.startsWith("ferr-") ? [id] : [id, n], (r) => { if (r.ok) sfx.click(), this.version++, this.save(); else if (r.reason) this.warn(r.reason); }); }
   desce(id: string) { this.age("desce", [id], (r) => !r.ok && r.reason && this.warn(r.reason)); }
   poeDons(r: Record<string, number>) { this.age("dons", [Object.entries(r).map(([id, n]) => `${id}:${n}`).join(",")], (q) => (q.ok ? (sfx.treino(), this.version++, this.save()) : q.reason && this.warn(q.reason))); }
+  escolheSub(sub: string, feito?: () => void) { this.age("subclasse", [sub], (q) => (q.ok ? (sfx.treino(), this.version++, this.save(), feito?.()) : q.reason && this.warn(q.reason))); }
   refazHabilidades() {
     this.age("refazer", [], (r) => (r.ok ? (sfx.treino(), this.show("Habilidades refeitas", "Todos os pontos voltaram")) : r.reason && this.warn(r.reason)));
   }
@@ -984,6 +985,7 @@ export class Game {
     const f = this.cave?.floor, m = this.world.me, aqui = f?.name === TERRENO ? { dono: this.ch, meu: true, andar: -f.depth - 1, x: m.x - f.ox, z: m.z - f.oz } : null;
     return { terra: aqui, viagem: { vai: () => { const q = FLOORS.find((k) => k.name === TERRENO)!; if (!aqui) this.voltaT = [m.x, m.z]; this.world.moveTo(q.ox + CHEGA_T[0], q.oz + CHEGA_T[1]), this.changeFloor(FLOORS.indexOf(q), "down"); }, sai: () => { this.world.moveTo(...(this.voltaT ?? VOLTA.vale)), this.changeFloor(-1, "up"); }, lista: () => [] } };
   }
+  teste(a: string, args: unknown[], pronto: (r: Resposta) => void) { this.age(a, args, pronto); } // mundo de teste (ui/Teste.tsx)
   private age(a: string, args: unknown[], pronto: (r: Resposta) => void = () => {}) {
     const faz = () => fazAcao({ ch: this.ch, W: this.world, cofre: this.vault, rng: this.rng, perto: () => true, onde: () => this.onde, ...this.terraSo() }, a, args), fim = (r: Resposta) => { if (!r.ok && r.reason) this.warn(r.reason); pronto(r), this.version++; };
     if (!this.espelho) return fim(faz());
@@ -1048,7 +1050,7 @@ export class Game {
   private jaFez: Set<string> | null = null;
   private conferiuEm = 0;
   private conquistou() {
-    if (this.time - this.conferiuEm < 1 && this.jaFez) return;
+    if (this.ch.d.livre || (this.time - this.conferiuEm < 1 && this.jaFez)) return; // no mundo de teste não há conquista
     this.conferiuEm = this.time;
     const l = CONQUISTAS.filter((c) => cumpriu(this.ch.d, c));
     if (!this.jaFez) return void (this.jaFez = new Set(l.map((c) => c.id)));
@@ -1487,7 +1489,7 @@ export class Game {
       this.cena.apoio(e.id, o ?? me, !e.em);
       if (e.n) this.overlay.damage(this.head(o ?? me, 1.9), "+" + e.n, "heal");
     } else if (e.k === "costas") this.cena.costas(e.mob.pos as THREE.Vector3);
-    else if (e.k === "pulso") e.id === "falcao" && e.mob && this.shots.mergulha(() => e.mob!.pos as THREE.Vector3), this.cena.pulso(e.id, this.pos, new THREE.Vector3(e.x, 0, e.z), e.mob ? (e.mob.pos as THREE.Vector3) : null, W.me.facing, e.n);
+    else if (e.k === "pulso") (e.id === "lobo" || e.id === "matilha") && e.mob && this.shots.morde(() => e.mob!.pos as THREE.Vector3, e.id === "matilha"), e.id === "falcao" && e.mob && this.shots.mergulha(() => e.mob!.pos as THREE.Vector3), this.cena.pulso(e.id, this.pos, new THREE.Vector3(e.x, 0, e.z), e.mob ? (e.mob.pos as THREE.Vector3) : null, W.me.facing, e.n);
     else if (e.k === "triz") {
       this.cena.triz(me, (e.mob.pos as THREE.Vector3).clone().setY(0));
       this.overlay.damage(this.head(me, 1.9), "por um triz!", "miss");
@@ -2789,7 +2791,7 @@ export class Game {
       vila: this.vila?.botao ?? null,
       viagem: this.viagem ? NOME_MAPA[this.viagem.to] : null,
       social: this.social.visao, espera: this.social.espera, alvoJog: this.social.alvo, ensaio: this.social.ensaio.ativo, prova: this.prova,
-      conquistas: CONQUISTAS.reduce((n, c) => n + (!pegou(d, c) && cumpriu(d, c) ? 1 : 0), 0),
+      conquistas: d.livre ? 0 : CONQUISTAS.reduce((n, c) => n + (!pegou(d, c) && cumpriu(d, c) ? 1 : 0), 0),
       montaria: { tem: d.montarias ?? [], usa: d.montaria ?? null, montado: W.montado?.id ?? null, vende: !!this.tratador() },
       voando: this.voo.ativo,
       nota: this.nota,

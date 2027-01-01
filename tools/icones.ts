@@ -249,7 +249,7 @@ function beast(id: string, cut = false) {
   const head: THREE.Object3D | null = (v as unknown as { head?: THREE.Object3D }).head ?? null;
   // quadrúpede: mira a cabeça; criatura: uma altura do corpo
   const at = head ? wp(head) : new THREE.Vector3(FLAT, v.topY, 0);
-  const f = FRAME[id];
+  const f = FRAME[id] ?? { ...FRAME.lobo, size: 0.86 }; // o lobo branco do Arqueiro usa o enquadramento do cinzento
   at.add(new THREE.Vector3(...f.at));
   const im = snap(s, at, f.size, f.yaw, f.pitch ?? 0.14);
   return cut ? inked(im, 5) : framed(im, ...f.bg);
@@ -767,7 +767,7 @@ const SPELL: Record<string, (x: Ctx) => void> = {
   "sede"(x) { backdrop(x, "#8a1226", "#180206"); glow(x, C, C, 230, "#ff6a80", 0.6); simb(x, "@sede", C, C + 6, 310, "#ffd0d8", "#e02a48"); burst(x, C, C + 40, 60, 8, "#ffffff", 4); },
   "chamado"(x) { backdrop(x, "#a86a14", "#1c0e02"); glow(x, C, C, 230, "#ffc860", 0.65); simb(x, "@chamado", C, C, 330, "#fff4d0", "#f0a020"); },
   "muralha"(x) { backdrop(x, "#4a5a6a", "#080c12"); glow(x, C, C, 220, "#d0dcec", 0.5); simb(x, "@muralha", C, C + 14, 330, "#f0f4f8", "#8a9ab0"); put(x, turned(model(geometryOf("montante-temperado")!, { pad: 1.06 }), Math.PI + 0.78)); },
-  "veredito"(x) { backdrop(x, "#a8862a", "#1c1204"); glow(x, C, 60, 260, "#fff4c0", 0.9); for (const [a, w] of [[-0.42, 34], [0, 60], [0.42, 34]] as const) trail(x, C + a * 60, C + 120, Math.PI / 2 + a, 330, w, "#fff0b0"); put(x, turned(model(geometryOf("espada-temperado")!, { pad: 1.02 }), Math.PI - 0.78)); burst(x, C, 330, 96, 12, "#fff8d8", 5); },
+  "veredito"(x) { backdrop(x, "#a8862a", "#1c1204"); glow(x, C, 60, 260, "#fff4c0", 0.9); for (const [a, w] of [[-0.42, 34], [0, 60], [0.42, 34]] as const) trail(x, C + a * 60, C + 120, Math.PI / 2 + a, 330, w, "#fff0b0"); put(x, turned(model(geometryOf("longa-temperado")!, { pad: 1.02 }), Math.PI - 0.78)); burst(x, C, 330, 96, 12, "#fff8d8", 5); },
   "fervor"(x) { backdrop(x, "#a85a1a", "#1e0a02"); glow(x, C, C, 230, "#ffc070", 0.65); simb(x, "@fervor", C, C, 310, "#fff4d8", "#ff9a30"); burst(x, C, 96, 66, 9, "#ffffff", 4); },
   "brasa"(x) { backdrop(x, "#a8481a", "#200802"); glow(x, C, C + 40, 250, "#ff9d4a", 0.75); simb(x, "@brasa", C, C, 340, "#fff0c8", "#ff8020"); },
   "muralha-fe"(x) { backdrop(x, "#3a5a9a", "#060c1c"); glow(x, C, C, 230, "#d8ecff", 0.6); simb(x, "@muralha-fe", C, C, 320, "#ffffff", "#8ab8f0"); },
@@ -807,6 +807,12 @@ const SPELL: Record<string, (x: Ctx) => void> = {
   "luz-purificada"(x) { backdrop(x, "#b0a060", "#1c1808"); glow(x, C, C, 235, "#fff6c8", 0.65); simb(x, "@luz-purificada", C, C + 4, 316, "#ffffff", "#f0d060"); burst(x, 119, 127, 40, 7, "#ffffff", 4); },
   "flecha-cravada"(x) { backdrop(x, "#6a6a24", "#121204"); glow(x, C, C, 235, "#e8c86a", 0.65); simb(x, "@flecha-cravada", C, C + 4, 316, "#fffbe0", "#c8982a"); burst(x, 166, 78, 40, 7, "#ffffff", 4); },
   "passo-caca"(x) { backdrop(x, "#3a7a2a", "#061404"); glow(x, C, C, 235, "#b8f0a0", 0.65); simb(x, "@passo-caca", C, C + 4, 316, "#f8ffe8", "#68b83a"); burst(x, 213, 109, 40, 7, "#ffffff", 4); },
+  lobo(x) { backdrop(x, "#4a6a90", "#08101c"); glow(x, C, C + 10, 220, "#bcd4f0", 0.55); x.drawImage(beastCut("lobo-branco"), 0, 10); },
+  uivo(x) { backdrop(x, "#2a4a80", "#060c1c"); glow(x, C + 70, C - 70, 200, "#e8f2ff", 0.8); ball(x, C + 74, C - 74, 92, "#f4f8ff", "#a8c0e0"); simb(x, "@uivo", C - 20, C + 24, 300, "#dce8f8", "#3a5078"); for (let i = 0; i < 3; i++) slash(x, C + 20, C - 40, 120 + i * 38, -1.3, -0.1, 11, "#d8ecff"); },
+  bote(x) { backdrop(x, "#6a7a90", "#0c121a"); x.drawImage(turned(beastCut("lobo-branco"), 0.16, 0.8, 46, -34), 0, 0); claws(x, "#ffffff"); },
+  matilha(x) { backdrop(x, "#3a5a90", "#060c18"); glow(x, C, C, 230, "#a8c8f8", 0.55); const b = beastCut("lobo"); x.drawImage(turned(b, -0.1, 0.62, -84, -44), 0, 0); x.drawImage(turned(b, 0.1, 0.62, 84, -44), 0, 0); x.drawImage(turned(beastCut("lobo-branco"), 0, 0.82, 0, 48), 0, 0); },
+  mirado(x) { backdrop(x, "#8a7a2a", "#1c1604"); glow(x, C, C, 230, "#fff0a8", 0.6); reticle(x, 138, "#fff4c0", 11); trail(x, 262, 122, -Math.PI / 4, 300, 34, "#ffe890"); dart(x, 236, 148, -Math.PI / 4, 330, 1.4); burst(x, 322, 62, 66, 9, "#ffffff", 4); },
+  praga(x) { backdrop(x, "#4a7a1a", "#0a1404"); glow(x, C, C, 232, "#c8f070", 0.65); simb(x, "@praga", C, C, 330, "#f4ffd0", "#7ab82a"); for (let i = 0; i < 5; i++) { const a = -1.57 + i * 1.257; drop(x, C + Math.cos(a) * 62, C + Math.sin(a) * 62, 15, "#e8ffa8", "#6aa020"); } },
   "contagio"(x) { backdrop(x, "#6a2a8a", "#10041c"); glow(x, C, C, 235, "#e0a0ff", 0.65); simb(x, "@contagio", C, C + 4, 316, "#fcf0ff", "#b050e8"); burst(x, 260, 140, 40, 7, "#ffffff", 4); },
   "prisma"(x) { backdrop(x, "#4a5a8a", "#080c1c"); glow(x, C, C, 235, "#d8e8ff", 0.65); simb(x, "@prisma", C, C + 4, 316, "#ffffff", "#88a8f0"); burst(x, 307, 91, 40, 7, "#ffffff", 4); },
   "ferida-luz"(x) { backdrop(x, "#a86a4a", "#1c0c06"); glow(x, C, C, 235, "#ffd8c0", 0.65); simb(x, "@ferida-luz", C, C + 4, 316, "#fffaf4", "#f0906a"); burst(x, 84, 122, 40, 7, "#ffffff", 4); },

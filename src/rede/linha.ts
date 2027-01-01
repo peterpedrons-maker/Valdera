@@ -5,7 +5,9 @@ import type { CharacterData } from "@/sim/character";
 // A LINHA COM O SERVIDOR (ONLINE.md). Abre, fala, mede o ping e, quando a internet cai, volta sozinha pro mesmo lugar com o mesmo personagem.
 // Não sabe nada de jogo: quem ouve decide o que fazer com cada mensagem.
 export type Estado = "fora" | "ligando" | "ligada" | "caiu";
-const CHAVE = "valdera-conta", ONDE = "valdera-servidor", CONVITE = "valdera-convite", ESPERAS = [1, 2, 3, 5, 8, 12, 15], DESISTE = 40; // segundos entre as tentativas de voltar
+// a página do mundo de teste (…/teste/) tem servidor e contas próprios: nada do que ela guarda se mistura com o jogo de verdade
+export const PAGINA_TESTE = /\/teste\//.test(location.pathname);
+const T = PAGINA_TESTE ? "-teste" : "", CHAVE = "valdera-conta" + T, ONDE = "valdera-servidor" + T, CONVITE = "valdera-convite" + T, ESPERAS = [1, 2, 3, 5, 8, 12, 15], DESISTE = 40; // segundos entre as tentativas de voltar
 const guarda = (k: string, v: string | null) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch { /* navegador sem armazenamento: entra com a senha toda vez */ } };
 const le = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
 
@@ -16,7 +18,7 @@ export function endereco(): string | null {
   const m = /[#&]servidor=([^&]+)/.exec(location.hash), c = /[#&]convite=([\w-]{4,20})/.exec(location.hash);
   if (c) guarda(CONVITE, c[1]);
   if (m) try { const u = new URL(decodeURIComponent(m[1])), casa = ["localhost", "127.0.0.1"].includes(u.hostname); if (u.protocol === "wss:" || (u.protocol === "ws:" && casa)) guarda(ONDE, u.href), history.replaceState(null, "", location.pathname + location.search); } catch { /* convite estragado: fica como estava */ }
-  return le(ONDE) ?? (SITES.includes(location.hostname) ? CASA : ["localhost", "127.0.0.1"].includes(location.hostname) && import.meta.env.DEV ? "ws://127.0.0.1:8787" : null);
+  return le(ONDE) ?? (SITES.includes(location.hostname) ? (PAGINA_TESTE ? CASA.replace(/\/$/, ":8443/") : CASA) : ["localhost", "127.0.0.1"].includes(location.hostname) && import.meta.env.DEV ? "ws://127.0.0.1:8787" : null);
 }
 
 export const conviteGuardado = () => le(CONVITE) ?? "";
@@ -38,6 +40,7 @@ export class Linha {
   bonecos: Boneco[] = [];
   login = "";
   ensaio = false;
+  teste = false; // mundo de teste: nível à escolha e inimigos pra invocar
   faccoes = false; // este servidor já tem a guerra das facções: o site novo pode chegar antes dele
   tranco = false; // este servidor entende o aviso de tela engasgada
   convite = false; // o servidor só deixa criar conta com convite
@@ -73,7 +76,7 @@ export class Linha {
   }
   private chegou(m: DoServidor) {
     if (m.t === "oi") {
-      (this.ensaio = m.ensaio), (this.tranco = !!m.tranco), (this.faccoes = !!m.faccoes), (this.convite = m.convite);
+      (this.ensaio = m.ensaio), (this.tranco = !!m.tranco), (this.faccoes = !!m.faccoes), (this.teste = !!m.teste), (this.convite = m.convite);
       if (this.chave) this.manda({ t: "conta.volta", chave: this.chave });
       else this.muda("ligada");
       clearInterval(this.relogio), (this.relogio = window.setInterval(() => this.manda({ t: "ping", n: Math.round(performance.now()) }), 4000));

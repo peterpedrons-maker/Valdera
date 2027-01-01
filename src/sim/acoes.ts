@@ -18,6 +18,7 @@ import { poleiroDe } from "./data/voo";
 import type { Rng } from "./rng";
 import type { TileWorld } from "./tiles";
 import { desmancha } from "./desmanche";
+import { DE_TESTE } from "./teste";
 import type { EquipSlot, ItemInstance } from "./types";
 import { deposit, moveGold, withdraw, type Vault } from "./vault";
 
@@ -51,6 +52,7 @@ const emCasa = (q: Quem, m?: Movel) => { const t = q.terra; return !!m && !!t?.m
 const servico = (q: Quem, npc: unknown, s: string) => (npc === "casa" && s === "armazem" ? emCasa(q, "bau") : servicoDe(q, npc, s));
 const servicoDe = (q: Quem, npc: unknown, s: string) => txt(npc) && PEOPLE[npc]?.service === s && q.perto(npc);
 export const ACOES: Record<string, (q: Quem, ...a: unknown[]) => Resposta> = {
+  ...DE_TESTE,
   equipa: ({ ch }, uid, em) => (txt(uid) && (em === undefined || em === null || txt(em)) ? (ch.equip(uid, (em ?? undefined) as EquipSlot | undefined) as Resposta) : nao("")),
   tira: ({ ch }, em) => (txt(em) ? (ch.unequip(em as EquipSlot) as Resposta) : nao("")),
   move: ({ ch }, uid, x, y) => { if (txt(uid) && int(x, 0, 40) && int(y, 0, 40)) ch.moveItem(uid, x, y); return sim(); },
@@ -74,6 +76,14 @@ export const ACOES: Record<string, (q: Quem, ...a: unknown[]) => Resposta> = {
     if (W.combatT > 0 || W.duelo) return nao("Só fora de luta.");
     if (!txt(id) || !ch.desce(id)) return nao("");
     if (!ch.skillLv(id)) W.stopChan(), (W.buffs = W.buffs.filter((b) => b.id !== id));
+    return sim();
+  },
+  // molde clássico: escolhe a subclasse, ou troca por outra pagando (Character.poeSub)
+  subclasse: ({ ch, W }, sub) => {
+    if (W.combatT > 0 || W.duelo) return nao("Só fora de luta.");
+    const por = txt(sub) ? ch.poeSub(sub as never) : "";
+    if (por !== null) return nao(por);
+    W.stopChan(), (W.buffs = W.buffs.filter((b) => SKILL[b.id]?.cls !== ch.d.cls || ch.skillLv(b.id) > 0));
     return sim();
   },
   // por enquanto de graça e quantas vezes quiser (pedido do dono, enquanto o jogo está em teste)

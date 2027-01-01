@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { FLOORS, type Floor } from "../sim/data/caves";
+import { CAMPO, FLOORS, type Floor } from "../sim/data/caves";
 import type { Obra, ObraTerreno } from "../sim/data/mina";
 import { ARVORES_T, CASA, COVAS, MOVEIS, PORTAO_TERRA, QUINTAL, TERRENO } from "../sim/data/terreno";
 import { cresceu, pronta, querAgua, type Cova, type TerraVista } from "../sim/terreno";
@@ -42,6 +42,8 @@ export function porteira(nome = true): Geo[] {
 const Q = QUINTAL;
 const DES: Record<ObraTerreno, (o: Obra, c: CenaMina, r: () => number, i: number) => Geo[]> = {
   "cerca-terreno": () => { const a = Q.x0 - 0.75 - 24, b = Q.x1 + 0.75 - 24, c = Q.z0 - 0.75 - 24, d = Q.z1 + 0.85 - 24; return [...cerca([a, c], [b, c], 1), ...cerca([a, d], [a, c], 2), ...cerca([b, c], [b, d], 3), ...cerca([a, d], [-2, d], 4), ...cerca([2, d], [b, d], 5)]; },
+  // o Campo de Prova: a mesma cerca, maior, e o mato do lado de fora
+  "cerca-campo": (_o, _c, r) => { const a = CAMPO.x0 - 0.75 - 24, b = CAMPO.x1 + 0.75 - 24, c = CAMPO.z0 - 0.75 - 24, d = CAMPO.z1 + 0.85 - 24; return [...cerca([a, c], [b, c], 1), ...cerca([a, d], [a, c], 2), ...cerca([b, c], [b, d], 3), ...cerca([a, d], [b, d], 4), ...Array.from({ length: 30 }, (_, k) => { const g = (k / 30) * PI * 2 + r() * 0.1, e = 28 + r() * 7; return placed(boulder(300 + k, 1, "#77756e", "#a9a598", "#6a8a3c", 0.7), [cos(g) * e * 1.04, -0.05, sin(g) * e], 0.3 + r() * 0.7, r() * 6); })]; },
   "portao-terreno": () => porteira(false),
   // lajes soltas: da porteira sobe pelo vão entre as covas, e vira pra porta da casa e pro lado do moinho
   "caminho-terreno": (_o, _c, r) => { const g: Geo[] = [], p: [number, number][] = [], ate = (a: [number, number], b: [number, number]) => { const n = Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 1.05); for (let k = 0; k < n; k++) p.push([a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n]); }; ate([0, 11.4], [-1, 8.6]), ate([-1, 8.6], [-1, -4.6]), ate([-1, -4.6], [-9.6, -5]), ate([-0.4, -5], [8, -7.4]);

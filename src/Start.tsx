@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Linha, endereco } from "@/rede/linha";
 import { Online, nomeVale, useLinha } from "@/ui/Online";
 import logo from "@/assets/menu/logo.webp";
+import { PAGINA_TESTE } from "@/rede/linha";
 import { sfx, unlockAudio } from "@/game/audio";
 import { musica } from "@/game/musica";
 import { Som } from "@/ui/Som";
@@ -164,6 +165,7 @@ export default function Start({ onStart, linha }: { onStart: (d: CharacterData, 
         <Palco cls={cls} perto={perto}><Boneco d={{ ...novo(cls), ap }} perto={perto} reserva={retrato} fabrica={fabrica} /></Palco>
       ) : <Backdrop />}
       <img className="logo" src={logo} alt="Aurem, o mundo partido" />
+      {PAGINA_TESTE && <p className="so-teste">Mundo de teste</p>}
 
       {page === "home" && (
         <nav className="menu">

@@ -30,6 +30,7 @@ export const APOIO: Record<string, Apoio> = {
   // Caçador: aponta o alvo, ou tira o grupo da vista
   sumico: { da: { defesa: 0.15 } },
   aguia: { da: { critico: 0.4 } },
+  uivo: { da: { dano: 0.5 } },
   // Bárbaro: a pressa e mais corpo
   furia: { da: { velocidade: 0.25 } },
   "pele-urso": { da: { vidamax: 0.5 } },

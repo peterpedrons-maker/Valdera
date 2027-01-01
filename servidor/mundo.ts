@@ -1,3 +1,5 @@
+import { TESTE, noNivel } from "../src/sim/teste";
+import { ehClassica } from "../src/sim/data/classico";
 import { REP_VOLTA, patenteDe, repDe } from "../src/sim/faccoes";
 import { semeia, tituloDe } from "../src/sim/conquistas";
 import { migraCozinha, migraFerr } from "../src/sim/coleta";
@@ -122,8 +124,9 @@ export class Mundo {
     const q = this.b.boneco(id, conta);
     if (!q) return "Esse personagem não é seu.";
     for (const o of [...this.dentro.values()]) if (o.conta === conta) this.sai(o.id), o.linha.derruba("Sua conta entrou de outro lugar.");
-    const d = this.arruma(JSON.parse(q.dados) as CharacterData), ch = new Character(d);
+    const d = this.arruma(JSON.parse(q.dados) as CharacterData), cru = TESTE.ligado && (!d.livre || (ehClassica(d.cls) && !d.molde)), ch = new Character(d);
     semeia(d);
+    if (cru) noNivel(ch, d.livre ? d.level : 30, 0); // mundo de teste: já chega com tudo aberto
     ch.learn(); // habilidade que entrou no jogo depois que ele passou do nível dela (Chamar Montaria, Retorno): aprende ao entrar
     const f: Ficha = { id, nome: d.name, titulo: tituloDe(d), cls: d.cls, ap: d.ap, fant: d.fant ?? null, nv: d.level, papel: this.C.contas.get(id)?.f.papel ?? PAPEL_DE[d.cls], online: true, visto: 0, mapa: d.mapa ?? "vale", lugar: "", cidade: false, x: 0, z: 0, hp: d.hp, hpMax: ch.stats.hpMax, mp: d.mp, mpMax: ch.stats.mpMax, equip: d.equip };
     const e: Dentro = { id, conta, linha, ch, rev: q.rev, sujo: false, f, lado: 0, anda: false, golpe: 0, montaria: null, ult: 0, saldo: 0, ve: new Map(), visao: -1, foi: "" };

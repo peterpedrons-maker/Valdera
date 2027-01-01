@@ -1,5 +1,6 @@
 import type { ClassId } from "../types";
 import { IMPETO } from "./mecanicas";
+import { NOVAS_CLASSICAS, ehClassica, noMolde } from "./classico";
 import { LEVA_2 } from "./skills-leva2";
 import { LEVA_3 } from "./skills-leva3";
 import { OUTRAS } from "./skills-outras";
@@ -60,6 +61,8 @@ export interface Skill {
   fixed?: boolean; // não tem níveis
   color: string;
   desc: string; // {p} = dano em %, {v} = val, {x} = dano de cada pulso (`pulsa`)
+  velha?: boolean; // ficou de fora do molde clássico (classico.ts): a regra existe, mas ninguém aprende
+  canta?: boolean; // conjura de verdade mesmo sendo do Arqueiro: parado, com barra, e andar cancela
   soon?: boolean; // já está nas regras, mas ainda não dá pra usar
 }
 
@@ -75,7 +78,7 @@ export const skillCd = (s: Skill, n: number) => (s.fixed || s.kind === "song" ||
 export const skillVal = (s: Skill, n: number) => (s.val ? s.val[0] + ((s.val[1] - s.val[0]) * (n - 1)) / (s.kind === "passive" ? 99 : 18) : 0);
 // conjurar também se aprende: do nível 1 ao 19 da habilidade, o tempo cai 35%
 // MIRADA CURTA (só o Caçador): o pé finca sozinho, a flecha sai, e o passo continua de onde estava, sem soltar a tecla. Andar não cancela, apanhar também não
-export const firma = (s?: Skill) => s?.cls === "cacador" && !!s.conj;
+export const firma = (s?: Skill) => s?.cls === "cacador" && !!s.conj && !s.canta;
 export const skillConj = (s: Skill, n: number) => (s.conj ? Math.round(s.conj * (1 - 0.35 * ((Math.min(SKILL_MAX, Math.max(1, n)) - 1) / 18)) * 100) / 100 : 0);
 const segs = (v: number) => `${v.toLocaleString("pt-BR")} segundo${v >= 2 ? "s" : ""}`;
 const pct = (v: number) => (Math.round(v * 10) / 10).toLocaleString("pt-BR");
@@ -128,8 +131,8 @@ export const PATHS: Partial<Record<ClassId, { id: PathId; name: string; short: s
     { id: "guardiao", name: "Caminho do Guardião", short: "Guardião", art: "o", text: "Cura enquanto bate, bloqueia mais e enfraquece os inimigos. Causa menos dano." },
   ],
   cacador: [
-    { id: "atirador", name: "Caminho do Tiro", short: "Tiro", art: "o", text: "O maior dano de longe: rajadas, explosões e mais alcance." },
-    { id: "sombra", name: "Caminho da Sombra", short: "Sombra", art: "a", text: "Veneno, armadilhas e sumiço. Escolhe a hora de cada luta." },
+    { id: "atirador", name: "Atirador", short: "Atirador", art: "o", text: "O maior dano de longe num inimigo só. Mira com calma e acaba com ele de uma vez." },
+    { id: "sombra", name: "Caçador", short: "Caçador", art: "o", text: "Luta junto com um lobo. Segura, prende e acerta vários de uma vez." },
   ],
   barbaro: [
     { id: "furia-c", name: "Caminho da Fúria", short: "Fúria", art: "a", text: "Quanto mais ferido, mais perigoso. Sangra o inimigo e bebe da luta." },
@@ -148,8 +151,8 @@ export const PATHS: Partial<Record<ClassId, { id: PathId; name: string; short: s
     { id: "estrada", name: "Caminho da Estrada", short: "Estrada", art: "a", text: "Rima, truque e dedo rápido: mais dano seu, pra quem viaja sozinho." },
   ],
   ladino: [
-    { id: "veneno", name: "Caminho do Veneno", short: "Veneno", art: "o", text: "Lâmina suja: sangra, envenena e colhe tudo de uma vez. Bom contra quem demora a cair." },
-    { id: "emboscada", name: "Caminho da Emboscada", short: "Emboscada", art: "a", text: "Pelas costas, no crítico e antes que percebam. O golpe mais forte num alvo só." },
+    { id: "veneno", name: "Envenenador", short: "Envenenador", art: "o", text: "Envenena o bando inteiro: o veneno soma, passa de um pro outro e se espalha quando alguém cai." },
+    { id: "emboscada", name: "Assassino", short: "Assassino", art: "o", text: "O golpe mais forte num inimigo só. Some, chega pelas costas e acaba com ele rápido." },
   ],
 };
 
@@ -276,10 +279,12 @@ const TODAS: Skill[] = [...DE_GRUPO, ...DE_AREA, ...LEVA_2, ...LEVA_3,
   { id: "corrida", name: "Corrida", group: "geral", lv: 40, kind: "buff", mp: 0, cd: 60, dur: 10, calm: true, fixed: true, color: "#ffe28a", desc: "Anda 30% mais rápido por 10 segundos. Só fora de luta." },
 ];
 // as que eram só ideia pro 60 em diante não entram: o jogo vai até o 50, e várias viraram de verdade na leva 3
-export const SKILLS = TODAS.filter((s) => !s.soon);
+export const SKILLS = noMolde([...TODAS.filter((s) => !s.soon), ...NOVAS_CLASSICAS]);
 export const SKILL: Record<string, Skill> = Object.fromEntries(SKILLS.map((s) => [s.id, s]));
 for (const [id, n] of Object.entries(IMPETO.custo)) SKILL[id].imp = n;
-export const classSkills = (cls: ClassId) => SKILLS.filter((s) => !s.cls || s.cls === cls);
+export const classSkills = (cls: ClassId) => SKILLS.filter((s) => !s.velha && (!s.cls || s.cls === cls));
+// numa classe do molde clássico, a habilidade de subclasse só existe pra quem é daquela subclasse
+export const daSub = (s: Skill, sub: PathId | null | undefined) => !s.cls || !ehClassica(s.cls) || !isPath(s.group) || s.group === sub;
 
 // ------------------------------------------------------------------ treino: sobe usando (seção 4)
 export const TRAIN_MAX = 100;

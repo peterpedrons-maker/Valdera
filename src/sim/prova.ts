@@ -2,10 +2,13 @@ import type { TileWorld } from "./tiles";
 import { Character, newCharacter, type CharacterData } from "./character";
 import { CONJUNTO } from "./data/conjuntos";
 import { ITEM_TPL, type ItemTpl } from "./data/items";
+import { ehClassica, SUB_NV } from "./data/classico";
 import { LEVA_2 } from "./data/skills-leva2";
 import { LEVA_3 } from "./data/skills-leva3";
 import { donsDe, pontosDom } from "./data/talentos";
-import { PATHS, isPath, SKILL_MAX, classSkills } from "./data/skills";
+import { PATHS, isPath, SKILL, SKILL_MAX, classSkills } from "./data/skills";
+import { makeEquip } from "./loot";
+import { Rng } from "./rng";
 import type { ClassId, EquipSlot, Primary, Stats } from "./types";
 
 // Campo de Prova: monta um personagem pronto de qualquer classe e nível, pra experimentar os monstros antes de
@@ -33,23 +36,27 @@ export const laminasDe = (cls: ClassId, second: boolean | number = false): Opcao
 
 // `o` escolhe a roupa e a arma (sem ele, as do nível mais alto que o personagem alcança) e o caminho (0 ou 1)
 export const PROVA = { dons: true, leva3: true, dois: true }; // as medidas desligam pra comparar com o que era antes
-export function fighter(cls: ClassId, L: number, second: boolean | number = false, o: { roupa?: string; arma?: string; via?: number } = {}): CharacterData {
+export function fighter(cls: ClassId, L: number, second: boolean | number = false, o: { roupa?: string; arma?: string; via?: number; livre?: boolean; medio?: boolean } = {}): CharacterData {
   const d = newCharacter("Aprendiz", cls), ch = new Character(d);
   d.prova = true;
+  if (o.livre) d.livre = true;
   for (let i = 1; i < L; i++) ch.gainXp(ch.xpNeed);
   const via0 = PATHS[cls]![o.via ?? 0].id; // em que caminho ele põe os pontos. As habilidades dos dois chegam igual
+  if (ehClassica(cls) && (o.livre || L >= SUB_NV)) ch.poeSub(via0);
   // equipamento da classe: o de verdade até o 40, projetado daí pra frente
   const arm = armasDe(cls)[Number(second)] ?? armasDe(cls)[0], tudo = daClasse(cls);
   const need: Partial<Record<Primary, number>> = {};
   for (const slot of ["weapon", "head", "chest", "shoulders", "hands", "legs", "feet"] as EquipSlot[]) {
-    const l = tudo.filter((t) => t.slot === slot && t.level <= L && (slot !== "weapon" || tipo(t.id) === arm)).sort((a, b) => a.level - b.level);
+    const l = tudo.filter((t) => t.slot === slot && t.level <= L && (!o.medio || !t.set) && (slot !== "weapon" || tipo(t.id) === arm)).sort((a, b) => a.level - b.level);
     if (!l.length) continue;
     let t = l[l.length - 1];
     const quer = slot === "weapon" ? o.arma : o.roupa, sua = quer && l.find((q) => q.id === `${slot === "weapon" ? arm : slot}-${quer}`);
     if (sua) t = sua;
-    else if (L > 40) t = ahead(l.find((q) => q.level === 10) ?? l[0], t, L);
+    else if (L > 40 && !o.medio) t = ahead(l.find((q) => q.level === 10) ?? l[0], t, L);
     for (const [k, v] of Object.entries(t.req ?? {}) as [Primary, number][]) need[k] = Math.max(need[k] ?? 0, v);
-    d.equip[slot] = { uid: ch.uid(), tpl: t.id, qty: 1, grade: L >= 40 ? "raro" : L >= 15 ? "encantado" : "comum", mods: [], sockets: 0, refine: Math.min(8, Math.floor(L / 11)) };
+    // MÉDIO (mundo de teste): peça rara comum do nível, com os bônus que costumam vir e um reforço de meio de caminho
+    if (o.medio) d.equip[slot] = { ...makeEquip(t.id, slot, t.level, new Rng(77 + L * 13 + slot.length), ch.uid(), false, L < 10 ? "encantado" : "raro"), sockets: 0, refine: Math.min(5, Math.floor(L / 8)) };
+    else d.equip[slot] = { uid: ch.uid(), tpl: t.id, qty: 1, grade: L >= 40 ? "raro" : L >= 15 ? "encantado" : "comum", mods: [], sockets: 0, refine: Math.min(8, Math.floor(L / 11)) };
   }
   for (const [k, v] of Object.entries(need) as [Primary, number][]) while (ch.prim[k] < v && ch.allocate(k));
   // o resto dos pontos na proporção da classe
@@ -59,19 +66,27 @@ export function fighter(cls: ClassId, L: number, second: boolean | number = fals
     if (!ch.allocate(k)) break;
   }
   // divide os pontos entre as de sempre; as das levas 2 e 3 ficam no nível 1. Repartir com todas deixava cada uma mais fraca, e quem joga põe ponto no que usa
-  const own = classSkills(cls).filter((s) => ch.skillLv(s.id) && !s.fixed && !LEVA_2.includes(s) && !LEVA_3.includes(s) && (!isPath(s.group) || s.group === via0));
+  const own = classSkills(cls).filter((s) => ch.skillLv(s.id) && !s.fixed && (ehClassica(cls) || (!LEVA_2.includes(s) && !LEVA_3.includes(s))) && (!isPath(s.group) || s.group === via0));
   for (let go = true; go && d.sp > 0; ) {
     go = false;
     for (const s of own) if (ch.skillLv(s.id) < SKILL_MAX && ch.raise(s.id)) go = true;
   }
   // passivas de caminho: o da pessoa primeiro, e o que sobrar no outro
-  if (PROVA.dons) { const r: Record<string, number> = {}; let n = pontosDom(L); for (const via of [via0, ...PATHS[cls]!.map((q) => q.id).filter((q) => q !== via0)]) for (const t of donsDe(cls).filter((q) => q.via === via && q.lv <= L)) { const g = Math.min(n, t.val.length); if (g) (r[t.id] = g), (n -= g); } ch.poeDons(r); }
+  if (PROVA.dons && !ehClassica(cls)) { const r: Record<string, number> = {}; let n = pontosDom(L); for (const via of [via0, ...PATHS[cls]!.map((q) => q.id).filter((q) => q !== via0)]) for (const t of donsDe(cls).filter((q) => q.via === via && q.lv <= L)) { const g = Math.min(n, t.val.length); if (g) (r[t.id] = g), (n -= g); } ch.poeDons(r); }
   if (!PROVA.leva3) for (const s of LEVA_3) delete d.skills[s.id];
   if (!PROVA.dois) for (const s of classSkills(cls)) if (isPath(s.group) && s.group !== via0) delete d.skills[s.id];
   const T = Math.min(100, 5 + L);
   d.train[ch.weaponTrain] = [T, 0];
   if (cls === "paladino") d.train.escudo = [T, 0];
   for (const s of classSkills(cls)) if (s.kind === "passive" && ch.passive(s.id)) d.train[s.id] = [Math.max(1, T - 15), 0];
+  if (o.medio) {
+    for (const slot of ["neck", "ring1", "ear1", "wrist1"] as EquipSlot[]) { const t = Object.values(ITEM_TPL).filter((q) => q.kind === "acc" && q.slot === slot && q.level <= L && (!q.classes || q.classes.includes(cls))).sort((a, b) => b.level - a.level)[0]; if (t && L >= 10) d.equip[slot] = { ...makeEquip(t.id, slot, t.level, new Rng(5 + L), ch.uid(), false, "encantado"), sockets: 0 }; }
+    ch.recompute(), (d.inv = []), (d.gold = 0), (d.bar = d.bar.map((b) => (b?.startsWith("i:") ? null : b)));
+    const ult = (q: string) => Object.values(ITEM_TPL).filter((t) => t.id.startsWith(`pocao-${q}-`) && t.level <= L).sort((a, b) => b.level - a.level)[0];
+    for (const q of ch.impeto ? ["vida"] : ["vida", "mana"]) { const t = ult(q); ch.pickUp({ uid: ch.uid(), tpl: t.id, qty: 99 }); const i = d.bar.indexOf(null); if (i >= 0) d.bar[i] = "i:" + t.id; }
+    (d.hp = ch.stats.hpMax), (d.mp = ch.impeto ? 0 : ch.stats.mpMax), ch.takeEvents(), delete d.prova;
+    return d;
+  }
   // poção que acompanha a vida do nível
   ch.recompute();
   const hp = `pocao-prova-vida-${L}`, mp = `pocao-prova-mana-${L}`;
@@ -94,7 +109,8 @@ export function fighter(cls: ClassId, L: number, second: boolean | number = fals
 
 // Quando uma habilidade cabe: os robôs de teste (duelo, bando, masmorra) perguntam antes de usar, como faria quem joga. `n`: inimigos na luta
 export function cabe(W: TileWorld, id: string, n = 1): boolean {
-  const t = W.target;
+  const t = W.target, ex = SKILL[id]?.exec;
+  if (ex && t && t.sim.hp > t.sim.stats.hpMax * ex) return false; // execução é pro fim
   switch (id) {
     case "estouro-furia": return W.mec.n >= 60;
     case "peso-ferro": return W.ch.d.mp >= 60;

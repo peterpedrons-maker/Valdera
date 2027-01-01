@@ -79,7 +79,7 @@ export type ObraAqueduto =
 // as do Pátio das Armas, a arena (patio.ts, desenhadas em game/patio.ts)
 export type ObraPatio = "areia-patio" | "coluna-patio" | "portao-patio" | "bandeira-patio" | "tocha-patio" | "arquibancada" | "armas-patio";
 // as do terreno próprio (terreno.ts, desenhadas em game/terreno.ts)
-export type ObraTerreno = "cerca-terreno" | "portao-terreno" | "caminho-terreno" | "placa-terreno" | "arvore-terreno" | "mato-terreno" | "porta-casa" | "janela-casa" | "viga-casa";
+export type ObraTerreno = "cerca-campo" | "cerca-terreno" | "portao-terreno" | "caminho-terreno" | "placa-terreno" | "arvore-terreno" | "mato-terreno" | "porta-casa" | "janela-casa" | "viga-casa";
 export type ObraK =
   | ObraTerreno
   | ObraPatio

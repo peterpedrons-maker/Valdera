@@ -277,6 +277,15 @@ As datas são as mesmas pra toda classe; os nomes abaixo são os do Guerreiro.
   escolhida grande ao lado (desenho aprovado pelo dono em 01/01/2027; a árvore de antes estava "muito confusa"). **Refazer pontos** tira um de cada vez ou devolve tudo.
 - As armas de cada caminho aparecem embaixo das passivas e acendem quando estão na mão.
 
+### O molde clássico (01/01/2027, em teste)
+
+Cada classe refeita (por enquanto **Ladino** e **Arqueiro**; `src/sim/data/classico.ts`) tem uma **base** do nível 1 ao 14, com 8 habilidades e 2 passivas de treino, e no **15** escolhe **uma subclasse**, com mais 7 habilidades e 2 passivas que sobem sozinhas com o nível. Trocar de subclasse custa 100 de ouro por nível (a primeira é de graça) e devolve os pontos. A base sempre tem dano em área; uma subclasse aperta num inimigo só, a outra em área.
+
+- **Ladino**: Assassino (um alvo) e Envenenador (área). **Arqueiro**: Atirador (um alvo) e Caçador (luta com um lobo e pega vários).
+- O golpe de perto pega também quem está colado no alvo, agora até no ataque comum (Bárbaro 80%, Guerreiro 60%, Paladino 50%, Ladino 45%). Execução continua num só.
+- **Lobo**: 10 minutos, morde o seu alvo a cada 1,5 s e segura cada inimigo novo por 4 s (chefe, não). Ele não apanha nem morre.
+- Habilidade que ficou de fora do molde vira `velha`: continua na regra, ninguém aprende. Os pontos de antes ficam guardados em `antes` na ficha, pra dar pra voltar.
+
 ### Habilidades e passivas da reforma (01/01/2027)
 
 Três habilidades novas por classe (uma de todos no 6, uma de cada caminho no 10; eram 18 e 25 até 01/01/2027) e quatro passivas por caminho (níveis 10, 20, 30 e 40), de três graus cada, compradas

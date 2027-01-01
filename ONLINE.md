@@ -114,6 +114,12 @@ O navegador é de quem joga, e com F12 dá pra mexer em tudo o que está nele. N
 - Mudar o site de endereço: publicar no antigo uma nota com `site` e `origens` novos (`SITE` e `ORIGENS` no `tools/pacote.mjs`). Os servidores seguem sozinhos.
 - `npm run vigia` quebra tudo isso de propósito. Mexeu em `servidor/` ou em `pacote/`: rode.
 
+## O mundo de teste
+
+Um segundo servidor no mesmo PC (`VALDERA_TESTE=1`, pasta e banco próprios, portas 8788 e 8791, túnel na 8443), com a página em `…/teste/` (servidor, conta e convite guardados à parte: `PAGINA_TESTE` em `src/rede/linha.ts`). Quem entra chega no campo gramado do Campo de Prova com todas as habilidades abertas e, na janela "Campo de Teste", escolhe o nível (a roupa média acompanha), a arma e que inimigos invocar. Invocado só ataca quem chamou, o grupo dele ou quem bater, some quando ele sai, e não larga nada. Regras em `src/sim/teste.ts`; no jogo de verdade essas ações respondem que não existem.
+
+Publicar só ele: `tools/casa-teste.sh <clone do site>`. O `tools/casa-nova.sh` do jogo não apaga `/teste/`.
+
 ## Saque, efeitos dos outros e Retorno
 
 - **Sacolinha.** O que o inimigo deixa cai numa sacolinha no chão (`src/game/sacolinhas.ts`). É de quem **mais tirou vida** dele; se for de um grupo, soma o grupo, e o comum se divide com

@@ -24,6 +24,7 @@ import { naBigorna } from "@/ui/Craft";
 import { noBalcao } from "@/ui/Leilao";
 import { Oficios, ReceitaFixa } from "@/ui/Oficios";
 import { Prova } from "@/ui/Prova";
+import { Teste } from "@/ui/Teste";
 import { PrimeiraVez } from "@/ui/Dicas";
 import { AlvoJogador, BarracaDele, Chamados, Inspecao, MinhaBarraca, PainelGrupo, Social, TrocaJanela, type Monta } from "@/ui/Social";
 import { Chamada, Masmorras, NaFila } from "@/ui/Masmorras";
@@ -42,7 +43,7 @@ export default function App() {
 type Mode = "desk" | "port" | "land";
 const mode = (): Mode => (innerWidth >= 980 && innerHeight >= 560 ? "desk" : innerWidth > innerHeight ? "land" : "port");
 const KEY: Record<string, WinId> = { KeyC: "personagem", KeyK: "habilidades", KeyB: "mochila", KeyI: "mochila", KeyO: "oficios", KeyJ: "montarias", KeyT: "fantasias", KeyU: "conquistas", KeyP: "social", KeyN: "masmorras", KeyV: "arena", KeyY: "faccao", KeyL: "missoes", KeyM: "mapa", KeyH: "ajuda" };
-const TITLE: Record<WinId, string> = { terreno: "Campo Novo", personagem: "Personagem", habilidades: "Habilidades", mochila: "Mochila", oficios: "Ofícios", montarias: "Montarias", fantasias: "Fantasias", conquistas: "Conquistas", faccao: "Facção", social: "Social", masmorras: "Masmorras de grupo", arena: "Arena", missoes: "Missões", mapa: "Mapa", opcoes: "Opções", conversa: "Conversa", ajuda: "Como jogar", prova: "Campo de Prova" };
+const TITLE: Record<WinId, string> = { teste: "Campo de Teste", terreno: "Campo Novo", personagem: "Personagem", habilidades: "Habilidades", mochila: "Mochila", oficios: "Ofícios", montarias: "Montarias", fantasias: "Fantasias", conquistas: "Conquistas", faccao: "Facção", social: "Social", masmorras: "Masmorras de grupo", arena: "Arena", missoes: "Missões", mapa: "Mapa", opcoes: "Opções", conversa: "Conversa", ajuda: "Como jogar", prova: "Campo de Prova" };
 
 // a ligação com o servidor, por cima do jogo: caiu e está voltando, ou acabou de vez
 function Ligacao({ l, sai }: { l: Linha; sai: () => void }) {
@@ -63,7 +64,7 @@ function Play({ data, rede, onExit }: { data: CharacterData; rede?: Rede; onExit
   const [hud, setHud] = useState<Hud | null>(null);
   const [carga, setCarga] = useState(0);
   const [m, setM] = useState<Mode>(mode);
-  const [open, setOpen] = useState<WinId[]>(() => (data.prova ? (mode() === "desk" ? ["prova"] : []) : data.level === 1 && data.xp === 0 ? ["ajuda"] : [])); // a última é a da frente
+  const [open, setOpen] = useState<WinId[]>(() => (rede?.l.teste ? (mode() === "desk" ? ["teste"] : []) : data.prova ? (mode() === "desk" ? ["prova"] : []) : data.level === 1 && data.xp === 0 ? ["ajuda"] : [])); // a última é a da frente
   const [sel, setSel] = useState<Drag | null>(null);
   const [near, setNear] = useState(true);
   const [insp, setInsp] = useState<string | null>(null), [barracaDe, setBarracaDe] = useState<string | null>(null), [minha, setMinha] = useState(false), [monta, setMonta] = useState<Monta>({ nome: "", itens: [] });
@@ -138,7 +139,7 @@ function Play({ data, rede, onExit }: { data: CharacterData; rede?: Rede; onExit
 
   const [viuPresente, setViuPresente] = useState(false);
   // o presente de fim de ano: abre assim que entra, com a tela em paz
-  const presente = game && hud && !data.prova && !naArena && !hud.luta && !hud.dead && !hud.voando && !hud.viagem && !hud.talk && !open.length && !insp && !viuPresente ? presenteDe(game.ch.d) : null;
+  const presente = game && hud && !data.prova && !rede?.l.teste && !naArena && !hud.luta && !hud.dead && !hud.voando && !hud.viagem && !hud.talk && !open.length && !insp && !viuPresente ? presenteDe(game.ch.d) : null;
   // a janela de fantasias e a de inspecionar usam o mesmo palco do boneco: uma por vez
   useEffect(() => { if (insp) setOpen((o) => o.filter((q) => q !== "fantasias")); }, [insp]);
   const nasFantasias = open.includes("fantasias");
@@ -242,6 +243,7 @@ function Play({ data, rede, onExit }: { data: CharacterData; rede?: Rede; onExit
     if (w === "mapa") return <MapaJogo {...p} />;
     if (w === "conversa") return <Chat {...p} big />;
     if (w === "prova") return <Prova {...p} />;
+    if (w === "teste") return <Teste {...p} />;
     if (w === "ajuda") return <Help {...p} guia={guia} touch={m !== "desk"} close={() => close(w)} />;
     return <Options {...p} near={near} setNear={setNear} help={() => (setGuia(false), close(w), toggle("ajuda"))} exit={onExit} close={() => close(w)} />;
   };
@@ -268,7 +270,7 @@ function Play({ data, rede, onExit }: { data: CharacterData; rede?: Rede; onExit
           <PlacarArena game={game!} hud={hud!} />
           <div className="right">
             <MiniMap {...ui} size={m === "desk" ? 158 : 84} onMap={() => toggle("mapa")} />
-            {!data.prova && m === "desk" && <><SpotBox hud={hud!} /><Tracker {...ui} open={abreMissao} /><PrimeiraVez {...ui} /><div className="tracker"><ReceitaFixa game={ui.game} abre={() => toggle("oficios")} /></div></>}
+            {!data.prova && !rede?.l.teste && m === "desk" && <><SpotBox hud={hud!} /><Tracker {...ui} open={abreMissao} /><PrimeiraVez {...ui} /><div className="tracker"><ReceitaFixa game={ui.game} abre={() => toggle("oficios")} /></div></>}
             {near && <Nearby {...ui} />}
           </div>
           {(hud!.luta || hud!.emote) && (
@@ -287,7 +289,7 @@ function Play({ data, rede, onExit }: { data: CharacterData; rede?: Rede; onExit
             </div>
           )}
           {m === "desk" ? <Chat {...ui} /> : <FalasToque hud={hud!} abre={() => toggle("conversa")} />}
-          {!data.prova && m !== "desk" && <div className={`lado${hud!.target || hud!.luta ? " luta" : ""}`}><SpotBox hud={hud!} /><Tracker {...ui} open={abreMissao} /><PrimeiraVez {...ui} /><div className="tracker"><ReceitaFixa game={ui.game} abre={() => toggle("oficios")} /></div></div>}
+          {!data.prova && !rede?.l.teste && m !== "desk" && <div className={`lado${hud!.target || hud!.luta ? " luta" : ""}`}><SpotBox hud={hud!} /><Tracker {...ui} open={abreMissao} /><PrimeiraVez {...ui} /><div className="tracker"><ReceitaFixa game={ui.game} abre={() => toggle("oficios")} /></div></div>}
           <Escolhe {...ui} />
           {hud!.duelo && <div className="emduelo"><span>Duelo com <b>{hud!.duelo}</b></span><Btn small onClick={() => game!.pedeSocial({ t: "duelo.desiste" })}>Desistir</Btn></div>}
           {(hud!.faccao.prot > 0 || hud!.faccao.briga > 0) && !hud!.duelo && !naArena && <div className={`emduelo guerra${hud!.faccao.briga ? " briga" : ""}`} role="status">{hud!.faccao.briga ? <span>Em briga com jogador <b>{hud!.faccao.briga}</b></span> : <span>Protegido por <b>{hud!.faccao.prot} s</b>. Atacar tira a proteção</span>}</div>}
@@ -300,6 +302,7 @@ function Play({ data, rede, onExit }: { data: CharacterData; rede?: Rede; onExit
             {placing && <div className="warn put">Toque no atalho onde quer pôr</div>}
             {m === "desk" && <Hotbar {...ui} wide start={startRef} placing={placing} place={put} />}
           </div>
+          {rede?.l.teste && !open.includes("teste") && <div className="provaBtn"><Btn main onClick={() => toggle("teste")}>Nível e inimigos</Btn></div>}
           {data.prova && !open.includes("prova") && <div className="provaBtn"><Btn main onClick={() => toggle("prova")}>Escolher monstro</Btn></div>}
           {m === "desk" ? <><Menu hud={hud!} open={open} toggle={toggle} /><Sela {...ui} /></> : <><Acoes {...ui} placing={placing} place={put} /><MenuToque {...ui} abre={toggle} /></>}
 

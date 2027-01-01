@@ -136,8 +136,8 @@ export function cenasLadino({ fx, V, ponta, mao, acerta, treme }: Mesa): Record<
       g.add(vid, bico);
       fx.em(0.16, () => { const s = mao("L"); V.addTimed(g, 0.26, (o, k) => (o.position.lerpVectors(s, alto(a, 0.1), k), (o.position.y += sin(k * PI) * 1.1), o.rotation.set(k * 11, 0, k * 4))); });
       fx.em(0.42, () => { fx.lascas(alto(a, 0.2), ["#c8f0a0", "#e8ffd8", "#7ac83a"], 12, 2.6, { size: 3 }), gotas(alto(a, 0.3), 10), V.ring(a, 2, 0.45, c, 0.25), V.light(alto(a, 0.6), c, 3, 0.5, 7); });
-      for (let i = 0; i < dur * 7; i++) fx.em(0.44 + i / 7, () => { const w = rnd() * 6.28, r = Math.sqrt(rnd()) * 1.45; V.puff({ pos: v(a.x + cos(w) * r, 0.15 + rnd() * 0.3, a.z + sin(w) * r), vel: v(-sin(w) * 0.4, 0.45 + rnd() * 0.4, cos(w) * 0.4), color: i % 3 ? "#8ac84a" : "#c0e878", color2: "#3f6a1e", life: 1.2, size: 10, drag: 0.8 }); if (i % 4 === 0) V.spark({ pos: v(a.x + cos(w) * r, 0.1, a.z + sin(w) * r), vel: v(0, 0.9, 0), color: "#f0ffd0", color2: c, life: 0.7, size: 3.2, drag: 0.8 }); });
-      for (let i = 0; i < dur; i++) fx.em(0.44 + i, () => V.ring(a, 1.75, 1, c, 0.1, 0.9));
+      for (let i = 0; i < dur * 15; i++) fx.em(0.44 + i / 15, () => { const w = rnd() * 6.28, r = Math.sqrt(rnd()) * 2.3; V.puff({ pos: v(a.x + cos(w) * r, 0.15 + rnd() * 0.3, a.z + sin(w) * r), vel: v(-sin(w) * 0.4, 0.45 + rnd() * 0.4, cos(w) * 0.4), color: i % 3 ? "#8ac84a" : "#c0e878", color2: "#3f6a1e", life: 1.2, size: 10, drag: 0.8 }); if (i % 4 === 0) V.spark({ pos: v(a.x + cos(w) * r, 0.1, a.z + sin(w) * r), vel: v(0, 0.9, 0), color: "#f0ffd0", color2: c, life: 0.7, size: 3.2, drag: 0.8 }); });
+      for (let i = 0; i < dur; i++) fx.em(0.44 + i, () => V.ring(a, 2.6, 1, c, 0.1, 0.9));
     },
     // tudo que estava dentro sai de uma vez
     colheita: ({ me, a, f, yaw, c }) => {

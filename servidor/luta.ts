@@ -1,3 +1,5 @@
+import { TESTE, limpa } from "../src/sim/teste";
+import { PROVA_AT } from "../src/sim/data/caves";
 import { abateu } from "../src/sim/conquistas";
 import { newCharacter, Character, type CharacterData } from "../src/sim/character";
 import { andarDe, casaEm, type Andar } from "../src/sim/data/casas";
@@ -69,7 +71,7 @@ export class Luta {
   entra(id: string, ch: Character): Jog {
     this.sai(id);
     // no mesmo lugar em que saiu, não importa há quanto tempo. Só vai pra cidade quem nunca entrou, ou se fecharam o quadrado numa versão nova
-    const s = ch.d.onde, mapa = (ch.d.mapa ?? "vale") as Mapa, volta = s && !FLOORS[floorAt(s[0], s[1])]?.povo && !this.chao.para(() => s[2] as Andar).blocked(s[0], s[1]) ? s : null, onde: [number, number] = volta ? [volta[0], volta[1]] : acorda(mapa, ...([0, 9e3] as [number, number]));
+    const s = TESTE.ligado ? ([...PROVA_AT, 0] as [number, number, Andar]) : ch.d.onde, mapa = (ch.d.mapa ?? "vale") as Mapa, volta = s && !FLOORS[floorAt(s[0], s[1])]?.povo && !this.chao.para(() => s[2] as Andar).blocked(s[0], s[1]) ? s : null, onde: [number, number] = volta ? [volta[0], volta[1]] : acorda(mapa, ...([0, 9e3] as [number, number]));
     const J: Jog = { id, ch, W: null!, andar: (volta?.[2] ?? 0) as Andar, fila: [], epoca: 1, poe: null, onde, ve: new Map(), eu: {}, d: {}, corpos: "", pontos: "", dT: 0, golpes: 0, terra: "", dorme: 0, ev: [], viu: new Map(), quer: [] }, m = this.chao.para(() => J.andar), parede = m.blocked;
     m.blocked = (x, z) => parede(x, z) || (!!J.W && J.W.A.fechado.size > 0 && J.W.A.fechado.has(chaveDe(x, z))); // portão de sala que ainda não abriu
     const W = (J.W = new TileWorld(ch, m, this.rng, [], onde, V(), V, m.morador, this.A));
@@ -78,7 +80,7 @@ export class Luta {
     this.jog.set(id, J);
     const c = this.copiaDe(id); if (c) this.troca(J, c.A, ...(c.gente.get(id)!.onde ?? c.boca)); // voltou a tempo: a cópia do grupo ainda está aberta
     if (c?.disputa) { this.poeNoPatio(J, c.disputa); if (c.disputa.fase !== "conta") (ch.d.hp = 0), (W.me.dead = true); } // entra de pé na próxima rodada
-    else if (!c && ch.d.hp <= 0) W.respawn(...acorda(mapa, ...onde)); // saiu do jogo caído: volta de pé na cidade
+    else if (!c && ch.d.hp <= 0) W.respawn(...(TESTE.ligado ? PROVA_AT : acorda(mapa, ...onde))); // saiu do jogo caído: volta de pé na cidade
     J.onde = [W.me.x, W.me.z], (J.poe = [J.epoca, W.me.x, W.me.z, 0]);
     this.teto(J);
     this.cochila(J);
@@ -103,6 +105,7 @@ export class Luta {
     J.ch.d.mapa = this.mapa(id)!;
     const c = this.copiaDe(id), era = c?.antes?.get(id); if (era) (J.ch.patio = false), J.ch.recompute(), (J.ch.d.hp = Math.min(J.ch.stats.hpMax, Math.max(1, era.hp))), (J.ch.d.mp = Math.min(J.ch.stats.mpMax, era.mp)); // da arena só se leva o que se trouxe
     if (c) c.gente.get(id)!.onde = J.W.me.dead || c.disputa ? undefined : [J.W.me.x, J.W.me.z]; // caiu a internet: a cópia guarda o lugar
+    if (TESTE.ligado) limpa(J.W, id); // quem ele invocou vai junto
     J.W.A.sai(J.W), this.jog.delete(id), this.grupos();
   }
   // o mapa em que está (dentro de masmorra, o da entrada dela)
@@ -363,7 +366,7 @@ export class Luta {
   }
   private perdeu = new Map<string, number>();
   // caiu dentro de gruta: conta onde fica a boca dela
-  private acordaEm(J: Jog): [number, number] { const i = floorAt(J.W.me.x, J.W.me.z), f = FLOORS[i], p = f && PORTALS.find((q) => q.dir === "down" && q.floor === i + f.depth + 1); return acorda(this.mapa(J.id)!, p?.x ?? J.W.me.x, p?.z ?? J.W.me.z); }
+  private acordaEm(J: Jog): [number, number] { if (TESTE.ligado) return PROVA_AT; const i = floorAt(J.W.me.x, J.W.me.z), f = FLOORS[i], p = f && PORTALS.find((q) => q.dir === "down" && q.floor === i + f.depth + 1); return acorda(this.mapa(J.id)!, p?.x ?? J.W.me.x, p?.z ?? J.W.me.z); }
   // ------------------------------------------------------------------ grupo: o amigo do lado, visto pela regra
   // na arena, o time manda: quem é do seu grupo e caiu do outro lado é rival
   private turma(id: string): string[] { const d = this.copiaDe(id)?.disputa; return d ? (d.times[0].includes(id) ? d.times[0] : d.times[1]) : this.grupoDe(id); }

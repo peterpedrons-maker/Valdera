@@ -1,3 +1,5 @@
+import { TESTE } from "../src/sim/teste";
+import { PROVA_AT } from "../src/sim/data/caves";
 import { FANTASIAS } from "../src/sim/data/fantasias";
 import { CONQUISTAS } from "../src/sim/conquistas";
 import { citado } from "../src/sim/stats";
@@ -63,6 +65,28 @@ const itens = (...l: CharacterData[]) => { const m = new Map<string, number>(); 
 
 let S = await abre(op());
 try {
+  // ---- mundo de teste, num servidor só dele (`SO=teste npm run online`)
+  if (!process.env.SO || process.env.SO === "teste") {
+    await ok("mundo de teste: chega no campo com tudo aberto, nível e roupa à escolha, inimigo de quem invocou; no jogo de verdade nada disso existe", async () => {
+      TESTE.ligado = true; const X = await abre(op({ banco: join(pasta, "teste.db"), ensaio: false })), L = () => X.m.L!, J = (c: Cli) => L().jog.get(c.eu)!;
+      let k = 0; const faz = async (c: Cli, a: string, ...args: unknown[]) => { const nn = ++k; c.m({ t: "faz", n: nn, a, args }); return ((await c.ate(() => c.l.find((q) => q.t === "feito" && q.n === nn), a)) as { r: Resposta }).r; };
+      try {
+        const A = await new Cli(X.porta).abre(), B = await new Cli(X.porta).abre(); assert.equal((A.l.find((q) => q.t === "oi") as { teste?: boolean } | undefined)?.teste ?? true, true);
+        await A.joga("teste.a", "Provador", "cacador"); await B.joga("teste.b", "Provadora", "mago"); for (const c of [A, B]) c.m({ t: "quer", q: { k: "tudo" } }); await dorme(200);
+        for (const c of [A, B]) { const j = J(c); assert.equal(j.ch.d.level, 30); assert.deepEqual([j.W.me.x, j.W.me.z], PROVA_AT); assert.ok(classSkills(j.ch.d.cls).filter((s) => s.group === "basica" && !s.soon && s.kind !== "passive").every((s) => j.ch.skillLv(s.id) > 0), "faltou habilidade"); }
+        assert.ok((await faz(A, "testeNivel", 3, 0)).ok); assert.equal(J(A).ch.d.level, 3); assert.ok(J(A).ch.skillLv("espinhos") > 0, "no 3, todas abertas"); const g = J(A).ch.d.gold;
+        for (const v of ["sombra", "atirador", "sombra"]) assert.ok((await faz(A, "subclasse", v)).ok, v); assert.equal(J(A).ch.d.gold, g, "trocar é de graça"); assert.ok(J(A).ch.d.bar.slice(0, 20).includes("s:matilha"), "as da subclasse na barra");
+        assert.ok((await faz(A, "testeNivel", 50, 2)).ok); assert.equal(J(A).ch.d.sub, "sombra", "o nível não mexe na subclasse"); assert.match(J(A).ch.d.equip.weapon!.tpl, /^leves-/); for (const it of Object.values(J(A).ch.d.equip)) assert.ok((it!.refine ?? 0) <= 5, "roupa média");
+        for (const ruim of [[51, 0], [10, 9]]) assert.ok(!(await faz(A, "testeNivel", ...ruim)).ok); assert.ok(!(await faz(A, "testeSolta", "lobo", 5, 11)).ok);
+        assert.ok((await faz(A, "testeSolta", "lobo", 50, 5)).ok); const meus = () => J(A).W.mobs.filter((m) => m.convocou === A.eu && m.sim.state !== "dead"); assert.equal(meus().length, 5); for (let i = 0; i < 3; i++) await faz(A, "testeSolta", "lobo", 50, 5); assert.ok(!(await faz(A, "testeSolta", "lobo", 50, 5)).ok, "passou de vinte"); await faz(A, "testeLimpa"); assert.equal(meus().length, 0);
+        await faz(A, "testeSolta", "lobo", 50, 5); J(A).W.moveTo(PROVA_AT[0] - 14, PROVA_AT[1] + 8); const v = J(B).ch.d.hp; await dorme(1500); assert.ok(meus().length === 5 && meus().every((m) => !m.angry || m.dono !== J(B).W), "foi em quem não chamou"); assert.ok(J(B).ch.d.hp >= v);
+        J(B).ch.d.hp = 0, (J(B).W.me.dead = true); B.m({ t: "quer", q: { k: "acorda" } }); await dorme(200); assert.deepEqual([J(B).W.me.x, J(B).W.me.z], PROVA_AT, "acorda no campo"); assert.ok(!J(B).W.me.dead);
+        const W = J(B).W; A.fecha(); await dorme(300); assert.equal(W.mobs.filter((m) => m.convocou !== undefined).length, 0, "quem saiu levou os dele"); B.fecha();
+      } finally { TESTE.ligado = false; await X.fecha(); }
+      const Y = await abre(op({ banco: join(pasta, "verdade.db"), ensaio: false })); try { const C = await new Cli(Y.porta).abre(); await C.joga("teste.c", "Comum", "cacador"); assert.equal(C.d.level, 1); for (const [i, [a, ...x]] of [["testeNivel", 50, 0], ["testeSolta", "lobo", 5, 1], ["testeCura"]].entries()) { C.m({ t: "faz", n: 900 + i, a: a as string, args: x }); const r = (await C.ate(() => C.l.find((q) => q.t === "feito" && q.n === 900 + i), String(a))) as { r: Resposta }; assert.ok(!r.r.ok, `${a} valeu no jogo de verdade`); } assert.equal(Y.m.L!.jog.get(C.eu)!.ch.d.level, 1); C.fecha(); } finally { await Y.fecha(); }
+    });
+  }
+  if (process.env.SO === "teste") { console.log(`Servidor, só o mundo de teste: ${n} prova.`); process.exit(0); }
   // ---- masmorra de grupo, num servidor só dela (`SO=grupo npm run online` roda só isto)
   if (!process.env.SO || process.env.SO === "grupo") {
     const X = await abre(op({ banco: join(pasta, "grupo.db"), ensaio: false })), L = () => X.m.L!, J = (c: Cli) => L().jog.get(c.eu)!, quer = (c: Cli, q: Quer) => c.m({ t: "quer", q });

@@ -11,7 +11,7 @@ import { Btn, Check, Face } from "./kit";
 
 // Campo de Prova: escolhe um monstro de qualquer mapa e solta no pátio. Também é o rascunho do Bestiário.
 const CAVES = ["ratazana", "morcego", "aranha", "esqueleto", "aranha-mae", "lobo-alfa", "rei-sepulto"];
-const GROUPS = [
+export const GROUPS = [
   ...MAPAS.map((m) => ({ name: m.nome, nv: `${m.nv[0]}–${m.nv[1]}`, ids: [...Object.values(MONSTERS).filter((t) => t.map === m.nome && !t.rare).map((t) => t.id), ...RAROS.filter((r) => r.map === m.nome).map((r) => r.id)] })),
   ...MASMORRAS.map((m) => ({ name: m.nome, nv: m.nv.join("–"), ids: m.ids })),
   { name: "Cavernas do Vale", nv: "2–19", ids: CAVES },

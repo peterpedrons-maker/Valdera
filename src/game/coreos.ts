@@ -6,6 +6,7 @@ import { ARCO, BESTA } from "./coreo-cacadora";
 import { PROPRIO } from "./coreo-armas";
 import { C50, C50_ARMA, par } from "./coreo-50";
 import { LEVA2, LEVA2_ARMA } from "./coreo-leva2";
+import { CLASSICO, CLASSICO_ARMA } from "./coreo-classico";
 import { LEVA3, LEVA3_ARMA } from "./coreo-leva3";
 import { GERAL } from "./coreo-geral";
 import { GUERREIRO, KATANA } from "./coreo-guerreiro";
@@ -76,7 +77,7 @@ export function coreo(id: string, w: WeaponId): Clip | null {
   // golpe de outra classe na mão de um inimigo: o mesmo gesto, com a guarda da arma dele
   const ir = IRMA[w], auto = id.startsWith("auto"), q = (auto && ir?.auto) || ir?.de || w;
   const seu = PROPRIO[w]?.[id] ?? (w === "maracas" && id === "chacoalhada" ? LEVA3.chacoalhada : undefined);
-  let c = seu ?? TABELA[q][id] ?? C50_ARMA[q]?.[id] ?? C50[id] ?? LEVA2_ARMA[q]?.[id] ?? LEVA2[id] ?? LEVA3_ARMA[q]?.[id] ?? LEVA3[id] ?? GERAL[id] ?? Object.values(TABELA).find((t) => t[id])?.[id];
+  let c = seu ?? TABELA[q][id] ?? C50_ARMA[q]?.[id] ?? C50[id] ?? LEVA2_ARMA[q]?.[id] ?? LEVA2[id] ?? LEVA3_ARMA[q]?.[id] ?? LEVA3[id] ?? CLASSICO_ARMA[q]?.[id] ?? CLASSICO[id] ?? GERAL[id] ?? Object.values(TABELA).find((t) => t[id])?.[id];
   if (!c) return null;
   if (ir?.f && !seu && !(auto && ir.auto)) c = ir.f(c);
   const clip = coreografar(k, { ...c, mL: c.mL ?? MAOS[id]?.[0] ?? (LIVRE.has(w) ? "open" : undefined), mR: c.mR ?? MAOS[id]?.[1] }, w);

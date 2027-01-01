@@ -312,14 +312,12 @@ function deGrupo(id0: string, name: string, col: number, andares: (() => AndarMi
 }
 deGrupo("aqueduto", AQUEDUTO, 1120, AQUEDUTO_ANDARES, ["aqueduto", "aqueduto"], [0.3, 0.26]);
 
-// Campo de Prova: um pátio de pedra aberto, com pilares pra testar parede. Só se chega pela tela de início.
-export const PROVA = FLOORS.length;
+// Campo de Prova: um gramado aberto e cercado, de dia, pra ver bem o que cada golpe faz (dono, 01/01/2027: no chão de pedra não dava pra entender). Chega-se pela tela de início, e no mundo de teste é onde todo mundo começa.
+export const PROVA = FLOORS.length, CAMPO = { x0: 4, z0: 6, x1: 43, z1: 41 };
 {
   const ox = CAVE_X, oz = 200, open = new Uint8Array(FS * FS), props: Prop[] = [];
-  for (let z = 10; z < 38; z++) for (let x = 7; x < 41; x++) open[at(x, z)] = 1;
-  for (const [x, z] of [[14, 17], [33, 17], [14, 30], [33, 30], [24, 14]]) (open[at(x, z)] = 2), props.push({ k: "pilar", x: ox + x, z: oz + z, s: 0.5 });
-  for (const x of [11, 18, 24, 30, 37]) props.push({ k: "tocha", x: ox + x, z: oz + 9, s: x / 40 });
-  FLOORS.push({ id: "prova", name: "Campo de Prova", sub: "Aqui ninguém perde nada", depth: 0, levels: [1, 100], style: "cripta", ox, oz, open, up: [ox + 2, oz + 2], down: null, props, zones: [] });
+  for (let z = CAMPO.z0; z <= CAMPO.z1; z++) for (let x = CAMPO.x0; x <= CAMPO.x1; x++) open[at(x, z)] = 1;
+  FLOORS.push({ id: "prova", name: "Campo de Prova", sub: "Aqui ninguém perde nada", depth: 0, levels: [1, 100], style: "terreno", ox, oz, open, up: [ox + 2, oz + 2], down: null, props, zones: [], obras: [{ k: "cerca-campo", x: 24, z: 24 }], ceu: [[0, 0, 47, 47]], vao: [[0, 0, 47, 47]], claro: 1 });
 }
 export const PROVA_AT: [number, number] = [CAVE_X + 24, 200 + 29];
 // a arena de PvP: um chão só de luta entre gente, sempre em cópia (servidor/luta.ts). Por último, pra não mudar o número dos outros andares

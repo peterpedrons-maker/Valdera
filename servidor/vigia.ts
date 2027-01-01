@@ -167,17 +167,18 @@ async function rotina() {
 // ------------------------------------------------------------------ túnel
 type Tunel = { passo: "falta" | "entrar" | "ligar" | "liberar" | "pronto" | "fora"; link?: string; erro?: string };
 let tunel: Tunel = { passo: "falta" };
+const TUNEL = /^(443|8443|10000)$/.exec(E.AUREM_TUNEL ?? "")?.[0] ?? "443"; // as três portas que o túnel aceita: o mundo de teste usa a 8443, do lado do jogo de verdade
 const TS = E.AUREM_TAILSCALE ?? ["C:\\Program Files\\Tailscale\\tailscale.exe", "C:\\Program Files (x86)\\Tailscale\\tailscale.exe"].find((p) => existsSync(p));
 const ts = (a: string[], ms = 15e3) => new Promise<{ ok: boolean; t: string }>((r) => { const c = TS ?? "tailscale"; execFile(c, a, { timeout: ms, windowsHide: true }, (e, o, x) => r({ ok: !e, t: String(o) + "\n" + String(x) })); });
 async function olhaTunel(liga = false) {
   const s = await ts(["status", "--json"]); let j: { BackendState?: string; AuthURL?: string; Self?: { DNSName?: string } } = {}; try { j = JSON.parse(s.t.slice(s.t.indexOf("{"), s.t.lastIndexOf("}") + 1)); } catch { /* não está instalado */ }
   if (!j.BackendState) return void (tunel = { passo: "falta" });
   if (j.BackendState !== "Running") return void (tunel = { passo: "entrar", link: j.AuthURL || undefined });
-  const nome = (j.Self?.DNSName ?? "").replace(/\.$/, ""), aberto = async () => { const f = await ts(["funnel", "status", "--json"]); try { const q = JSON.parse(f.t.slice(f.t.indexOf("{"), f.t.lastIndexOf("}") + 1)) as { AllowFunnel?: Record<string, boolean>; Web?: Record<string, { Handlers?: Record<string, { Proxy?: string }> }> }; return !!q.AllowFunnel?.[nome + ":443"] && Object.values(q.Web?.[nome + ":443"]?.Handlers ?? {}).some((h) => h.Proxy?.endsWith(":" + A.porta)); } catch { return false; } };
+  const nome = (j.Self?.DNSName ?? "").replace(/\.$/, ""), aberto = async () => { const f = await ts(["funnel", "status", "--json"]); try { const q = JSON.parse(f.t.slice(f.t.indexOf("{"), f.t.lastIndexOf("}") + 1)) as { AllowFunnel?: Record<string, boolean>; Web?: Record<string, { Handlers?: Record<string, { Proxy?: string }> }> }; return !!q.AllowFunnel?.[nome + ":" + TUNEL] && Object.values(q.Web?.[nome + ":" + TUNEL]?.Handlers ?? {}).some((h) => h.Proxy?.endsWith(":" + A.porta)); } catch { return false; } };
   let foi = await aberto();
-  if (!foi && (liga || A.endereco)) { const r = await ts(["funnel", "--bg", String(A.porta)], 20e3), link = /https:\/\/login\.tailscale\.com\/\S+/.exec(r.t)?.[0]; foi = await aberto(); if (!foi) return void (tunel = link ? { passo: "liberar", link } : { passo: "ligar", erro: r.t.trim().slice(0, 400) }); }
+  if (!foi && (liga || A.endereco)) { const r = await ts(["funnel", "--bg", ...(TUNEL === "443" ? [] : ["--https=" + TUNEL]), String(A.porta)], 20e3), link = /https:\/\/login\.tailscale\.com\/\S+/.exec(r.t)?.[0]; foi = await aberto(); if (!foi) return void (tunel = link ? { passo: "liberar", link } : { passo: "ligar", erro: r.t.trim().slice(0, 400) }); }
   if (!foi) return void (tunel = { passo: "ligar" });
-  const end = "wss://" + nome; if (A.endereco !== end) (A.endereco = end), guarda(), diz("Endereço do servidor: " + end);
+  const end = "wss://" + nome + (TUNEL === "443" ? "" : ":" + TUNEL); if (A.endereco !== end) (A.endereco = end), guarda(), diz("Endereço do servidor: " + end);
   tunel = { passo: "pronto" };
 }
 

@@ -8,7 +8,8 @@ import { aparenciaVale, nomeClasse, type Aparencia } from "./data/aparencia";
 import { CLASSES, POINTS_PER_LEVEL, attrCost } from "./data/classes";
 import { DESPERTAR_MAX } from "./data/fabrico";
 import { ITEM_TPL, slotsOf, tpl } from "./data/items";
-import { SKILL, SKILL_MAX, classSkills, isPath, skillVal, trainNeed, type PathId, type Skill } from "./data/skills";
+import { SUB_NV, ehClassica, passivasDe, precoSub, subDa } from "./data/classico";
+import { SKILL, SKILL_MAX, classSkills, daSub, isPath, skillVal, trainNeed, type PathId, type Skill } from "./data/skills";
 import { DOM, donsDe, donsValem, pontosDom } from "./data/talentos";
 import { trocaArmas } from "./troca-armas";
 import { INV_H, INV_W, addItem, canPlace, consume, countItem, findSpot, removeEntry, sortInv } from "./inventory";
@@ -34,6 +35,10 @@ export interface CharacterData {
   espera?: ItemInstance[]; // peça que é sua e não coube na mochila: entra quando houver lugar
   sp: number; // pontos de habilidade livres
   skills: Record<string, number>; // nível de cada habilidade aprendida
+  molde?: number; // 1: já está no molde clássico (data/classico.ts)
+  sub?: PathId | null; // a subclasse escolhida
+  antes?: { sp: number; skills: Record<string, number>; dons?: Record<string, number>; bar: (string | null)[] }; // como estava a distribuição antes do molde: dá pra voltar
+  livre?: boolean; // mundo de teste: todas as habilidades, em qualquer nível
   path: PathId | null; // só em ficha antiga: o caminho que se escolhia (juntaCaminhos)
   dons?: Record<string, number>; // passivas de caminho: o grau de cada uma (data/talentos.ts)
   train: Record<string, [number, number]>; // treino: [nível, golpes desde o último nível]
@@ -113,6 +118,7 @@ export function newCharacter(name: string, cls: ClassId, ap?: Aparencia): Charac
     sp: 0,
     skills: {},
     path: null,
+    ...(ehClassica(cls) && { molde: 1, sub: null }),
     train: {},
     bar: emptyBar(cls),
     uidSeq: 1,
@@ -139,6 +145,12 @@ const MARACAS = 1.3;
 const DISPUTA_REFORCO = 6;
 // até 01/01/2027 se escolhia um caminho, e cada habilidade do outro custava um ponto pra abrir, dez níveis depois. Agora os dois chegam de graça: quem pagou recebe o ponto de volta
 function juntaCaminhos(d: CharacterData) {
+  // classe que entrou no molde clássico: a distribuição de antes fica guardada inteira (`antes`), e os pontos voltam todos
+  if (ehClassica(d.cls) && !d.molde) {
+    if (d.level > 1 || Object.keys(d.skills).length) d.antes = { sp: d.sp, skills: { ...d.skills }, dons: d.dons && { ...d.dons }, bar: [...d.bar] };
+    (d.molde = 1), (d.path = null), (d.sub = null), (d.sp = Math.max(0, d.level - 1)), (d.skills = {}), delete d.dons;
+    return;
+  }
   if (!d.path) return;
   for (const s of classSkills(d.cls)) if (isPath(s.group) && s.group !== d.path && d.skills[s.id] > 0) d.sp++;
   d.path = null;
@@ -155,11 +167,33 @@ export class Character {
 
   constructor(d: CharacterData) {
     this.d = d;
-    juntaMissoes(d), juntaCaminhos(d);
+    const era = d.molde; juntaMissoes(d), juntaCaminhos(d);
     while (d.bar.length < BAR * FILEIRAS) d.bar.push(null); // ficha de quando eram duas fileiras
     d.quests ??= {}; // todo personagem tem o caderno de missões, no jogo de um só e no servidor
+    if (ehClassica(d.cls)) this.passivas();
+    if (d.molde && !era && d.antes) this.learn(), (this.events = this.events.filter((e) => e.type !== "skill")), (d.bar = d.bar.map((r) => (r?.startsWith("s:") && SKILL[r.slice(2)]?.cls && !d.skills[r.slice(2)] ? null : r)));
     this.recompute();
   }
+  // as passivas da subclasse sobem sozinhas: quem manda é o nível
+  private passivas() { const p = passivasDe(this.d.cls, this.d.sub, this.d.livre ? 50 : this.d.level); if (Object.keys(p).length) this.d.dons = p; else delete this.d.dons; }
+  get classica() { return ehClassica(this.d.cls); }
+  // escolhe ou troca a subclasse: os pontos que estavam na outra voltam. Devolve por que não deu
+  poeSub(sub: PathId): string | null {
+    const d = this.d;
+    if (!this.classica || !subDa(d.cls, sub)) return "Isso não existe.";
+    if (!d.livre && d.level < SUB_NV) return `A subclasse abre no nível ${SUB_NV}.`;
+    if (d.sub === sub) return "Você já é desta subclasse.";
+    const ouro = d.sub && !d.livre ? precoSub(d.level) : 0;
+    if (d.gold < ouro) return `Trocar de subclasse custa ${ouro.toLocaleString("pt-BR")} de ouro.`;
+    d.gold -= ouro;
+    for (const s of classSkills(d.cls)) if (isPath(s.group) && s.group !== sub && d.skills[s.id]) (d.sp += d.skills[s.id] - 1), delete d.skills[s.id];
+    d.sub = sub;
+    d.bar = d.bar.map((r) => (r?.startsWith("s:") && SKILL[r.slice(2)]?.cls && !d.skills[r.slice(2)] ? null : r));
+    this.passivas(), this.learn(), this.recompute();
+    return null;
+  }
+
+  semSub() { const d = this.d; for (const s of classSkills(d.cls)) if (isPath(s.group) && d.skills[s.id]) (d.sp += d.skills[s.id] - 1), delete d.skills[s.id]; (d.sub = null), (d.bar = d.bar.map((r) => (r?.startsWith("s:") && !d.skills[r.slice(2)] ? null : r))), this.passivas(); }
 
   uid() {
     return "i" + this.d.uidSeq++;
@@ -211,7 +245,7 @@ export class Character {
   }
 
   gainXp(n: number) {
-    if (this.d.level >= MAX_LEVEL || n <= 0) return;
+    if (this.d.level >= MAX_LEVEL || n <= 0 || (this.d.livre && !this.d.prova)) return; // no mundo de teste o nível é escolhido
     this.d.xp += Math.round(n);
     this.events.push({ type: "xp", amount: Math.round(n) });
     while (this.d.level < MAX_LEVEL && this.d.xp >= this.xpNeed) {
@@ -220,6 +254,7 @@ export class Character {
       this.d.level++;
       this.d.points += POINTS_PER_LEVEL;
       this.d.sp++;
+      if (this.classica) this.passivas();
       this.recompute();
       this.d.hp = this.stats.hpMax;
       this.ganhaMp(this.stats.mpMax);
@@ -257,12 +292,12 @@ export class Character {
   }
   passive(id: string) {
     const s = SKILL[id];
-    return !s.soon && s.cls === this.d.cls && this.d.level >= s.lv;
+    return !s.soon && !s.velha && s.cls === this.d.cls && (!!this.d.livre || this.d.level >= s.lv);
   }
   // aprende sozinho tudo que o nível já libera e põe no primeiro atalho vago
   learn() {
     for (const s of classSkills(this.d.cls)) {
-      if (s.soon || s.kind === "passive" || s.lv > this.d.level || this.d.skills[s.id]) continue;
+      if (s.soon || s.kind === "passive" || (s.lv > this.d.level && !this.d.livre) || this.d.skills[s.id] || !daSub(s, this.d.sub)) continue;
       this.gain(s);
     }
   }
@@ -272,6 +307,8 @@ export class Character {
     // Retorno e Chamar Montaria são de todo dia: com os dois caminhos abertos, as habilidades não podem tomar o lugar deles na barra
     const guarda = ["montar", "retorno"].filter((q) => q !== s.id && !this.d.skills[q]).length;
     if (i >= 0 && i < 2 * BAR && (vagas > guarda || s.id === "montar" || s.id === "retorno") && !this.d.bar.includes("s:" + s.id)) this.d.bar[i] = "s:" + s.id;
+    // barra cheia: a da classe entra no lugar de uma das que servem a todos (elas continuam na janela, e cabem na terceira fileira)
+    else if (this.classica && s.cls && !this.d.bar.includes("s:" + s.id)) { const j = ["s:descansar", "s:corrida", "s:socorros"].map((q) => this.d.bar.indexOf(q)).find((q) => q >= 0 && q < 2 * BAR); if (j !== undefined) this.d.bar[j] = "s:" + s.id; }
     this.events.push({ type: "skill", id: s.id });
   }
   // gasta 1 ponto e sobe a habilidade. Devolve por que não deu. As dos dois caminhos chegam sozinhas, nos mesmos níveis (dono, 01/01/2027)
@@ -283,7 +320,7 @@ export class Character {
     if (s.soon) return "Ainda não dá pra usar.";
     if (n >= SKILL_MAX) return "No máximo.";
     if (!n) {
-      return `Chega no nível ${s.lv}.`;
+      return !daSub(s, this.d.sub) ? "É da outra subclasse." : `Chega no nível ${s.lv}.`;
     } else if (n >= this.skillCap) return `Pode subir de novo no seu nível ${n * 2}.`;
     return this.d.sp > 0 ? null : "Sem pontos de habilidade.";
   }
@@ -308,6 +345,7 @@ export class Character {
   refazHabilidades() {
     const d = this.d;
     (d.sp = d.level - 1), (d.skills = {}), delete d.dons;
+    if (this.classica) this.passivas();
     this.learn(), this.events.splice(0, this.events.length, ...this.events.filter((e) => e.type !== "skill")); // já conhecia: não anuncia tudo outra vez
     d.bar = d.bar.map((r) => (r?.startsWith("s:") && !d.skills[r.slice(2)] ? null : r));
     this.recompute();
@@ -341,9 +379,10 @@ export class Character {
     const n = this.d.dons && Object.prototype.hasOwnProperty.call(this.d.dons, id) ? this.d.dons[id] : 0, d = n ? DOM[id] : undefined;
     return !d || (d.armas && !d.armas.includes(this.armaTipo)) ? 0 : d.val[Math.min(n, d.val.length) - 1];
   }
-  get donsLivres() { return pontosDom(this.d.level) - Object.values(this.d.dons ?? {}).reduce((a, b) => a + b, 0); }
+  get donsLivres() { return this.classica ? 0 : pontosDom(this.d.level) - Object.values(this.d.dons ?? {}).reduce((a, b) => a + b, 0); }
   // troca a distribuição inteira de uma vez: a janela monta, mostra, e só manda quando a pessoa confirma
   poeDons(r: Record<string, number>): string | null {
+    if (this.classica) return "As passivas da subclasse sobem sozinhas, com o nível.";
     const por = donsValem(r, this.d.cls, this.d.level);
     if (por) return por;
     this.d.dons = Object.fromEntries(donsDe(this.d.cls).filter((d) => r[d.id]).map((d) => [d.id, r[d.id]]));

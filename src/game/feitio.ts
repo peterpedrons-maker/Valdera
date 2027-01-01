@@ -1,4 +1,4 @@
-import { classSkills } from "../sim/data/skills";
+import { SKILLS } from "../sim/data/skills";
 import type { ClassId } from "../sim/types";
 
 // Feitio: a forma do clarão da pancada e do anel no chão, calculada pra cada habilidade. Cada classe tem as suas famílias de desenho, e dentro
@@ -20,7 +20,7 @@ const ORDEM: ClassId[] = ["guerreiro", "paladino", "cacador", "barbaro", "mago",
 export const FEITIO: Record<string, Feitio> = {};
 const usados = new Set<string>();
 const livre = (tipo: string, n: number) => { while (usados.has(`${tipo}:${n}`)) n++; usados.add(`${tipo}:${n}`); return n; };
-for (const c of ORDEM) classSkills(c).filter((s) => s.kind !== "passive").sort((a, b) => +!!a.soon - +!!b.soon).forEach((s, i) => {
+for (const c of ORDEM) SKILLS.filter((s) => !s.cls || s.cls === c).filter((s) => s.kind !== "passive").sort((a, b) => +!!a.soon - +!!b.soon).forEach((s, i) => {
   if (FEITIO[s.id]) return; // as que todos têm entram uma vez só
   const [a, k] = FAMILIA[c], aro = a[i % 2], clarao = k[(i >> 1) % 2];
   FEITIO[s.id] = { aro, n: livre("aro " + aro, (aro === "poligono" ? 5 : aro === "onda" || aro === "conta" ? 6 : 4) + (i % 5)), clarao, m: livre("clarao " + clarao, 3 + (i % 4)) };

@@ -34,7 +34,7 @@ import type { P } from "./Hud";
 import type { StartRef } from "./Skills";
 import { Recursos } from "./Oficios";
 
-export type WinId = "terreno" | "personagem" | "habilidades" | "mochila" | "oficios" | "montarias" | "fantasias" | "conquistas" | "faccao" | "social" | "masmorras" | "arena" | "missoes" | "mapa" | "opcoes" | "conversa" | "ajuda" | "prova";
+export type WinId = "teste" | "terreno" | "personagem" | "habilidades" | "mochila" | "oficios" | "montarias" | "fantasias" | "conquistas" | "faccao" | "social" | "masmorras" | "arena" | "missoes" | "mapa" | "opcoes" | "conversa" | "ajuda" | "prova";
 export type Start = (it: ItemInstance, from: From) => (e: PE) => void;
 export const SLOT_NAME: Record<EquipSlot, string> = { head: "Cabeça", chest: "Peito", shoulders: "Ombros", hands: "Mãos", legs: "Pernas", feet: "Pés", weapon: "Arma", back: "Costas", neck: "Colar", ring1: "Anel", ring2: "Anel", ring3: "Anel", ring4: "Anel", ear1: "Brinco", ear2: "Brinco", wrist1: "Bracelete", wrist2: "Bracelete" };
 export const itemName = nomeItem;

@@ -2101,3 +2101,13 @@ input[type="range"] { accent-color: #d9a94a; }
 }
 .port .target, .land .target { border-width: 8px; border-image-width: 8px; } .port .target::before, .land .target::before { inset: -5px; background: #17100cd0; } .port .target .x, .land .target .x { right: -16px; top: -16px; scale: 0.8; }
 .port .tracker .q .onde-q, .land .tracker .q .onde-q { display: none; } .tracker .q .onde-q { margin-bottom: 4px; }
+/* molde clássico: as duas subclasses lado a lado */
+.hb-subs { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.hb-subs section { display: flex; flex-direction: column; gap: 10px; padding: 14px 15px 15px; background: #1a100a; box-shadow: 0 0 0 1px #000, 0 0 0 2px #6b4c26; } .hb-subs .sua { box-shadow: 0 0 0 1px #000, 0 0 0 3px #d9a63e; }
+.hb-subs h4 { font: 700 23px/1 var(--serif); color: var(--gold); } .hb-subs p { min-height: 60px; font-size: 15.5px; line-height: 1.3; color: #e6d5b0; }
+.hb-subs ul { display: grid; gap: 1px; margin: 0; flex: 1; } .hb-subs li button { width: 100%; display: grid; grid-template-columns: 34px 1fr auto; align-items: center; gap: 10px; padding: 4px 6px; background: none; border: 0; color: #f0e2c4; text-align: left; cursor: pointer; } .hb-subs li button:hover { background: #ffffff12; }
+.hb-subs .pic { width: 34px; height: 34px; } .hb-subs .pic .icon { width: 100%; height: 100%; } .hb-subs b { font-size: 16px; } .hb-subs small { font-size: 14px; color: #c9b58c; } .hb-subs > section > small { padding: 10px 0; text-align: center; font-size: 15.5px; }
+.port .hb-subs { grid-template-columns: 1fr; }
+
+/* a página do mundo de teste diz que é ela */
+.so-teste { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); z-index: 5; margin: 0; padding: 3px 14px; font-size: 14px; color: #1a1206; background: #ffd47f; border-radius: 3px; }

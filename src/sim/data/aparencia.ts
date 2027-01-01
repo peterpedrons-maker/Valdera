@@ -38,5 +38,5 @@ export function sorteia(r: () => number = Math.random): Aparencia {
   return { fem, rosto: n(ROSTOS.length), pele: n(PELES.length), olhos: n(OLHOS.length), cabelo: CABELOS[n(fem ? CABELOS.length - 2 : CABELOS.length)][0], cor: n(CORES.length), barba: fem ? "none" : BARBAS[n(BARBAS.length)][0], marca: m < 0.6 ? "nenhuma" : MARCAS[1 + n(MARCAS.length - 1)][0] };
 }
 // o nome da classe acompanha quem joga. Sem aparência escolhida, vale o da classe
-const NOMES: Record<ClassId, [string, string]> = { guerreiro: ["Guerreiro", "Guerreira"], paladino: ["Paladino", "Paladina"], cacador: ["Caçador", "Caçadora"], barbaro: ["Bárbaro", "Bárbara"], mago: ["Mago", "Maga"], clerigo: ["Clérigo", "Clériga"], bardo: ["Bardo", "Barda"], ladino: ["Ladino", "Ladina"] };
+const NOMES: Record<ClassId, [string, string]> = { guerreiro: ["Guerreiro", "Guerreira"], paladino: ["Paladino", "Paladina"], cacador: ["Arqueiro", "Arqueira"], barbaro: ["Bárbaro", "Bárbara"], mago: ["Mago", "Maga"], clerigo: ["Clérigo", "Clériga"], bardo: ["Bardo", "Barda"], ladino: ["Ladino", "Ladina"] };
 export const nomeClasse = (cls: ClassId, a?: Aparencia | null) => NOMES[cls][(a ? a.fem : cls === "cacador") ? 1 : 0];

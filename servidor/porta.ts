@@ -6,6 +6,7 @@ import { Contas } from "./contas";
 import { Chao } from "./chao";
 import { PASSO_LUTA } from "./luta";
 import { Mundo, type Linha } from "./mundo";
+import { TESTE } from "../src/sim/teste";
 
 // A PORTA. Recebe quem chega, confere cada mensagem, põe freio em quem manda demais e passa adiante. Uma ligação com defeito nunca derruba as outras.
 export interface Opcoes { banco: string; porta: number; host: string; ensaio: boolean; origens: string[]; atrasDeProxy?: boolean; dado?: () => number; convite?: boolean; chao?: Chao }
@@ -40,7 +41,7 @@ export async function abre(o: Opcoes) {
     const eu = () => ({ conta, login: login || "", boneco: (boneco && m.dentro.get(boneco)?.f.nome) || "" });
     const deixa = (k: keyof typeof RITMO) => { const [r, max] = RITMO[k], a = Date.now(), q = (balde[k] ??= { n: max, t: a }); q.n = Math.min(max, q.n + ((a - q.t) / 1000) * r), (q.t = a); if (q.n < 1) return false; q.n--; return true; };
     async function trata(x: DoJogo) {
-      if (x.t === "oi") return x.versao === VERSAO ? ((ola = true), manda({ t: "oi", versao: VERSAO, ensaio: o.ensaio, convite: contas.porConvite, tranco: true, faccoes: true })) : (erro("oi", "O jogo foi atualizado. Recarregue a página."), s.close(4002, "versao"));
+      if (x.t === "oi") return x.versao === VERSAO ? ((ola = true), manda({ t: "oi", versao: VERSAO, ensaio: o.ensaio, convite: contas.porConvite, tranco: true, faccoes: true, teste: TESTE.ligado || undefined })) : (erro("oi", "O jogo foi atualizado. Recarregue a página."), s.close(4002, "versao"));
       if (!ola) return s.close(4003, "sem oi");
       if (x.t === "ping") return manda({ t: "pong", n: x.n });
       if (x.t === "conta.cria" || x.t === "conta.entra" || x.t === "conta.volta" || x.t === "conta.resgata") {
