@@ -33,7 +33,7 @@ A luta é ágil. A evolução é lenta.
 4. **Recargas em três faixas:** curtas (4 a 12 s), médias (15 a 45 s) e fortes (1 a 3 min).
 5. **Desviar é andar:** golpe forte de monstro pinta a sua forma no chão antes de cair, e leva quem está com o **centro do quadrado** dentro dela.
    Círculo, cone, faixa ou anel: o miolo enche de dentro pra fora, e a pancada vem quando chega na borda. Canto de círculo é lugar seguro.
-6. **O cajado só atira parado; o Caçador atira correndo**, uma flecha a cada uma vez e meia o tempo (`CORRENDO`, em `tiles.ts`). O corpo olha pro alvo enquanto dura o golpe e as pernas seguem na direção da corrida, de costas se for pra trás (`olha` e `rumo`, em `hero.ts`; vale pra toda classe e pra quem vê de fora). Chegar perto e recuar é a graça de quem luta de longe.
+6. **O cajado só atira parado; o Caçador atira correndo**, uma flecha a cada uma vez e meia o tempo (`CORRENDO`, em `tiles.ts`). Atirar andando, automático ou habilidade, ainda deixa o Caçador **30% mais lento por 1 segundo** e tira **25% menos** (`TIRO_ANDANDO`; dono, 02/01/2027); parado, nada muda, e o Passo de Caça corta isso pela metade. O corpo olha pro alvo enquanto dura o golpe e as pernas seguem na direção da corrida, de costas se for pra trás (`olha` e `rumo`, em `hero.ts`; vale pra toda classe e pra quem vê de fora). Chegar perto e recuar é a graça de quem luta de longe.
 7. **Sem mira livre:** tudo sai no alvo marcado, em volta do personagem ou na direção dele.
 
 ### Metas de duração (monstro do mesmo nível)
@@ -752,7 +752,7 @@ mesmo tempo não dá. Aguenta pouco, então o jogo dela é não deixar ninguém 
 |---|---|---|---|---|
 | 1 | **Tiro Certeiro** | Uma flecha puxada até o fim: **210% → 382%** de dano num alvo a até 6 quadrados. Atravessa: quem está colado nele leva metade. | 10 | 4 s |
 | 1 | **Chuva de Flechas** | Flechas caem numa área de 5 × 5 no alvo: **65% → 137%** de dano por segundo, por 5 segundos. | 20 | 9 s |
-| 10 | **Tiro na Perna** | Causa **120% → 218%** de dano, e o alvo fica 40% mais lento por 5 segundos. | 9 | 9 s |
+| 10 | **Tiro na Perna** | Causa **120% → 218%** de dano, e o alvo fica 40% mais lento por 5 segundos. Quem estiver colado nele leva 40%. | 9 | 9 s |
 | 20 | **Flecha Perfurante** | Atravessa todos em linha reta, até 6 quadrados: **185% → 336%** de dano em cada um. | 18 | 8 s |
 | 50 | **Tiro de Abate** | Uma flecha só, no lugar certo, a até 7 quadrados: **440% → 800%** de dano. Só pega em alvo com menos de 25% da vida, e, se ele cair, metade da recarga volta. | 22 | 14 s |
 | 60 | **Leque de Flechas** 🕓 | Acerta tudo num leque de 5 quadrados à frente. |  |  |
@@ -762,6 +762,7 @@ mesmo tempo não dá. Aguenta pouco, então o jogo dela é não deixar ninguém 
 | Nv | Habilidade | Efeito | Mana | Recarga |
 |---|---|---|---|---|
 | 1 | **Salto para Trás** | Salta 3 quadrados pra longe do alvo. Quem estava encostado fica 40% mais lento por 3 segundos. | 8 | 10 s |
+| 16 | **Recuo com Leque** | Salta 3 quadrados pra trás e solta um leque de flechas: **130% → 237%** em todos a até 3 quadrados, na frente de onde estava. Divide a recarga com o Salto para Trás. | 16 | 12 s |
 | 1 | **Mira da Caça** | Reforço em si mesmo: **12% → 24%** a mais de dano em qualquer inimigo, por 15 segundos. | 15 | 20 s |
 | 30 | **Assobio** | O inimigo larga você e vai ver o que foi, por **3 → 6 s**. Golpe nele quebra o engano. Chefe: metade do tempo. | 10 | 18 s |
 | 40 | **Ervas do Mato** | Recupera **18% → 32%** da vida em 4 s, mesmo andando. | 22 | 75 s |
@@ -798,7 +799,7 @@ Veneno, armadilhas e sumiço. Escolhe a hora de cada luta.
 
 | Nv | Habilidade | Efeito | Mana | Recarga |
 |---|---|---|---|---|
-| 5 | **Flecha Envenenada** | Causa **90% → 164%** de dano, e o veneno tira mais **150% → 273%** em 6 segundos. | 12 | 7 s |
+| 5 | **Flecha Envenenada** | Causa **90% → 164%** de dano, e o veneno tira mais **150% → 273%** em 6 segundos. Quem estiver colado no alvo leva 40% da flecha, sem o veneno. | 12 | 7 s |
 | 15 | **Armadilha de Espinhos** | Arma no chão uma armadilha que dura 30 segundos. Quem chega perto leva **190% → 345%** de dano e fica preso por 3 segundos. | 16 | 14 s |
 | 20 | **Sumiço** | Os inimigos perdem você de vista por 6 segundos. O próximo ataque causa **60% → 120%** a mais de dano. | 25 | 45 s |
 | 30 | **Rede** | **60% → 109%** numa área de 3 × 3, e todos ficam presos por 3 s. | 16 | 16 s |
@@ -1537,7 +1538,7 @@ Dados em `src/sim/data/spots.ts` (regra), `vale.ts`, `estrada.ts` e `morro.ts` (
 - **Garimpo** (Celeiro Abandonado, Serraria Velha e Pedreira de Salgema): 2,4 vezes mais equipamento e pedra de refino, o chefe sorteia quatro peças em vez de três, e o metal da
   faixa de baixo também cai. É onde se junta bronze e ferro (Celeiro) e aço (Serraria).
 - **Desafio** (Fortim Abandonado e Moinho Submerso): cada chefe aparece **uma vez por dia**, e o lugar dele fica vazio até o dia seguinte; os bandos seguem
-  a regra das outras masmorras. O chefe sempre derruba uma runa (com os raros bem mais prováveis), 20% de Cinzel da faixa e 35% de Cinzel (Baixo).
+  a regra das outras masmorras. O chefe sempre derruba uma runa (com os raros bem mais prováveis), 20% de Cinzel da faixa e 35% de Cinzel da primeira faixa.
   Missão aceita depois de o chefe já ter caído no mesmo dia conta na hora. O dia muda à meia-noite do relógio de quem joga (no online, do servidor).
   Robô de quatro classes no nível 28, com equipamento do nível: 22 a 26 minutos (34 com o Bárbaro), sem morrer, gastando de 140 a 330 poções.
   No **Moinho Submerso**, robô das cinco classes no nível 36, com equipamento do nível: 21 a 32 minutos, sem morrer, gastando de 86 a 258 poções.
@@ -1637,8 +1638,15 @@ Quem reforça é o **Brás**, na praça de Tresvias, e só ele: põe a peça na 
 palavras ("quase sempre dá certo", "coisa de lenda") e pra quanto volta se falhar; a porcentagem não aparece, por escolha. O Nilo ficou com arma, ferramenta e ofício.
 +10 ou mais é anunciado pra todo mundo que está no jogo; +13 ou mais, no meio da tela.
 
-As decisões vêm do documento antigo; aqui estão os números que valem no jogo. Existem os tiers **Baixo**
-(itens até o nível 20) **Médio** (21 a 40) e **Alto** (41 a 60), cada um com os próprios materiais, e as versões **+0 a +2** dos acessórios.
+As decisões vêm do documento antigo; aqui estão os números que valem no jogo.
+
+**Três faixas, cada uma de dois materiais inteiros** (dono, 02/01/2027: "o tipo do item tem que seguir o nível do item, e não o nível do aprimoramento"; `tierOf`, em `data/extras.ts`). Pedra, Núcleo, pergaminho, óleo, runa, essência, Cinzel e Solvente levam o material no nome, e a ficha de cada peça diz qual pedra usa.
+
+| Nome no jogo | Itens | Serve em | Pedra no balcão |
+|---|---|---|---|
+| (Enferrujado e Bronze) | 1 a 19 | e Couro Batido, Pele de Javali, Linho | 40 |
+| (Ferro e Aço) | 20 a 39 | e Couro Reforçado e Fervido, Pele de Urso e de Lobo Negro, Veludo, Lã Fina | 600 |
+| (Temperado e Damasco) | 40 a 50 | e Couro de Lagarto e de Foca, Pele de Hiena e de Lobo Branco, Algodão Real, Seda | 3.000 |
 
 **Um item nunca quebra.** No refino ele pode voltar de nível; na gravação só se perde o material.
 
@@ -1693,9 +1701,10 @@ dá +180%. Até o +5 qualquer um chega. Do +10 pra cima é o fim do jogo, pra pe
 
 - **Quem chegou ao +10 não desce mais dele.** Em média: 6 tentativas até o +5, 24 até o +10 e umas 210 até o +15, usando Bênção. No nível 50 isso dá
   perto de 3 milhões de ouro, 4 mil pedras e 500 Bênçãos, coisa de cem horas. Sem Bênção, o +15 é quase impossível.
+- **Só ouro não leva ao topo** (dono, 02/01/2027). Cada tentativa, dando certo ou não, pede também (`extraRefino`, em `craft.ts`): pro +7 e +8, **1 Núcleo de Reforço**; +9 e +10, 2; +11 e +12, 3; do +13 ao +15, 3 Núcleos, **2 achados raros** do material da peça (cristal no metal, cerne no arco e no cajado, tendão no couro, flor no pano) e **1 Relíquia**. Nada disso se vende em loja. Com Bênção, uma peça do +6 ao +8 gasta uns 6 Núcleos, e ao +10 uns 28.
 - **Ouro:** `(30 + 12 L + 0,5 L²) × (1 + 0,6 × refino)`, com L = nível do item.
 - **Passar o reforço:** a peça velha volta pra +0 e a nova fica com 2 níveis a menos do que ela tinha (3, se era +11 ou mais). Não falha, mas custa o ouro
-  e as pedras de todos os passos até ali, no nível da peça nova, e do +8 em diante uma Relíquia por nível. Só entre peças do mesmo lugar do corpo, e pra
+  as pedras e os Núcleos de todos os passos até ali, no nível da peça nova, e do +8 em diante uma Relíquia por nível. Só entre peças do mesmo lugar do corpo, e pra
   uma até 10 níveis acima.
 - **Pergaminho de Bênção:** se falhar, não volta; do +11 pra cima vão três por tentativa. **Precisão:** +10% de chance, e **Óleo de Têmpera**, +3%; do +10 em
   diante eles multiplicam a chance (por 1,3 e 1,1).
@@ -1732,7 +1741,15 @@ De perto entra a foto nítida da cidade (`c-<pedra>.webp`, 24 delas, só baixada
 ### Acessórios e capas: Iolanda, a Joalheira
 
 4 anéis, 1 colar, 2 brincos, 2 braceletes e a capa, que aparece no corpo. São itens fixos, sem sorteio, sem refino e
-sem encaixe. A Iolanda vende o +0; daí em diante **só cai pronto**.
+sem encaixe. A Iolanda vende o +0; daí em diante **só cai pronto**. As versões vão até o +6: as três primeiras são do Vale, e o **+3, +4, +5 e +6 são
+dos níveis 20, 30, 40 e 50** (`ACC_NV`). Até 02/01/2027 só cinco inimigos, todos do Vale, largavam acessório.
+
+| Chance por abate (`loot.ts`) | No mapa | Em masmorra e gruta | Raro e líder | Chefe |
+|---|---|---|---|---|
+| Núcleo de Reforço | 0,1% | 0,3% | 3% | 10% |
+| Acessório, na versão do nível do inimigo | 0,05% | 0,2% | 3% | 8% |
+
+Baixa de propósito: mata-se de 200 a 550 por hora. Nas três grutas do Vale, os chefes continuam com as chances próprias de antes:
 
 | Caverna | O que cai lá |
 |---|---|
@@ -1786,12 +1803,15 @@ Pedido do dono, 01/01/2027. Dados em `sim/data/terreno.ts`, regras em `sim/terre
 | 30 | Cenoura | 8 | 60 | no 33, 9 horas, 75 |
 | 40 | Repolho | 12 | 110 | no 43, 13 horas, 135 |
 | 50 | Abóbora | 16 | 180 | no 53, 16 horas, 210 |
+| 5, 15, 25, 35, 45, 55 | Cebola, Tomate, Feijão, Pimenta, Uva, Melancia | 3, 5, 7, 9, 13, 16 | 6, 15, 36, 70, 130, 200 | |
+| 18 | **Macieira** (árvore) | 12, depois de 8 em 8 | 80 | cinco colheitas no mesmo pé |
+| 38 | **Laranjeira** (árvore) | 16, depois de 10 em 10 | 400 | cinco colheitas no mesmo pé |
 
 - **Construir** (na placa, com material e ouro): covas de 4 pra 6, 9 e 12 (as duas últimas pedem a casa maior); casa em três tamanhos; poço (rega tudo de uma vez); moinho (3 de trigo viram 2 de farinha); mesa de trabalho (costurar e fazer poções em casa); flores, lampiões e espantalho. Nada dá força em luta.
 - **Dentro da casa:** fogão (Cozinha) e baú (o mesmo armazém das cidades).
 - **Visita:** ninguém, amigos, ou amigos e guilda (o dono escolhe). Visita rega, e o dono é avisado; não planta, não colhe, não constrói, não cozinha nem abre o baú. O dono saiu do jogo, a visita volta pra rua.
 - **Contra ouro de graça:** comerciante não compra colheita nem farinha. Entre jogadores e no leilão, vale.
-- **Da horta** (aba da Cozinha): sopão (vida e defesa), empadão (ataque e crítico), massa (ataque e mana) em seis faixas, e três pães (petisco de vida e mana).
+- **Da horta** (aba da Cozinha): sopão (vida e defesa), empadão (ataque e crítico), massa (ataque e mana) em seis faixas, e três pães (petisco de vida e mana). Das plantas de 02/01/2027: cozido (vida e velocidade de ataque) e salada (defesa e crítico) em seis faixas, quatro sucos (passo e mana) e dois doces (experiência e vida). Toda colheita entra em pelo menos dois pratos. Sem animais, por escolha do dono.
 
 ### Cozinha e a janela de criar
 

@@ -78,5 +78,6 @@ Tudo: toda passiva e toda mecânica de classe. `npm run arena` mede cada uma em 
 - **Precisão tem régua própria** (`PVP.mira`). A de um jogador é feita pra acertar monstro: sem a régua todo golpe em gente acertava 98%, e esquiva, couro e as passivas de couro não valiam nada.
 - **Desprevenido**: rival de costas, atordoado, ou que apanha de quem acabou de sair das sombras.
 - **Na tela**: brechas, mira, marca de elemento, tontura, veneno e corrente aparecem no rival como num monstro (`sinais` e `marcas`, em `Game.ts`).
+- **Golpe de perto alcança dois quadrados contra gente** (`PERTO_GENTE`, em `tiles.ts`; dono, 02/01/2027: "um guerreiro não consegue, um bárbaro não consegue"). Quem corre está sempre um passo à frente, e o golpe nem começava. Vale pro automático e pra habilidade num alvo só; contra monstro continua colado. Saiu, acerta mesmo que a pessoa ande, e a esquiva vale igual. Medido com um arqueiro correndo em roda sem parar: o Bárbaro acertava 0,1 golpe em 10 segundos, e passou a 2,7.
 - **Força por classe em dois níveis** (`PVP.classe`, no 20 e no 40): uma só deixava o Mago ganhando 75% no 20 e 20% no 40. Mexeu em defesa, precisão ou passiva, meça de novo.
 - **Sangue Quente** (cura ao abater): cura ao vencer o duelo.

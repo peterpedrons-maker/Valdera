@@ -12,7 +12,7 @@ export type Serv = "reforco" | "passa" | "runa" | "desmancha" | "lendaria" | "fo
 const oficina = (o: Oficina) => (p: Person) => p.oficina === o, refino = (p: Person) => p.service === "refino", grava = (p: Person) => p.service === "gravacao";
 // nome no guia, o que é, em que aba do balcão, e quem faz
 export const SERV: Record<Serv, { nome: string; diz: string; aba?: string; faz: (p: Person) => boolean }> = {
-  reforco: { nome: "Reforçar item (+1 a +15)", diz: "Aumenta os números da arma, do escudo ou da roupa. Gasta Pedra de Refino e ouro.", aba: "Reforçar", faz: refino },
+  reforco: { nome: "Reforçar item (+1 a +15)", diz: "Aumenta os números da arma, do escudo ou da roupa. Gasta Pedra de Refino e ouro; do +7 em diante, também Núcleo de Reforço.", aba: "Reforçar", faz: refino },
   passa: { nome: "Passar o reforço pra outra peça", diz: "Trocou de arma ou de roupa? O reforço da velha vai pra nova, com uma perda pequena.", aba: "Passar reforço", faz: refino },
   runa: { nome: "Pôr runa no encaixe", diz: "A runa dá um atributo a mais. Gasta a runa e Essência Rúnica. Aqui também se abre mais um encaixe e se tira runa velha.", aba: "Gravar", faz: grava },
   runas: { nome: "Fazer runas, tinta e pergaminhos", diz: "Com pedra lisa, tinta, essência e o que cada runa pede.", aba: "Fazer runas", faz: oficina("runas") },

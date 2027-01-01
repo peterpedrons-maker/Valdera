@@ -403,7 +403,7 @@ export class GolpesHeroi {
       V.dustBurst(p, 14, 2.4), V.ring(p, 1.2, 0.3, "#e8dcc0", 0.16);
       for (let i = 0; i < 3; i++) fx.em(0.05 + i * 0.07, () => V.afterimage(this.hero.rig, c, 0.22, 0.28));
       fx.em(0.2, () => { V.light(alto(me, 1.7), c, 2.8, 0.2, 6); for (let i = -3; i <= 3; i++) { const w = yaw + i * 0.3, d = v(Math.sin(w), -0.34, Math.cos(w)); fx.lanca(alto(me, 1.75).addScaledVector(d, 0.4), d, i % 2 ? "#ffffff" : c, 4.4, 0.1, 0.26); } });
-      for (let i = -3; i <= 3; i++) fx.em(0.34 + Math.abs(i) * 0.015, () => { const w = yaw + i * 0.3, o = p.clone().add(v(Math.sin(w) * 2.7, 0, Math.cos(w) * 2.7)); this.G.put("seta", "cai", o, c, 0, { s: 1.3, dur: 0.9, tomba: 0.9, rot: w + Math.PI, raiz: false }), V.dustBurst(o, 4, 1.4); });
+      for (let i = -3; i <= 3; i++) fx.em(0.34 + Math.abs(i) * 0.015, () => { const w = yaw + i * 0.3, o = p.clone().add(v(Math.sin(w) * 2.7, 0, Math.cos(w) * 2.7)); fx.jorro(alto(o, 0.15), i % 2 ? "#ffffff" : c, 6, 2.6, v(Math.sin(w), 0.5, Math.cos(w))), V.ring(o, 0.5, 0.26, c, 0.1, 0.8), V.dustBurst(o, 4, 1.4); });
       fx.em(0.38, () => V.dustBurst(me, 10, 1.8));
     },
     // a mira se acende nos olhos de quem caça: o círculo fecha em volta, risca o chão e sobe com ele

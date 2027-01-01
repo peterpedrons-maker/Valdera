@@ -89,7 +89,7 @@ export function Forge({ game, hud }: P) {
   return (
     <div className="forja-2">
     <div className="forja-l"><h5>O que dá pra reforçar</h5><Picker game={game} hud={hud} items={items} sel={it} pick={escolhe} none="Você não tem arma, escudo nem roupa que dê pra reforçar." /></div>
-    <div className="bigorna-j">
+    <div className={`bigorna-j${mais.length ? " cheia" : ""}`}>
       <div className="escada-r" role="img" aria-label={`Reforço +${r} de ${REFINE_MAX}`}>{NIVEIS.map((n) => <i key={n} className={`${n <= r ? "on" : ""}${n === r + 1 ? " prox" : ""}${n === 7 || n === 10 || n === 13 ? " marco" : ""}`} style={{ "--c": COR_REFORCO[n] } as CSSProperties}><span>{n}</span></i>)}</div>
       <div className={`bigorna${bate ? " bate" : ""}${fim ? (fim.ok ? " deu" : " quebrou") : ""}`}>
         <div className="peca-r" data-drop="forja" style={{ "--c": COR_REFORCO[r] ?? "#7d5a26" } as CSSProperties}>
@@ -102,7 +102,7 @@ export function Forge({ game, hud }: P) {
       {max && <p className="good">Chegou ao +{REFINE_MAX}. Não há ferreiro no mundo que faça melhor.</p>}
       {c && it && (
         <>
-          <div className="meio-r"><ul className="ganho">{up.map((k) => <li key={k}><span>{STAT_NAMES[k]}</span><b>{Math.round(now![k]!)}</b><i>▸</i><b className="vai">{Math.round(next![k]!)}</b><em>+{Math.round(next![k]! - now![k]!)}</em></li>)}</ul>
+          <div className={`meio-r${mais.length ? " muitas" : ""}`}><ul className="ganho">{up.map((k) => <li key={k}><span>{STAT_NAMES[k]}</span><b>{Math.round(now![k]!)}</b><i>▸</i><b className="vai">{Math.round(next![k]!)}</b><em>+{Math.round(next![k]! - now![k]!)}</em></li>)}</ul>
           <div className="casas">
             <Casa id={stoneOf(it)} nome="Pedra de Refino" tem={quanto(game.ch, stoneOf(it))} pede={c.stones} on obriga />
             {mais.map(([id, n]) => <Casa key={id} id={id} nome={id.startsWith("nucleo-") ? "Núcleo de Reforço" : id.startsWith("reliquia-") ? "Relíquia" : nomeDe(id)} tem={quanto(game.ch, id)} pede={n} on obriga />)}
@@ -117,7 +117,7 @@ export function Forge({ game, hud }: P) {
           {c && it && <>
             <div className="veredito"><b className={risco[2]}>{risco[1]}</b><span>{chanceRefino(r, { precise: useX, oil: useO }) >= 100 ? "" : useB ? `Se falhar, continua +${r}.` : !cada ? "Se falhar, só o material se perde." : `Se falhar, volta pra +${to}.`} {r + 1 === 7 ? "No +7 a arma ganha aura." : r < 7 ? "" : "A peça nunca quebra."}</span></div>
             <div className="paga"><span className={hud.gold < c.gold ? "bad" : ""}><Coins n={c.gold} /></span><Btn main disabled={!pode} onClick={martela}>{bate ? "Martelando…" : `Reforçar pra +${r + 1}`}</Btn></div>
-            {!pode && !bate && <p className="dim">{hud.gold < c.gold ? "Falta ouro." : quanto(game.ch, stoneOf(it)) < c.stones ? "Faltam Pedras de Refino: compre aqui mesmo, em Comprar, ou faça com o Nilo." : faltam?.[0].startsWith("nucleo-") ? "Falta Núcleo de Reforço: ninguém vende. Cai de inimigo, e bem mais em masmorra e de chefe." : faltam ? faltaTxt(faltam[0]) : ""}</p>}
+            {!pode && !bate && <p className="dim">{hud.gold < c.gold ? "Falta ouro." : quanto(game.ch, stoneOf(it)) < c.stones ? "Faltam Pedras de Refino: compre aqui mesmo, em Comprar, ou faça com o Nilo." : faltam?.[0].startsWith("nucleo-") ? "Falta Núcleo de Reforço: só cai de inimigo, e mais em masmorra." : faltam ? faltaTxt(faltam[0]) : ""}</p>}
           </>}
           {fim && <p key={fim.k} className={`result ${fim.ok ? "good" : "bad"}`} role="status">{fim.text}</p>}
         </div>
