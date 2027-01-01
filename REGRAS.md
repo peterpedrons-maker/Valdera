@@ -1675,11 +1675,13 @@ A raridade decide **quantos** bônus o item tem, a força de cada um e quanto a 
 | Encantado | 1 | +4% | 1,6 a 2,2% | +3% |
 | Raro | 1 ou 2 | +8% | 2,9 a 3,9% | +6% |
 | Heroico | 2 ou 3 | +14% | 4,2 a 5,7% | +13% |
-| Lendário | 3 ou 4 | +22% | 5 a 7% | +22% |
+| Lendário | sempre 4 | +22% | 5 a 7% | +22% |
 
 - A faixa do Lendário encosta na do Heroico de propósito: num bônus solto ele sai pior em 7 de cada 100 vezes. O item inteiro perde em 4.
 - Item de antes desta regra ganha, quando o dono entra, os bônus que faltam pro mínimo da raridade dele (`completa`, em `loot.ts`). Nunca perde nada.
 - **Vida dos chefes:** de 8% a mais no nível 10 até 28% no 40 (`vidaDeChefe`, em `monsters.ts`), pra luta não encurtar com o equipamento melhor.
+- **Na ficha, Base e Bônus são blocos separados** (`itemBase` e `itemBonus`, em `stats.ts`; dono, 01/01/2027). Base, clara: o que a peça é, com o reforço dentro. Bônus, azul e com "+": raridade, runas e maestria. Na comparação também, cada linha com a sua seta.
+- **Lendário tem sempre 4 bônus**, um a mais que o melhor Heroico. O antigo que tinha 3 ganha o quarto quando a pessoa entra (`completa`).
 - `npm run itens` confere tudo isso. Robô todo Lendário contra os chefes de três masmorras (31, 40 e 48): cada chefe dura de 2 a 6 minutos sozinho.
 
 ### Refino: Nilo, o Ferreiro

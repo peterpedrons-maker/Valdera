@@ -66,8 +66,8 @@ export const GRADE_COLOR: Record<Grade, string> = { comum: "#e8e8e8", encantado:
 export const GRADE_MULT: Record<Grade, number> = { comum: 1, encantado: 2.5, raro: 4.5, heroico: 6.5, lendario: 7.9 };
 // quanto o sorteio de cada bônus varia. O Lendário varia mais: o pior dele encosta num bom Heroico (no nível 20, 5 a 7% contra 4,2 a 5,7%)
 export const GRADE_VARIA: Record<Grade, number> = { comum: 0.15, encantado: 0.15, raro: 0.15, heroico: 0.15, lendario: 0.17 };
-// quantos bônus cada raridade traz, no mínimo e no máximo. Nunca zero: raridade sem bônus não vale o nome
-export const GRADE_BONUS: Record<Grade, [number, number]> = { comum: [0, 0], encantado: [1, 1], raro: [1, 2], heroico: [2, 3], lendario: [3, 4] };
+// quantos bônus cada raridade traz, no mínimo e no máximo. Lendário são sempre quatro, um a mais que o melhor Heroico (dono, 01/01/2027); o antigo de três ganha o que falta ao entrar (`completa`). Nunca zero: raridade sem bônus não vale o nome
+export const GRADE_BONUS: Record<Grade, [number, number]> = { comum: [0, 0], encantado: [1, 1], raro: [1, 2], heroico: [2, 3], lendario: [4, 4] };
 // o grau também melhora a base
 export const GRADE_BASE_BONUS: Record<Grade, number> = { comum: 0, encantado: 0.04, raro: 0.08, heroico: 0.14, lendario: 0.22 };
 
@@ -88,11 +88,16 @@ export function meetsReq(item: ItemInstance, prim: Record<Primary, number>, leve
 }
 
 // atributos que o item adiciona (base × refino × bônus do grau + modificadores)
-export function itemStats(item: ItemInstance): Partial<Stats> {
-  const t = tpl(item.tpl);
-  const out: Partial<Stats> = {};
+// a BASE: o que o modelo da peça dá, já com reforço, despertar e raridade por cima
+export function itemBase(item: ItemInstance): Partial<Stats> {
+  const t = tpl(item.tpl), out: Partial<Stats> = {};
   const mult = refineMult(item.refine) * (1 + (item.desp ?? 0) * DESPERTAR_BASE) * (1 + (item.grade ? GRADE_BASE_BONUS[item.grade] : 0));
   for (const [k, v] of Object.entries(t.base ?? {}) as [StatKey, number][]) out[k] = (out[k] ?? 0) + (k === "block" ? v : v * mult);
+  return out;
+}
+// o BÔNUS: o que só esta peça tem, da raridade, da maestria de quem fez e das runas
+export function itemBonus(item: ItemInstance): Partial<Stats> {
+  const t = tpl(item.tpl), out: Partial<Stats> = {};
   for (const m of item.mods ?? []) out[m.stat] = (out[m.stat] ?? 0) + m.value;
   if (item.mae) out[item.mae.stat] = (out[item.mae.stat] ?? 0) + item.mae.value;
   for (const g of item.engr ?? []) {
@@ -100,6 +105,10 @@ export function itemStats(item: ItemInstance): Partial<Stats> {
     const k = g.stat === "atk" && t.base?.matk ? "matk" : g.stat; // no cajado, ataque é ataque mágico
     out[k] = (out[k] ?? 0) + engraveValue(g.stat, g.lv, t.level);
   }
+  return out;
+}
+export function itemStats(item: ItemInstance): Partial<Stats> {
+  const out = itemBase(item); for (const [k, v] of Object.entries(itemBonus(item)) as [StatKey, number][]) out[k] = (out[k] ?? 0) + v;
   return out;
 }
 

@@ -648,7 +648,6 @@ table.next { width: 100%; border-collapse: collapse; font-size: 14.5px; font-var
 .tip p, .card p { margin-top: 3px; font-size: 15px; }
 .info ul { margin: 6px 0; }
 .info li { display: flex; justify-content: space-between; gap: 14px; font-weight: 700; font-variant-numeric: lining-nums; }
-.info li.mod { color: #8fc4ff; }
 .info em { font-style: normal; font-size: 14px; }
 .info .price { display: flex; align-items: center; gap: 6px; }
 .hint { padding-top: 5px; color: #c1a472; font-size: 14px !important; border-top: 1px solid #5d4522; margin-top: 7px !important; }
@@ -2036,7 +2035,7 @@ input[type="range"] { accent-color: #d9a94a; }
 .port .cmp .quem b, .land .cmp .quem b { font-size: 14px; } .port .cmp dl, .land .cmp dl { padding: 0 7px 5px; } .port .cmp dt, .land .cmp dt { font-size: 13.5px; } .port .cmp dd, .land .cmp dd { font-size: 14.5px; }
 .cmp dd i { display: inline-block; min-width: 62px; margin-left: 9px; text-align: right; font-style: normal; font-size: 14.5px; } .cmp .sobe { color: #93e36a; } .cmp .desce { color: #ff8a70; }
 .port .cmp dd i, .land .cmp dd i { min-width: 0; margin-left: 6px; font-size: 13px; } .port .cmp .fichas, .land .cmp .fichas { grid-template-columns: 1.34fr 1fr; }
-@supports (grid-template-rows: subgrid) { .cmp .fichas { grid-template-rows: auto auto auto auto auto; row-gap: 0; } .cmp section { display: grid; grid-row: span 5; grid-template-columns: minmax(0, 1fr); grid-template-rows: subgrid; } } /* nome de três linhas não desencontra as fichas */
+@supports (grid-template-rows: subgrid) { .cmp .fichas { grid-template-rows: repeat(7, auto); row-gap: 0; } .cmp section { display: grid; grid-row: span 7; grid-template-columns: minmax(0, 1fr); grid-template-rows: subgrid; } } /* nome de três linhas não desencontra as fichas */
 .port .cmp dd i, .land .cmp dd i { min-width: 50px; }
 /* ---- o que a peça exige: só texto */
 .exige { display: flex; flex-wrap: wrap; gap: 1px 13px; margin: 5px 0 7px; font-size: 15px; color: #cbbd9f; } .exige b { font-weight: 800; font-variant-numeric: lining-nums; color: #f4ead2; } .exige b.nao { color: #ff6a52; }
@@ -2046,3 +2045,10 @@ input[type="range"] { accent-color: #d9a94a; }
 .cmp .encaixes { margin: 0; padding: 7px 0 0; list-style: none; display: grid; gap: 5px; box-shadow: inset 0 1px #ffffff14; } .cmp .encaixes li { display: grid; grid-template-columns: 26px minmax(0, 1fr); align-items: center; gap: 8px; font: 500 14px/1.15 var(--sans); color: var(--dim); } .cmp .encaixes li.on { color: #a8d4ff; } .cmp .encaixes b { color: #dcefff; }
 .cmp .encaixes li > i { width: 26px; height: 26px; display: grid; place-items: center; font: 700 16px/1 var(--sans); background: #0a0604; border: 2px solid #a8782e; border-radius: 3px; box-shadow: inset 0 2px 5px #000; } .cmp .encaixes li.on > i { border-color: #6fb4ff; } .cmp .encaixes li.cinzel > i { border-style: dashed; background: none; box-shadow: none; } .cmp .encaixes .icon { width: 22px; height: 22px; }
 .port .cmp .da-peca, .land .cmp .da-peca { padding: 0 7px 7px; } .port .cmp .encaixes li, .land .cmp .encaixes li { font-size: 13px; gap: 6px; } .hud .cmp ul.encaixes.encaixes { grid-template-columns: minmax(0, 1fr); column-gap: 0; }
+/* ficha do item: BASE clara, BÔNUS azul, cada um no seu bloco */
+.atr-b h6 { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 8px; margin: 0; padding: 5px 10px 3px; font: 800 14px/1.25 var(--sans); color: #fff3d6; } .atr-b h6 small { font-weight: 500; font-size: 12.5px; color: var(--dim); }
+.atr-b dd { color: #fff3d6; } .atr-mais { background: #3f86d626; box-shadow: inset 3px 0 #6fb1ff; } .atr-mais h6, .atr-mais dd, .cmp .atr-mais dd, .cmp .atr-mais .igual dd { color: #8fc4ff; } .atr-mais h6 small { color: #9db8d6; } .atr-mais dt, .cmp .atr-mais dt { color: #c3dbf5; }
+.cmp .atr-b dd.sobe i { color: #93e36a; } .cmp .atr-b dd.desce i { color: #ff8a70; }
+.info .atr-b { margin: 7px 0; } .info .atr-b dl { margin: 0; padding: 0 10px 6px; } .info .atr-b dl > div { display: flex; justify-content: space-between; gap: 14px; padding: 2px 0; box-shadow: inset 0 1px #ffffff14; } .info .atr-b dt { font-size: 15px; color: #cbbd9f; } .info .atr-mais dt { color: #c3dbf5; } .info .atr-b dd { margin: 0; font: 800 16px/1.25 var(--sans); font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; }
+.port .atr-b h6, .land .atr-b h6 { font-size: 13.5px; } .port .cmp .atr-b h6, .land .cmp .atr-b h6 { padding: 5px 7px 3px; }
+.port .cmp .atr-mais h6 small { flex-basis: 100%; }
