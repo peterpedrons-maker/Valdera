@@ -2772,7 +2772,7 @@ export class TileWorld {
       const meia = !!z.power && !z.cura && !z.pulsa;
       z.tick = z.pulsa ? z.pulsa.cada : meia ? 0.5 : 1;
       if (z.pulsa?.cresce) z.r++;
-      if (z.pulsa) this.events.push({ k: "pulso", id: z.id!, x: z.x, z: z.z, r: z.r });
+      if (z.pulsa) this.events.push({ k: "pulso", id: z.id!, x: z.x, z: z.z, r: z.r, n: z.pulsa.cresce ? z.r : undefined });
       if (z.cura && !this.me.dead && cheb(this.me.x, this.me.z, z.x, z.z) <= z.r) this.heal(z.cura / 100, true);
       if (z.cura) for (const a of this.aliados) if (a.grupo() && !a.vida().caido && cheb(a.w.x, a.w.z, z.x, z.z) <= z.r) a.cura((z.cura / 100) * (CURA_ALIADO[this.ch.d.cls] ?? 1));
       const pega = this.pegos(z.x, z.z, z.r).filter((m) => !z.cruz || m.x === z.x || m.z === z.z);

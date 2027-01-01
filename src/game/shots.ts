@@ -48,6 +48,7 @@ function arrowGeo() {
   for (const a of [0, Math.PI / 2]) parts.push(paintGeo(new THREE.PlaneGeometry(0.13, 0.17).rotateX(Math.PI / 2).rotateZ(a).translate(0, 0, -0.25), "#f0ead8"));
   return mergeGeometries(parts)!;
 }
+const SEM_TIRO = new Set(["salto-cortante", "raizes", "martelo-luz", "ninar", "onda-som", "redemoinho-fogo"]); // o efeito delas já é a cena inteira
 const IVORY = "#efe4c8";
 // armadilha: arcos de ferro com espinhos em volta de uma chapa
 export function trapGeo() {
@@ -110,6 +111,16 @@ const asPecas = () => (pecas ??= {
   arrow: arrowGeo(), ball: new THREE.SphereGeometry(1, 14, 10), ice: new THREE.ConeGeometry(0.1, 0.62, 5).rotateX(Math.PI / 2), shaft: new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }), solid: animeMaterial({ char: true }),
   cravo: animeMaterial({ vertexColors: true }), made: {}, // o que fica fincado no chão usa o material do cenário (terra-fx.ts conta por quê)
 });
+// sino da vigília: dois postes, a travessa, e o sino solto no meio (ele balança sozinho)
+export function sinoVigiliaGeo() {
+  const W = "#8a6a44", D = "#5e4428", O = "#ffd76a", C = "#fff2c0", p: Prim[] = [ell([0, 0.03, 0], [0.46, 0.06, 0.3], "#b8b0a0", 0.02), cone([-0.42, 1.38, 0], [0.42, 1.38, 0], 0.045, 0.045, W, 0.01), cone([0, 1.38, 0], [0, 1.62, 0], 0.05, 0.012, O, 0.01), ell([0, 1.64, 0], [0.045, 0.045, 0.045], C, 0.004)];
+  for (const q of [1, -1]) p.push(cone([q * 0.36, 0, 0], [q * 0.34, 1.4, 0], 0.06, 0.05, W, 0.012), cone([q * 0.35, 0.2, 0], [q * 0.35, 0.28, 0], 0.075, 0.075, D, 0.006), ell([q * 0.43, 1.38, 0], [0.055, 0.055, 0.055], O, 0.006), cone([q * 0.35, 1.05, 0], [q * 0.16, 1.36, 0], 0.03, 0.026, D, 0.008));
+  return sculpt(p, 0.032);
+}
+const sinoGeo = () => sculpt([cone([0, -0.02, 0], [0, -0.16, 0], 0.07, 0.15, "#ffd76a", 0.03), cone([0, -0.16, 0], [0, -0.46, 0], 0.15, 0.22, "#ffcf58", 0.03), ring([0, -0.47, 0], 0.235, 0.03, "#fff2c0", 0.01), ring([0, -0.3, 0], 0.185, 0.014, "#c8902a", 0.006), ell([0, -0.52, 0], [0.06, 0.07, 0.06], "#8a6a30", 0.01), ring([0, 0.02, 0], 0.045, 0.016, "#c8902a", 0.004)], 0.026);
+// falcão: o corpo numa peça, cada asa noutra, com o eixo no ombro
+const falcaoGeo = () => sculpt([ell([0, 0, 0], [0.085, 0.08, 0.17], "#a87a4c", 0.03), ell([0, -0.03, 0.05], [0.07, 0.06, 0.12], "#f0e0c0", 0.02), ell([0, 0.05, 0.19], [0.062, 0.06, 0.068], "#8a5e38", 0.02), cone([0, 0.045, 0.24], [0, 0.015, 0.31], 0.024, 0.004, "#ffcf58", 0.004), ...[1, -1].flatMap((q) => [ell([q * 0.036, 0.07, 0.23], [0.012, 0.012, 0.012], "#1a1410", 0.001), cone([q * 0.03, -0.06, 0], [q * 0.035, -0.13, -0.05], 0.014, 0.006, "#ffcf58", 0.004)]), ...[-0.05, 0, 0.05].map((x) => cone([x * 0.5, 0.0, -0.14], [x * 2, 0.0, -0.4], 0.035, 0.018, x ? "#8a5e38" : "#c09a68", 0.01))], 0.02);
+const asaGeo = (q: number) => sculpt([cone([0, 0, 0.03], [q * 0.24, 0.02, 0.06], 0.045, 0.034, "#a87a4c", 0.012), cone([q * 0.24, 0.02, 0.06], [q * 0.5, 0, -0.04], 0.034, 0.012, "#8a5e38", 0.012), ...[0, 1, 2, 3, 4, 5].map((i) => cone([q * (0.06 + i * 0.08), 0, 0.03], [q * (0.08 + i * 0.1), -0.01, -0.2 - (i < 3 ? i * 0.02 : (5 - i) * 0.03)], 0.03, 0.012, i % 2 ? "#6a4628" : "#d0aa78", 0.008))], 0.018);
 export class Shots {
   private list: Shot[] = [];
   private props = new Map<number, THREE.Mesh>();
@@ -120,6 +131,34 @@ export class Shots {
   private cravo = this.geo.cravo;
   private made = this.geo.made;
   private time = 0;
+  // o que anda com a pessoa: o martelo de luz que dá voltas e o falcão
+  private malho: THREE.Group | null = null;
+  private ave: { g: THREE.Group; asas: THREE.Object3D[]; t: number; alvo: (() => THREE.Vector3) | null; de: THREE.Vector3 } | null = null;
+  mergulha(alvo: () => THREE.Vector3) { if (this.ave) (this.ave.t = 0), (this.ave.alvo = alvo), this.ave.de.copy(this.ave.g.position); }
+  private companhia(dt: number) {
+    const W = this.world, vivo = !W.me.dead, gira = vivo && !!W.buff("martelo-orbital"), voa = vivo && !!W.buff("falcao");
+    if (gira && !this.malho) { const g = (this.malho = new THREE.Group()), m = new THREE.Mesh(geoOf("malho"), this.solid), h = this.glow("#ffd45a", 0.3); m.rotation.z = Math.PI / 2, m.position.set(0, 0, 0), m.scale.setScalar(0.72), (h.children[0].visible = false), h.position.set(-0.17, 0, 0), g.add(m, h), this.scene.add(g); }
+    if (this.malho) {
+      this.malho.visible = gira;
+      if (gira) { // uma volta por segundo: é o passo em que a regra bate
+        const a = this.time * Math.PI * 2, r = 1.7; this.malho.position.set(this.me.x + Math.cos(a) * r, 0.95 + Math.sin(a * 2) * 0.1, this.me.z + Math.sin(a) * r), (this.malho.rotation.y = -a), (this.malho.children[0].rotation.x = this.time * 9);
+        for (let i = 0; i < 2; i++) this.vfx.spark({ pos: this.malho.position.clone().add(r3(0.3)), vel: new THREE.Vector3(Math.sin(a) * 1.5, 0.2, -Math.cos(a) * 1.5), color: "#ffffff", color2: "#ffcf5a", life: 0.42, size: 6, drag: 1 });
+      }
+    }
+    if (voa && !this.ave) { const g = new THREE.Group(), asas = [1, -1].map((q) => { const m = new THREE.Mesh((this.made["asa" + q] ??= asaGeo(q)), this.solid); m.position.set(q * 0.06, 0.03, 0.02); return m; }); g.add(new THREE.Mesh((this.made.falcao ??= falcaoGeo()), this.solid), ...asas), g.scale.setScalar(1.25), g.position.set(this.me.x, 5, this.me.z - 3), this.scene.add(g), (this.ave = { g, asas, t: 9, alvo: null, de: new THREE.Vector3() }); }
+    const A = this.ave;
+    if (!A) return;
+    A.g.visible = voa;
+    if (!voa) return void (A.alvo = null);
+    A.t += dt;
+    const a = this.time * 1.5, ronda = new THREE.Vector3(this.me.x + Math.cos(a) * 1.5, 2.5 + Math.sin(this.time * 2.2) * 0.16, this.me.z + Math.sin(a) * 1.5), era = A.g.position.clone();
+    let bate = 9, abre = 0.5;
+    if (A.alvo && A.t < 0.3) { const k = A.t / 0.3, fim = A.alvo(); A.g.position.lerpVectors(A.de, new THREE.Vector3(fim.x, 1.1, fim.z), k * k), (bate = 0), (abre = -0.5); }
+    else if (A.alvo && A.t < 0.85) A.g.position.lerp(ronda, 1 - Math.exp(-5 * dt)), (A.g.position.y += dt * 1.6), (bate = 20);
+    else (A.alvo = null), A.g.position.lerp(ronda, era.distanceTo(ronda) > 9 ? 1 : 1 - Math.exp(-4 * dt));
+    const d = A.g.position.clone().sub(era); if (d.lengthSq() > 1e-6) { const q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(d, new THREE.Vector3(), new THREE.Vector3(0, 1, 0))); A.g.quaternion.slerp(q, 1 - Math.exp(-10 * dt)); }
+    A.asas.forEach((m, i) => (m.rotation.z = (i ? -1 : 1) * (bate ? Math.sin(this.time * bate) * abre + 0.12 : 0.9), (m.rotation.y = bate ? 0 : (i ? -1 : 1) * -0.9)));
+  }
 
   constructor(private scene: THREE.Scene, private vfx: VFX, private world: MundoDosTiros, private me: THREE.Vector3) {
     this.wisp = this.glow("#d8a0ff", 0.1);
@@ -199,6 +238,7 @@ export class Shots {
   }
   // `vivo`: o inimigo que ela segue até cair
   lob(id: string, at: THREE.Vector3, t: number, vivo?: () => THREE.Vector3) {
+    if (SEM_TIRO.has(id)) return;
     const s = SKILL[id], fim = at.clone().setY(0.5), vai = () => { const q = vivo?.(); return q ? fim.setX(q.x).setZ(q.z) : fim; }, lead = Math.min(0.16, t * 0.55);
     if (id === "meteoro") {
       this.fire("rock", s.color, at.clone().add(new THREE.Vector3(-3.2, 9, -1.5)), () => vai().setY(0.3), 0.55, t - 0.55);
@@ -207,7 +247,7 @@ export class Shots {
   }
   // atravessa uma linha de quadrados
   line(id: string, tiles: THREE.Vector3[], pace: number) {
-    if (!tiles.length) return;
+    if (!tiles.length || SEM_TIRO.has(id)) return;
     const s = SKILL[id], end = tiles[tiles.length - 1].clone().setY(0.85), from = this.hand().setY(0.85);
     this.fire(id === "orbe" ? "orb" : "arrow", s.color, from, () => end, Math.max(0.12, pace * tiles.length), 0.16, { size: id === "orbe" ? 3.8 : 2.4, sai: id });
   }
@@ -229,7 +269,7 @@ export class Shots {
   }
 
   dispose() {
-    this.reset(), this.wisp.removeFromParent();
+    this.reset(), this.wisp.removeFromParent(), this.malho?.removeFromParent(), this.ave?.g.removeFromParent();
   }
   update(dt: number) {
     this.time += dt;
@@ -262,12 +302,13 @@ export class Shots {
       live.add(q.id);
       let m = this.props.get(q.id);
       if (!m) {
-        const g = (this.made[q.kind] ??= q.kind === "espinhos" ? trapGeo() : q.kind === "totem-guerra" ? totemGuerraGeo() : q.kind === "totem-pedra" ? totemPedraGeo() : totemGeo());
+        const g = (this.made[q.kind] ??= q.kind === "espinhos" ? trapGeo() : q.kind === "totem-guerra" ? totemGuerraGeo() : q.kind === "totem-pedra" ? totemPedraGeo() : q.kind === "sino-vigilia" ? sinoVigiliaGeo() : totemGeo());
         m = new THREE.Mesh(g, this.cravo);
         m.castShadow = m.receiveShadow = true;
         m.position.set(q.x, 0, q.z);
         this.scene.add(m);
         this.props.set(q.id, m);
+        if (q.kind === "sino-vigilia") { const b = new THREE.Mesh((this.made.sino ??= sinoGeo()), this.cravo); b.position.y = 1.3, (b.castShadow = true), m.add(b); }
       }
       const k = Math.min(1, q.age / 0.25), out = Math.min(1, q.t / 0.25);
       if (q.kind === "totem-guerra") {
@@ -282,12 +323,18 @@ export class Shots {
         m.position.y = -1.3 * (1 - k) - 1.4 * (1 - out) + pula * 0.5;
         m.rotation.z = pula * 0.06;
         m.scale.set(1.1 + pula * -0.05, 1.1 + pula * 0.08, 1.1);
+      } else if (q.kind === "sino-vigilia") {
+        m.position.y = -1.7 * (1 - k) - 1.8 * (1 - out);
+        // toca a cada dois segundos, no passo da regra: o balanço é mais forte logo depois do toque
+        const f = (q.age + 1.6) % 2; m.children[0].rotation.z = Math.sin(f * 7.5) * 0.55 * Math.exp(-f * 1.5);
+        const R = SKILL[q.kind].range! + 0.5, a = this.time * 0.9 + Math.random() * 6.28; if (Math.random() < dt * 24) this.vfx.spark({ pos: new THREE.Vector3(q.x + Math.cos(a) * R, 0.08, q.z + Math.sin(a) * R), vel: new THREE.Vector3(0, 0.5, 0), color: "#ffffff", color2: "#ffe9b0", life: 0.9, size: 4, drag: 1 });
       } else if (q.kind === "totem-brasa") {
         m.position.y = -1.1 * (1 - k) - 1.2 * (1 - out);
         if (Math.random() < dt * 34) this.vfx.spark({ pos: new THREE.Vector3(q.x + (Math.random() - 0.5) * 0.2, 1.15, q.z + (Math.random() - 0.5) * 0.2), vel: new THREE.Vector3((Math.random() - 0.5) * 0.3, 1.3, 0), color: "#ffd070", color2: "#e8480e", life: 0.4, size: 13, drag: 1, tipo: "chama" });
       } else m.scale.setScalar((0.6 + 0.4 * k) * 1.15);
     }
     for (const [id, m] of this.props) if (!live.has(id)) this.scene.remove(m), this.props.delete(id);
+    this.companhia(dt);
     // familiar: dá voltas devagar por cima do ombro
     const on = !!this.world.buff("familiar") && !this.world.me.dead;
     this.wisp.visible = on;

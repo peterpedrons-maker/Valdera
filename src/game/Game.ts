@@ -1389,7 +1389,7 @@ export class Game {
       this.cena.apoio(e.id, o ?? me, !e.em);
       if (e.n) this.overlay.damage(this.head(o ?? me, 1.9), "+" + e.n, "heal");
     } else if (e.k === "costas") this.cena.costas(e.mob.pos as THREE.Vector3);
-    else if (e.k === "pulso") this.cena.pulso(e.id, this.pos, new THREE.Vector3(e.x, 0, e.z), e.mob ? (e.mob.pos as THREE.Vector3) : null, W.me.facing, e.n);
+    else if (e.k === "pulso") e.id === "falcao" && e.mob && this.shots.mergulha(() => e.mob!.pos as THREE.Vector3), this.cena.pulso(e.id, this.pos, new THREE.Vector3(e.x, 0, e.z), e.mob ? (e.mob.pos as THREE.Vector3) : null, W.me.facing, e.n);
     else if (e.k === "triz") {
       this.cena.triz(me, (e.mob.pos as THREE.Vector3).clone().setY(0));
       this.overlay.damage(this.head(me, 1.9), "por um triz!", "miss");

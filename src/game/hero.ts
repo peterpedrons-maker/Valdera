@@ -29,7 +29,7 @@ const LEGS = ["thighL", "shinL", "footL", "toeL", "thighR", "shinR", "footR", "t
 const BANK = new THREE.Quaternion(), AXZ = new THREE.Vector3(0, 0, 1), AXX = new THREE.Vector3(1, 0, 0), AXY = new THREE.Vector3(0, 1, 0), UP = new THREE.Vector3(0, 1, 0);
 
 const TAMPO_Q = new THREE.Quaternion(), TAMPO_N = new THREE.Vector3();
-const GIRA = new Set(["giro", "redemoinho"]);
+const GIRA = new Set(["giro", "redemoinho", "furacao"]);
 export class Hero {
   rig = new Rig({ parts: EMPTY_PARTS, weapon: "greatsword", face: true });
   private anim = new Animator(this.rig.bones);
