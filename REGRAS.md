@@ -533,7 +533,7 @@ Além da passiva, algumas habilidades mexem com a mecânica da classe (números 
 | Bardo | Rufo | A canção que saiu ecoa por mais 5 s |
 
 **Onde aparece:** barra ou cinco losangos **embaixo da vida**, no quadro do personagem (Ímpeto no lugar da mana, Fúria numa barra fina, Juramento e Mira em
-losangos). O que mora no inimigo aparece embaixo da vida **dele**: brechas e elementos. Nada desenhado solto no meio da tela nem em cima dos atalhos.
+losangos). O que mora no inimigo aparece só nele, embaixo da vida: brechas e elementos. Nada desenhado solto no meio da tela nem em cima dos atalhos.
 
 **Guerreiro sem mana:** ataque gasta Ímpeto; o que defende, provoca, salva ou dura minutos é de graça, pra nunca faltar na hora do aperto. O preço não sobe com o
 nível da habilidade. Mana e recuperação de mana no equipamento dele viram vida e recuperação de vida (`statsDe`, em `stats.ts`), e poção de mana não faz nada.

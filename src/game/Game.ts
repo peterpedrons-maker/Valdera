@@ -1694,14 +1694,13 @@ export class Game {
     this.refresh();
     this.applyLook();
   }
-  // o que a classe junta: Fúria, Ímpeto cheio, Juramento, Mira; e as brechas, que moram no alvo, contadas aqui também pra ninguém tirar o olho do personagem
+  // o que a classe junta em si: Fúria, Ímpeto cheio, Juramento, Mira. As brechas do Ladino moram no inimigo, e só nele aparecem (dono, 01/01/2027)
   private junto(): Junto | null {
-    const c = this.ch.d.cls, W = this.world, q = W.mec.hud(), t = W.target && W.target.sim.state !== "dead" ? W.target : null;
+    const c = this.ch.d.cls, W = this.world, q = W.mec.hud();
     if (c === "barbaro") return { cls: c, k: W.mec.n / 100, cheia: W.mec.n >= 90 };
     if (c === "guerreiro") return W.mec.cheia ? { cls: "impeto", k: 1, cheia: true } : null; // a barra dele é a do lugar da mana: aqui só o aviso de cheia
     if (c === "paladino") return { cls: c, n: q?.n ?? 0, cheia: (q?.n ?? 0) >= 4 };
     if (c === "cacador") return { cls: c, n: q?.n ?? 0, cheia: (q?.n ?? 0) >= 5 };
-    if (c === "ladino") { const n = t ? this.noAlvo(t) ?? 0 : 0; return { cls: c, n, cheia: n >= 5 }; }
     return null;
   }
   private vultos = new Set<number>(); // os rivais à vista
