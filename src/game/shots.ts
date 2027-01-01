@@ -138,7 +138,7 @@ export class Shots {
   mergulha(alvo: () => THREE.Vector3) { if (this.ave) (this.ave.t = 0), (this.ave.alvo = alvo), this.ave.de.copy(this.ave.g.position); }
   private lobos: Lobos | null = null;
   // o lobo (e a matilha) vai pra cima do alvo: a regra avisa a cada mordida
-  morde(alvo: () => THREE.Vector3, todos: boolean) { this.lobos?.morde(alvo, todos); }
+  morde(alvo: () => THREE.Vector3, todos: boolean, raio?: number) { this.lobos?.morde(alvo, todos, raio); }
   private companhia(dt: number) {
     const W = this.world, vivo = !W.me.dead, gira = vivo && !!W.buff("martelo-orbital"), voa = vivo && !!W.buff("falcao");
     if (W.ch.d.cls === "cacador") { const um = vivo && !!W.buff("lobo"), tres = vivo && !!W.buff("matilha"); if ((um || tres) && !this.lobos) this.lobos = new Lobos(this.scene, this.me); this.lobos?.update(dt, W.me.facing, um, tres); }

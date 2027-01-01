@@ -83,10 +83,10 @@ const L = "ladino" as const, C = "cacador" as const;
 export const NOVAS_CLASSICAS: Skill[] = [
   { id: "praga", name: "Praga", cls: L, group: "veneno", lv: 30, kind: "melee", so: true, mp: 20, cd: 14, power: 1.1, range: 1, val: [60, 100], valName: "Força do que passa", color: "#a4e04a", desc: "Causa {p} de dano, e todo veneno e sangramento do alvo passa pra quem estiver a até 3 quadrados dele, com {v} da força." },
   { id: "mirado", name: "Tiro Mirado", cls: C, group: "atirador", lv: 15, kind: "bolt", conj: 1.5, canta: true, so: true, mp: 20, cd: 9, power: 5.2, range: 7, color: "#fff0a8", desc: "Mira com calma e solta um tiro só: {p} de dano num alvo a até 7 quadrados." },
-  { id: "lobo", name: "Lobo", cls: C, group: "sombra", lv: 15, kind: "buff", mp: 20, cd: 10, dur: 600, val: [20, 38], valName: "Dano de cada mordida", color: "#b8c4d0", desc: "Chama o seu lobo, que fica com você por 10 minutos. Ele morde o seu alvo a cada 1,5 segundo, com {v} de dano, e segura cada inimigo novo por 4 segundos. Chefe ele só morde." },
-  { id: "uivo", name: "Uivo", cls: C, group: "sombra", lv: 18, kind: "buff", mp: 18, cd: 30, dur: 12, val: [12, 24], valName: "Dano a mais", color: "#a8c8f0", desc: "Por 12 segundos, você causa {v} a mais de dano, e o lobo morde em metade do tempo." },
+  { id: "lobo", name: "Lobo", cls: C, group: "sombra", lv: 15, kind: "buff", mp: 20, cd: 90, dur: 60, val: [32, 60], valName: "Dano de cada mordida", color: "#b8c4d0", desc: "Chama o seu lobo, que luta com você por 60 segundos: morde o seu alvo a cada 1,5 segundo, com {v} de dano. Inimigo nenhum ataca o lobo." },
+  { id: "uivo", name: "Uivo", cls: C, group: "sombra", lv: 18, kind: "buff", mp: 18, cd: 60, dur: 10, val: [22, 42], valName: "Dano a mais", color: "#a8c8f0", desc: "Por 10 segundos, você causa {v} a mais de dano, e o lobo morde em metade do tempo." },
   { id: "bote", name: "Bote do Lobo", cls: C, group: "sombra", lv: 40, kind: "bolt", so: true, mp: 20, cd: 18, power: 2.4, range: 7, stun: 2, color: "#d0d8e8", desc: "O lobo salta num alvo a até 7 quadrados e derruba ele por 2 segundos: {p} de dano." },
-  { id: "matilha", name: "Matilha", cls: C, group: "sombra", lv: 50, kind: "buff", mp: 30, cd: 60, dur: 12, power: 0.36, color: "#8fb0d8", desc: "Por 12 segundos, três lobos atacam tudo a até 2 quadrados do seu alvo: {p} de dano por segundo em cada inimigo." },
+  { id: "matilha", name: "Matilha", cls: C, group: "sombra", lv: 50, kind: "buff", mp: 30, cd: 75, dur: 12, power: 0.45, color: "#8fb0d8", desc: "Por 12 segundos, três lobos atacam tudo a até 2 quadrados do seu alvo: {p} de dano por segundo em cada inimigo." },
 ];
 // põe cada classe refeita no molde: o nível e o grupo novos, e as que ficaram de fora marcadas como `velha` (continuam existindo pras regras, mas ninguém aprende)
 export function noMolde(l: Skill[]): Skill[] {
@@ -106,5 +106,5 @@ export const passivasDe = (cls: ClassId, sub: PathId | null | undefined, nivel: 
 export const abrePassiva = (cls: ClassId, sub: PathId, id: string) => MOLDE[cls]?.sub[sub]?.pas.find((p) => p[0] === id)?.[1];
 export const subDa = (cls: ClassId, sub: unknown): PathId | null => (typeof sub === "string" && Object.prototype.hasOwnProperty.call(MOLDE[cls]?.sub ?? {}, sub) ? (sub as PathId) : null);
 export const precoSub = (nivel: number) => 100 * nivel; // ouro pra trocar de subclasse
-// o lobo: de quanto em quanto tempo morde, até onde vai, e quanto segura cada inimigo novo
-export const LOBO = { cada: 1.5, longe: 9, segura: 4, matilha: 1, volta: 2 };
+// o lobo: de quanto em quanto tempo morde, até onde vai, e quanto fica quando vem só pro Bote. Ele não segura inimigo nem é alvo de ninguém (pedido do dono, 01/01/2027)
+export const LOBO = { cada: 1.5, longe: 9, bote: 4, matilha: 1, volta: 2 };

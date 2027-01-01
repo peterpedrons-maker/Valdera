@@ -1,3 +1,4 @@
+import { corpoDe } from "./lobos";
 import { Terreno } from "./terreno";
 import { CHEGA_T, COVAS, CULTURA, MELHORA, MOVEIS, TERRENO, type Movel, type ObraT } from "../sim/data/terreno";
 import { HORA, cresceu, horasDe, pronta, querAgua, type Cova, type TerraVista } from "../sim/terreno";
@@ -1500,7 +1501,7 @@ export class Game {
       this.cena.apoio(e.id, o ?? me, !e.em);
       if (e.n) this.overlay.damage(this.head(o ?? me, 1.9), "+" + e.n, "heal");
     } else if (e.k === "costas") this.cena.costas(e.mob.pos as THREE.Vector3);
-    else if (e.k === "pulso") (e.id === "lobo" || e.id === "matilha") && e.mob && this.shots.morde(() => e.mob!.pos as THREE.Vector3, e.id === "matilha"), e.id === "falcao" && e.mob && this.shots.mergulha(() => e.mob!.pos as THREE.Vector3), this.cena.pulso(e.id, this.pos, new THREE.Vector3(e.x, 0, e.z), e.mob ? (e.mob.pos as THREE.Vector3) : null, W.me.facing, e.n);
+    else if (e.k === "pulso") (e.id === "lobo" || e.id === "matilha") && e.mob && this.shots.morde(() => e.mob!.pos as THREE.Vector3, e.id === "matilha", corpoDe(e.mob)), e.id === "falcao" && e.mob && this.shots.mergulha(() => e.mob!.pos as THREE.Vector3), this.cena.pulso(e.id, this.pos, new THREE.Vector3(e.x, 0, e.z), e.mob ? (e.mob.pos as THREE.Vector3) : null, W.me.facing, e.n);
     else if (e.k === "triz") {
       this.cena.triz(me, (e.mob.pos as THREE.Vector3).clone().setY(0));
       this.overlay.damage(this.head(me, 1.9), "por um triz!", "miss");

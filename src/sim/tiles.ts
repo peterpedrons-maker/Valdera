@@ -145,8 +145,6 @@ export interface Mob extends Walker {
   tauntT: number; // provocado: vem pra perto e não foge nem guarda distância
   lureT: number; // foi atrás do assobio: esqueceu de você
   convocou?: string; // mundo de teste: quem invocou este aqui
-  noLobo?: boolean; // é o lobo que está segurando: golpe não desfaz
-  viuLobo?: Set<string>; // de quem é o lobo que já segurou este aqui: uma vez cada
   engodo?: [number, number]; // está batendo na cópia que o Bardo deixou aqui
   bateu?: number; // quanto já tirou da sua vida nesta luta
   muteT: number; // calado: não usa golpes especiais
@@ -2364,7 +2362,7 @@ export class TileWorld {
     if (o.dreno && o.act && !o.act.done) this.ch.ganhaMp((this.ch.stats.mpMax * o.dreno) / 100), this.events.push({ k: "pulso", id: "dreno-arcano", x: m.x, z: m.z, mob: m });
     // O Último Turno: o quinto golpe automático bate de novo
     if (o.auto && this.ch.poder === "turno" && ++this.turno >= 5) (this.turno = 0), this.events.push({ k: "poder", id: "turno", mob: m }), this.pendingHit.push({ mob: m, t: 0.14, power: 1, act: { done: true } });
-    if (m.lureT > 0 && !m.noLobo) (m.lureT = 0), (m.repath = 0); // doeu: lembrou de você
+    if (m.lureT > 0) (m.lureT = 0), (m.repath = 0); // doeu: lembrou de você
     if (!o.sure && !eles) B.onHurt(this, m, !!o.act, o.isca);
     if (r.crit && this.ch.passive("olho")) this.teach("olho", m);
     if (this.buff("sede-guerra")) this.leech += r.dmg * this.val("sede-guerra");
@@ -2513,9 +2511,9 @@ export class TileWorld {
   }
 
   // veneno que pula pra quem está perto e ainda não tem
-  // o lobo volta pro lado de quem o chamou, com a força da habilidade dele
-  private chamaLobo() { const s = SKILL.lobo, n = this.ch.skillLv("lobo"); if (n) this.buffs.push({ id: "lobo", name: s.name, t: s.dur!, max: s.dur!, v: skillVal(this.ch.comArma(s), n), pt: LOBO.cada }); }
-  // o lobo e a matilha: mordem o alvo, e o lobo segura cada inimigo novo. Ele não é um bicho do mapa: quem bate nele bate no lugar onde ele está
+  // o Bote sem o lobo por perto: ele vem, salta e vai embora
+  private chamaLobo() { const s = SKILL.lobo, n = this.ch.skillLv("lobo"); if (n) this.buffs.push({ id: "lobo", name: s.name, t: LOBO.bote, max: LOBO.bote, v: skillVal(this.ch.comArma(s), n), pt: LOBO.cada }); }
+  // o lobo e a matilha: mordem o alvo. Não são bichos do mapa: ninguém os ataca, e eles não seguram ninguém
   private lobos(dt: number, q: Mob | null) {
     const b = this.buff("lobo"), M = this.buff("matilha"), me = this.me, bom = (r: number) => !!q && q.sim.state !== "dead" && !q.sim.hide && !q.under && this.combatT > 0 && cheb(q.x, q.z, me.x, me.z) <= r;
     if (b && (b.pt = (b.pt ?? 0) - dt) <= 0) {
@@ -2524,10 +2522,6 @@ export class TileWorld {
         b.pt = LOBO.cada * (this.buff("uivo") ? 0.5 : 1);
         this.events.push({ k: "pulso", id: "lobo", x: q!.x, z: q!.z, mob: q! });
         this.pendingHit.push({ mob: q!, t: 0.28, power: b.v / 100, skill: true, odio: 0.3 });
-        if (!q!.gente && !q!.sim.tpl.boss && !q!.sim.tpl.t?.still && !(q!.tauntT > 0) && !(q!.viuLobo ??= new Set()).has(this.eu)) {
-          const c = DIRS.map(([i, j]): [number, number] => [q!.x + i, q!.z + j]).filter(([x, z]) => this.free(x, z) || (x === me.x && z === me.z)).sort((a, k) => Math.hypot(a[0] - me.x, a[1] - me.z) - Math.hypot(k[0] - me.x, k[1] - me.z))[0];
-          if (c) q!.viuLobo!.add(this.eu), (q!.lureT = LOBO.segura), (q!.engodo = c), (q!.noLobo = true), (q!.path = []), (q!.away = 0);
-        }
       }
     }
     if (M && (M.pt = (M.pt ?? 0) - dt) <= 0) {
@@ -3250,7 +3244,6 @@ export class TileWorld {
     m.tauntT -= dt;
     if (m.preso) m.preso = Math.max(0, m.preso - dt);
     m.lureT -= dt;
-    if (m.noLobo && m.lureT <= 0) (m.noLobo = false), (m.engodo = undefined), (m.repath = 0);
     m.muteT -= dt;
     for (const q of m.dots) {
       q.t -= dt;
@@ -3317,7 +3310,7 @@ export class TileWorld {
       // bate na cópia que o Bardo deixou
       if (m.engodo) {
         const [x, z] = m.engodo;
-        if (!m.noLobo && !this.props.some((p) => p.kind === "historia-pescador")) return void ((m.lureT = 0), (m.engodo = undefined), (m.repath = 0), this.setState(m, "recover"));
+        if (!this.props.some((p) => p.kind === "historia-pescador")) return void ((m.lureT = 0), (m.engodo = undefined), (m.repath = 0), this.setState(m, "recover"));
         this.face(m, x, z);
         if (cheb(m.x, m.z, x, z) > Math.max(2, (T?.range ?? 1))) return void this.setState(m, "chase");
         if (s.state === "strike") return void (s.t > 0.5 && this.setState(m, "windup"));
