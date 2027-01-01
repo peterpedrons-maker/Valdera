@@ -123,8 +123,8 @@ export function nextLevel(s: Skill, n: number): [string, string, string][] {
 
 export const PATHS: Partial<Record<ClassId, { id: PathId; name: string; short: string; art: "a" | "o" | "os"; text: string }[]>> = {
   guerreiro: [
-    { id: "lamina", name: "Caminho da Lâmina", short: "Lâmina", art: "a", text: "Mata mais rápido e limpa grupos. Aguenta menos." },
-    { id: "fortaleza", name: "Caminho da Fortaleza", short: "Fortaleza", art: "a", text: "Segura muitos inimigos e protege. Causa menos dano." },
+    { id: "lamina", name: "Gladiador", short: "Gladiador", art: "a", text: "O maior dano do Guerreiro. Sangra, corta em linha e acaba com quem está quase caindo." },
+    { id: "fortaleza", name: "Defensor", short: "Defensor", art: "a", text: "Puxa todo mundo pra si e aguenta. É quem segura a luta pro grupo." },
   ],
   paladino: [
     { id: "cruzado", name: "Caminho do Cruzado", short: "Cruzado", art: "o", text: "Luta com a luz: acerta de longe, em leque e com a lâmina acesa." },
@@ -139,8 +139,8 @@ export const PATHS: Partial<Record<ClassId, { id: PathId; name: string; short: s
     { id: "totem", name: "Caminho do Totem", short: "Totem", art: "o", text: "Finca totens, chama o urso e atordoa quem chega perto. Aguenta mais." },
   ],
   mago: [
-    { id: "elemental", name: "Caminho dos Elementos", short: "Elementos", art: "os", text: "Fogo, gelo e raio em área. O maior estrago do jogo, com a menor vida." },
-    { id: "arcano", name: "Caminho Arcano", short: "Arcano", art: "o", text: "Prende, controla e luta com um familiar do lado." },
+    { id: "elemental", name: "Elementalista", short: "Elementalista", art: "os", text: "Fogo, gelo e raio em área. Junta elementos e acerta muitos de uma vez." },
+    { id: "arcano", name: "Arcanista", short: "Arcanista", art: "o", text: "Aperta num inimigo só, com um familiar do lado. Prende, corta golpes e acaba com quem está quase caindo." },
   ],
   clerigo: [
     { id: "luz", name: "Caminho da Luz", short: "Luz", art: "a", text: "A maior cura do jogo. Ninguém cai enquanto você está de pé." },

@@ -35,11 +35,11 @@ type D = Omit<Dom, "cls" | "via">;
 const arvore = (cls: ClassId, via: PathId, m: Dom, ...l: D[]): Dom[] => [m, ...l.map((d) => ({ cls, via, ...d }))];
 
 export const DONS: Dom[] = [
-  ...arvore("guerreiro", "lamina", maestria("guerreiro", "lamina", "Maestria da Lâmina", "#ff9a6a", { alabarda: "Alabarda", gemeas: "Espadas Gêmeas" }),
+  ...arvore("guerreiro", "lamina", maestria("guerreiro", "lamina", "Maestria do Gladiador", "#ff9a6a", { alabarda: "Alabarda", gemeas: "Espadas Gêmeas" }),
     { id: "ritmo-batalha", lv: 20, name: "Ritmo de Batalha", color: "#ffb27a", val: [0.8, 1.4, 2], selo: true, desc: "Cada golpe ou habilidade que acerta deixa você {v} mais forte, até cinco vezes. Quatro segundos sem acertar, e o ritmo se perde." },
     { id: "corte-fundo", lv: 30, name: "Corte Fundo", color: "#ff6a5a", val: [12, 24, 36], desc: "Seus sangramentos duram {v} a mais, e cada segundo a mais também fere.", mod: (s, v) => (s.dot && s.dur ? { dot: s.dot * (1 + v / 100), dur: Math.round(s.dur * (1 + v / 100) * 10) / 10 } : null) },
     { id: "sem-descanso", lv: 40, name: "Sem Descanso", color: "#ffd08a", val: [0.5, 1, 1.5], un: " s", desc: "Cada inimigo que você derruba adianta todas as suas recargas em {v}." }),
-  ...arvore("guerreiro", "fortaleza", maestria("guerreiro", "fortaleza", "Maestria da Fortaleza", "#9ab8e0", { montante: "Montante", longa: "Espada e Broquel" }),
+  ...arvore("guerreiro", "fortaleza", maestria("guerreiro", "fortaleza", "Maestria do Defensor", "#9ab8e0", { montante: "Montante", longa: "Espada e Broquel" }),
     { id: "postura-firme", lv: 20, name: "Postura Firme", color: "#a8c8f0", val: [10, 20, 30], desc: "Atordoamento, lentidão e prisão duram {v} menos em você." },
     { id: "mao-pesada", lv: 30, name: "Mão Pesada", color: "#d8b890", val: [3, 6, 9], desc: "Suas habilidades de um alvo só batem {v} mais forte.", mod: (s, v) => (s.power && ["melee", "rush", "bolt"].includes(s.kind) && !s.bounce ? mais(s, v) : null) },
     { id: "cercado", lv: 40, name: "Cercado", color: "#8aa8d8", val: [1, 1.6, 2.2], desc: "Cada inimigo a até 2 quadrados tira {v} do dano que você recebe, até cinco inimigos." }),
@@ -68,11 +68,11 @@ export const DONS: Dom[] = [
     { id: "elo-totens", lv: 20, name: "Elo dos Totens", color: "#c8a868", val: [15, 30, 45], desc: "Seus totens e os Espíritos do Mato ficam {v} mais tempo.", mod: (s, v) => ((s.kind === "totem" || s.id === "espiritos") && s.dur ? { dur: Math.round(s.dur * (1 + v / 100)) } : null) },
     { id: "couro-bicho", lv: 30, name: "Couro de Bicho", color: "#b88a5a", val: [2, 4, 6], desc: "{v} a mais de vida máxima." },
     { id: "passo-gigante", lv: 40, name: "Passo do Gigante", color: "#9ab878", val: [1, 1.6, 2.2], un: " s", desc: "Suas habilidades em área deixam os inimigos lentos por {v}." }),
-  ...arvore("mago", "elemental", maestria("mago", "elemental", "Maestria Elemental", "#ff8a3a", { foice: "Foice Arcana", varinha: "Varinha e Orbe" }),
+  ...arvore("mago", "elemental", maestria("mago", "elemental", "Maestria do Elementalista", "#ff8a3a", { foice: "Foice Arcana", varinha: "Varinha e Orbe" }),
     { id: "faisca", lv: 20, name: "Faísca", color: "#ffb03a", val: [8, 16, 24], desc: "As reações entre elementos causam {v} a mais de dano." },
     { id: "tres-elementos", lv: 30, name: "Três Elementos", color: "#ffe86a", val: [8, 13, 18], selo: true, desc: "Fogo, gelo e raio, um atrás do outro em qualquer ordem: a próxima magia sai {v} mais forte." },
     { id: "calor", lv: 40, name: "Calor", color: "#ff6a2a", val: [12, 24, 36], desc: "Crítico de magia deixa o alvo queimando: mais {v} de dano em 4 segundos." }),
-  ...arvore("mago", "arcano", maestria("mago", "arcano", "Maestria Arcana", "#c070ff", { cajado: "Cajado", tomo: "Varinha e Tomo" }),
+  ...arvore("mago", "arcano", maestria("mago", "arcano", "Maestria do Arcanista", "#c070ff", { cajado: "Cajado", tomo: "Varinha e Tomo" }),
     { id: "memoria", lv: 20, name: "Memória", color: "#8ab0ff", val: [4, 8, 12], desc: "Suas habilidades gastam {v} menos mana.", mod: (s, v) => (s.mp ? { mp: s.mp * (1 - v / 100) } : null) },
     { id: "mente-rapida", lv: 30, name: "Mente Rápida", color: "#b0a0ff", val: [4, 8, 12], desc: "Você conjura {v} mais depressa.", mod: (s, v) => (s.conj ? { conj: s.conj * (1 - v / 100) } : null) },
     { id: "familiar-fiel", lv: 40, name: "Familiar Fiel", color: "#d8a0ff", val: [12, 24, 36], desc: "O Familiar bate {v} mais forte, e fica esse tanto a mais.", mod: (s, v) => (s.id === "familiar" ? { ...vale(s, v), dur: Math.round((s.dur ?? 0) * (1 + v / 100)) } : null) }),

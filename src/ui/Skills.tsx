@@ -130,8 +130,8 @@ function EscolheSub({ game, ver, feito }: { game: P["game"]; ver: (id: string) =
           <section key={p.id} className={sua ? "sua" : ""}>
             <h4>{p.name}</h4>
             <p>{p.text}</p>
-            <ul>{m.hab.map(([id, lv]) => <li key={id}><button onClick={() => (sfx.click(), ver(id))}><span className="pic"><Icon of="golpes" id={id} /></span><b>{SKILL[id].name}</b><small>{lv}</small></button></li>)}</ul>
             {sua ? <small className="good">É a sua subclasse.</small> : <Btn main disabled={!pode || d.gold < ouro} onClick={() => (sfx.click(), game.escolheSub(p.id, feito))}>{pode ? (ouro ? `Trocar por ${ouro.toLocaleString("pt-BR")} de ouro` : d.sub ? "Trocar para esta" : "Escolher") : `Abre no nível ${SUB_NV}`}</Btn>}
+            <ul>{m.hab.map(([id, lv]) => <li key={id}><button onClick={() => (sfx.click(), ver(id))}><span className="pic"><Icon of="golpes" id={id} /></span><b>{SKILL[id].name}</b><small>{lv}</small></button></li>)}</ul>
           </section>
         );
       })}

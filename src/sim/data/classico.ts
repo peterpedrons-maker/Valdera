@@ -36,6 +36,34 @@ export const MOLDE: Partial<Record<ClassId, Molde>> = {
       },
     },
   },
+  guerreiro: {
+    base: [["brutal", 1], ["investida", 1], ["giro", 4], ["grito", 5], ["peso-ferro", 7], ["provocar", 9], ["rasteira", 11], ["abrir-guarda", 13]],
+    treino: ["aparar", "armadura"],
+    sub: {
+      lamina: {
+        hab: [["triplo", 15], ["golpe-armado", 18], ["sangria", 22], ["linha", 26], ["salto-cortante", 30], ["sede", 40], ["golpe-misericordia", 50]],
+        pas: [["maestria-lamina", [15, 25, 35]], ["ritmo-batalha", [20, 30, 40]]],
+      },
+      fortaleza: {
+        hab: [["ombro", 15], ["chamado", 18], ["pele", 22], ["abalo", 26], ["lamina-cravada", 30], ["folego", 40], ["muralha", 50]],
+        pas: [["maestria-fortaleza", [15, 25, 35]], ["cercado", [20, 30, 40]]],
+      },
+    },
+  },
+  mago: {
+    base: [["dardo", 1], ["nova", 1], ["passo-arcano", 1], ["escudo-magico", 3], ["bola", 5], ["raios", 8], ["runa-partilhada", 11], ["peso-ar", 13]],
+    treino: ["concentracao", "ponto-fraco"],
+    sub: {
+      elemental: {
+        hab: [["redemoinho-fogo", 15], ["meteoro", 18], ["geada", 22], ["contagio", 26], ["prisma", 30], ["brasa-viva", 40], ["tempestade-raios", 50]],
+        pas: [["maestria-elemental", [15, 25, 35]], ["faisca", [20, 30, 40]]],
+      },
+      arcano: {
+        hab: [["familiar", 15], ["orbe", 18], ["dreno-arcano", 22], ["prisao", 26], ["contra-magia", 30], ["eco", 40], ["cinzas", 50]],
+        pas: [["maestria-arcano", [15, 25, 35]], ["familiar-fiel", [20, 30, 40]]],
+      },
+    },
+  },
 };
 export const ehClassica = (cls: ClassId) => !!MOLDE[cls];
 // o que muda nas que já existiam, quando entram no molde
@@ -45,6 +73,10 @@ const MUDA: Record<string, Muda> = {
   "frasco-verde": { name: "Nuvem Verde", r: 2, cd: 20, dur: 6, power: 0.4, desc: "Cria uma nuvem de veneno de 5 × 5 por 6 segundos, a até 5 quadrados: {p} de dano por segundo, e quem está nela anda 40% mais devagar." },
   "tiro-leque": { power: 2.1 },
   ricochete: { power: 1.25 },
+  // Guerreiro: o Gladiador aperta mais num inimigo só
+  triplo: { power: 0.98 }, sangria: { power: 1.7 }, "golpe-armado": { cd: 11 },
+  // Mago: as mesmas magias, com menos espera entre as de área, já que agora são menos
+  bola: { cd: 7 }, raios: { cd: 8 }, "redemoinho-fogo": { power: 2.6, cd: 11 }, meteoro: { power: 4, cd: 13 }, geada: { power: 0.5, cd: 14 }, orbe: { cd: 8 }, "dreno-arcano": { power: 2.1, cd: 9 },
   explosiva: { power: 1.65,  desc: "A flecha explode numa área de 3 × 3, no lugar que você apontar: {p} de dano." },
 };
 const L = "ladino" as const, C = "cacador" as const;
