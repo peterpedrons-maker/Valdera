@@ -6,11 +6,14 @@ export type ClassId = "guerreiro" | "paladino" | "cacador" | "barbaro" | "mago" 
 // (a segunda linha é a outra arma de cada classe: daikatana, maça, dois machados, besta, varinha com orbe)
 export type WeaponModel = "greatsword" | "sword" | "axe" | "bow" | "staff"
   | "katana" | "mace" | "axes" | "crossbow" | "wand" | "crozier" | "bell" | "lute" | "flute" | "daggers" | "claws"
-  // a de uma mão (ou a de duas, no Paladino) que veio depois: espada longa, martelo de guerra, machado de mão, espada curta, besta de mão, trompa
-  | "longsword" | "warhammer" | "handaxe" | "shortsword" | "handbow" | "horn";
-// o que vai na mão esquerda de quem luta com arma de uma mão
-export type OffModel = "escudo" | "broquel" | "machadinha" | "aparo" | "aljava" | "orbe" | "livro" | "tamboril";
-export const OFFS: OffModel[] = ["escudo", "broquel", "machadinha", "aparo", "aljava", "orbe", "livro", "tamboril"];
+  // as que vieram depois (ARMAS-MAOS.md): espada longa, martelo de guerra, espada curta, alabarda, duas espadas, mangual, duas bestas leves, clava, foice, estandarte, maracas
+  // (a katana ficou guardada pro Samurai: nenhum item usa)
+  | "longsword" | "warhammer" | "shortsword" | "halberd" | "twinswords" | "flail" | "handbows" | "club" | "scythe" | "banner" | "maracas";
+// como a arma ocupa as mãos
+export type Maos = "duas" | "par" | "conjunto";
+// o que vai na mão esquerda quando a arma é um conjunto (ou a adaga da Espada e Adaga)
+export type OffModel = "escudo" | "broquel" | "aparo" | "orbe" | "livro" | "tomo" | "relicario" | "lanterna";
+export const OFFS: OffModel[] = ["escudo", "broquel", "aparo", "orbe", "livro", "tomo", "relicario", "lanterna"];
 // o desenho da mão esquerda num número só: o tipo vezes dez mil, mais a variante do tema (o escudo é o zero, como sempre foi)
 export const offDe = (m: OffModel, v: number) => OFFS.indexOf(m) * 10000 + v;
 export type Primary = "vit" | "int" | "for" | "des";
@@ -45,7 +48,7 @@ export type Tier = "baixo" | "medio" | "alto" | "altissimo" | "supremo";
 // material que se coleta: seis graus, um a cada dez níveis (data/oficios.ts). `baixo`, `medio` e `alto` já existiam, e quem tinha guardado continua tendo
 export type Grau = "cru" | "baixo" | "medio" | "frio" | "alto" | "topo";
 
-export type EquipSlot = "weapon" | "offhand" | "head" | "chest" | "shoulders" | "hands" | "legs" | "feet" | "back" | "neck" | "ring1" | "ring2" | "ring3" | "ring4" | "ear1" | "ear2" | "wrist1" | "wrist2";
+export type EquipSlot = "weapon" | "head" | "chest" | "shoulders" | "hands" | "legs" | "feet" | "back" | "neck" | "ring1" | "ring2" | "ring3" | "ring4" | "ear1" | "ear2" | "wrist1" | "wrist2";
 // as peças de armadura, que mudam o corpo e têm refino e encaixe
 export type ArmorSlot = "head" | "chest" | "shoulders" | "hands" | "legs" | "feet";
 

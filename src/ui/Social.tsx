@@ -18,7 +18,7 @@ import { sfx } from "@/game/audio";
 import type { Game, Hud } from "@/game/Game";
 import { Brasao } from "./Brasao";
 import { Btn, Coins, Icon, Slot, Win, tipFor } from "./kit";
-import { ItemInfo, Comparada, DuasMaos, SLOT_NAME, ocupaAsDuas } from "./Windows";
+import { ItemInfo, Comparada, SLOT_NAME } from "./Windows";
 
 // SOCIAL (SOCIAL.md): grupo, procurar grupo, amigos, guilda e ranking numa janela só (as masmorras de grupo têm a delas: Masmorras.tsx); e as peças soltas: painel do grupo, jogador clicado, convites, dado,
 // troca, barraca e inspeção. Nada aqui decide nada: tudo é pedido à Central (`game.pedeSocial`) e a resposta volta em `hud.social`.
@@ -498,7 +498,7 @@ export function BarracaDele({ game, hud, id, close }: P & { id: string; close: (
 
 // ------------------------------------------------------------------ inspecionar
 // inspecionar: o boneco dele vestido, cada peça no lugar, e a ficha da que estiver escolhida ao lado (no toque não há mouse pra passar por cima)
-const ESQ: EquipSlot[] = ["head", "shoulders", "chest", "hands"], DIR: EquipSlot[] = ["weapon", "offhand", "legs", "feet"], JOIAS: EquipSlot[] = ["back", "neck", "ear1", "ear2", "wrist1", "ring1", "ring2", "ring3", "ring4", "wrist2"];
+const ESQ: EquipSlot[] = ["head", "shoulders", "chest", "hands"], DIR: EquipSlot[] = ["weapon", "back", "legs", "feet"], JOIAS: EquipSlot[] = ["neck", "ear1", "ear2", "wrist1", "wrist2", "ring1", "ring2", "ring3", "ring4"];
 export function Inspecao({ game, hud, id, close }: P & { id: string; close: () => void }) {
   const f = game.social.C.contas.get(id)?.f, gu = game.social.brasaoDe(id), tela = useRef<HTMLCanvasElement>(null), yaw = useRef(0.35);
   const [vendo, setVendo] = useState<EquipSlot | null>(null), roupa = f ? Object.entries(f.equip).map(([k, i]) => k + i?.tpl + i?.refine).join() : "";
@@ -511,7 +511,7 @@ export function Inspecao({ game, hud, id, close }: P & { id: string; close: () =
   }, [game]);
   if (!f) return null;
   const gira = (e: PE) => { const x0 = e.clientX, y0 = yaw.current, move = (q: PointerEvent) => (yaw.current = y0 + (q.clientX - x0) * 0.014), up = () => (window.removeEventListener("pointermove", move), window.removeEventListener("pointerup", up)); window.addEventListener("pointermove", move), window.addEventListener("pointerup", up); };
-  const casa = (k: EquipSlot) => { const it = f.equip[k]; if (k === "offhand" && !it && ocupaAsDuas(f.equip.weapon)) return <DuasMaos key={k} arma={f.equip.weapon} />; return <Slot key={k} it={it} sel={vendo === k} hint={<small>{SLOT_NAME[k]}</small>} onDown={it ? () => (sfx.click(), setVendo(vendo === k ? null : k)) : undefined} tipNode={it ? () => <Comparada game={game} hud={hud} it={it} from="loja" /> : undefined} />; };
+  const casa = (k: EquipSlot) => { const it = f.equip[k]; return <Slot key={k} it={it} sel={vendo === k} hint={<small>{SLOT_NAME[k]}</small>} onDown={it ? () => (sfx.click(), setVendo(vendo === k ? null : k)) : undefined} tipNode={it ? () => <Comparada game={game} hud={hud} it={it} from="loja" /> : undefined} />; };
   const it = vendo && f.equip[vendo];
   return (
     <Win id="inspecao" title={f.nome} onClose={close} z={12} className={it ? "com-ficha" : ""}>

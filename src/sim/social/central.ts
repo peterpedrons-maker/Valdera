@@ -1,3 +1,4 @@
+import { trocaArma } from "../troca-armas";
 import { GRUPO_MIN, MODO } from "../data/grupo";
 import { ITEM_TPL } from "../data/items";
 import { INV_H, INV_W, addItem } from "../inventory";
@@ -790,5 +791,7 @@ export class Central {
     if (g.guerra) this.guerra.abre(g.guerra);
     this.seq = Math.max(this.seq, g.seq);
     if (g.leilao) (this.lotes = g.leilao.lotes.map((q) => { const { ate: _prazo, ...l } = q as Lote & { ate?: number }; return l; })) /* os de antes tinham prazo */, (this.cofreLeilao = g.leilao.cofre ?? 0), (this.gavetas = new Map(g.leilao.gavetas)), (this.seq = Math.max(this.seq, 1, ...this.lotes.map((q) => q.id + 1)));
+    for (const q of this.lotes) if (q.item) trocaArma(q.item); // peça anunciada antes de as armas mudarem
+    for (const g of this.gavetas.values()) for (const it of g.itens) trocaArma(it);
   }
 }

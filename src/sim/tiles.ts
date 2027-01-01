@@ -23,7 +23,6 @@ import { GRADE_NAME, CAPS } from "./stats";
 import { rollHit, type HitResult } from "./combat";
 import { type Fx, type Move, type Pool, type Special, type Status } from "./data/monsters";
 import { ESPERA_SELA, GOLPES_CAIR, JANELA_CAIR, TEMPO_MONTAR, montariaDe, type Montaria } from "./data/montarias";
-import { CLASSES } from "./data/classes";
 import { SORTE_GRUPO } from "./social/regras";
 import { DE_GRUPO, FIRME, LIMPA, forteEm, LARGO_MAX, largo, reparte, ECO, TREINO_HAB, SKILL, classSkills, skillDot, saltos, skillCd, skillConj, skillMp, skillPower, skillVal, trainCap, type Skill, type SkillKind } from "./data/skills";
 import { DA_CLASSE, atrasadas, rollDrops, type Drop } from "./loot";
@@ -494,7 +493,7 @@ export class TileWorld {
   // um golpe de outro jogador chegando: passa pelas mesmas defesas de um golpe de monstro. Devolve o que tirou de verdade
   private apanhaDe(de: TileWorld, r: HitResult): number {
     r.dmg = Math.max(r.miss ? 0 : 1, Math.round(r.dmg * forcaPvp(de.ch.d.cls, de.ch.d.level) * (this.st.expose ? 1.25 : 1)));
-    return Math.max(0, this.golpeado(this.A.vulto(de), r, !!CLASSES[de.ch.d.cls].magic));
+    return Math.max(0, this.golpeado(this.A.vulto(de), r, de.ch.magico));
   }
   passaDuelo(dt: number) {
     const d = this.duelo!, dois = [d.a, d.b];
@@ -1176,7 +1175,6 @@ export class TileWorld {
       const q = t;
       if (q && q.sim.state !== "dead" && q.sim.hp > q.sim.stats.hpMax * s.exec) return warn("Ele ainda aguenta. Só com menos de um quarto da vida.");
     }
-    if (s.shield && !this.ch.stats.block) return warn("Precisa de um escudo na mão.");
     if (id === "laminas-inquietas") return this.laminas(s, n, v, paga, t, warn);
     if (id === "estouro-furia" && this.mec.n < LEVA2.furia) return warn("Falta Fúria. Bata mais.");
     if (id === "acorde-final" && !this.cancao) return warn("Só com uma canção no ar.");
@@ -2191,7 +2189,7 @@ export class TileWorld {
     if (o.gasta && m.brecha) power *= 1 + POR_BRECHA * m.brecha; // Dança das Lâminas: quem está mais exposto sofre mais
     power *= B.taken(this, m) * (this.st.weak ? 0.75 : 1);
     if (!eles && !this.A.isolada) power *= acima(this.ch.d.level, m.sim.level).tira; // bicho muito acima do nível
-    const base = CLASSES[this.ch.d.cls].magic ? s.matk : s.atk;
+    const base = this.ch.magico ? s.matk : s.atk;
     const firme = o.act && !o.sure && o.crit === undefined ? this.mec.firme(m, o.act) : undefined;
     if (firme !== undefined) o = { ...o, crit: firme };
     // Compasso: cada quarto golpe. Ponto Vital: golpe final em quem está desprevenido

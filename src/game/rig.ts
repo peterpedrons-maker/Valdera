@@ -4,7 +4,7 @@ import { mergeGeometries, mergeVertices } from "three/examples/jsm/utils/BufferG
 import { animeMaterial } from "./materials";
 import { Face } from "./face";
 import { buildCrossbow, buildFoe, buildKatana, buildMace, buildOrb, buildTwinAxe, buildWand } from "./armas";
-import { livroTema, bainhaTema, buildEscudoTema, buildEsquerda, buildOrbTema, buildTema } from "./oficina-armas";
+import { livroTema, bainhaTema, buildEscudoTema, buildEsquerda, buildSolta, buildOrbTema, buildTema } from "./oficina-armas";
 import { box, charTex, cone, ell, markShiny, mirrorPrim, paint, ring, sculpt, shineOf, type Prim, type SculptOpts, type Spread } from "./sculpt";
 
 export type V3 = [number, number, number];
@@ -472,11 +472,11 @@ function bodyGeometry(def: BodyDef) {
 
 // ------------------------------------------------------------------ armas
 export type MainWeapon = "sword" | "greatsword" | "axe" | "bow" | "staff" | "crozier" | "lute" | "daggers";
-export type WeaponId = MainWeapon | "katana" | "mace" | "axes" | "crossbow" | "wand" | "bell" | "flute" | "claws" | "longsword" | "warhammer" | "handaxe" | "shortsword" | "handbow" | "horn";
-export const PARES = new Set<WeaponId>(["axes", "daggers", "claws"]); // uma em cada mão, a esquerda espelhada
+export type WeaponId = MainWeapon | "katana" | "mace" | "axes" | "crossbow" | "wand" | "bell" | "flute" | "claws" | "longsword" | "warhammer" | "shortsword" | "halberd" | "twinswords" | "flail" | "handbows" | "club" | "scythe" | "banner" | "maracas";
+export const PARES = new Set<WeaponId>(["axes", "daggers", "claws", "twinswords", "handbows", "maracas"]); // uma em cada mão, a esquerda espelhada
 // de que classe é cada arma, dito pela primeira arma dela
-export const MAIN_OF: Record<WeaponId, MainWeapon> = { greatsword: "greatsword", sword: "sword", axe: "axe", bow: "bow", staff: "staff", katana: "greatsword", mace: "sword", axes: "axe", crossbow: "bow", wand: "staff", crozier: "crozier", bell: "crozier", lute: "lute", flute: "lute", daggers: "daggers", claws: "daggers", longsword: "greatsword", warhammer: "sword", handaxe: "axe", shortsword: "daggers", handbow: "bow", horn: "lute" };
-const SO_TEMA = new Set<WeaponId>(["crozier", "bell", "lute", "flute", "daggers", "claws", "longsword", "warhammer", "handaxe", "shortsword", "handbow", "horn"]); // só existem em tema
+export const MAIN_OF: Record<WeaponId, MainWeapon> = { greatsword: "greatsword", sword: "sword", axe: "axe", bow: "bow", staff: "staff", katana: "greatsword", mace: "sword", axes: "axe", crossbow: "bow", wand: "staff", crozier: "crozier", bell: "crozier", lute: "lute", flute: "lute", daggers: "daggers", claws: "daggers", longsword: "greatsword", warhammer: "sword", shortsword: "daggers", halberd: "greatsword", twinswords: "greatsword", flail: "sword", handbows: "bow", club: "axe", scythe: "staff", banner: "crozier", maracas: "lute" };
+const SO_TEMA = new Set<WeaponId>(["crozier", "bell", "lute", "flute", "daggers", "claws", "longsword", "warhammer", "shortsword", "halberd", "twinswords", "flail", "handbows", "club", "scythe", "banner", "maracas"]); // só existem em tema
 const faixaBaixa = (v: number) => (v >= 30 ? v : 48 + Math.min(2, v));
 const BAINHA = new Set<WeaponId>(["sword", "katana", "longsword", "shortsword"]); // a bainha fica na cintura mesmo com a lâmina na mão
 const chaveBainha = (id: WeaponId, v: number) => (id === "katana" ? -v : id === "longsword" ? 1e6 + v : id === "shortsword" ? 2e6 + v : v);
@@ -959,10 +959,15 @@ export const WEAPON_INFO: Record<WeaponId, WeaponInfo> = {
   daggers: { hand: "handR", trail: [[0, 0, 0.12], [0, 0, 0.46]], grip: null, tip: [0, 0, 0.44] },
   longsword: { hand: "handR", trail: [[0, 0, 0.27], [0, 0, 0.97]], grip: null, tip: [0, 0, 0.97] },
   warhammer: { hand: "handR", trail: [[0, 0, 0.6], [0.16, 0, 0.84]], grip: [0, 0, -0.24], tip: [0.16, 0, 0.84] },
-  handaxe: { hand: "handR", trail: [[0, 0, 0.35], [0.2, 0, 0.45]], grip: null, tip: [0.15, 0, 0.45] },
   shortsword: { hand: "handR", trail: [[0, 0, 0.15], [0, 0, 0.6]], grip: null, tip: [0, 0, 0.59] },
-  handbow: { hand: "handR", trail: null, grip: null, tip: [0, 0.02, 0.31] },
-  horn: { hand: "handR", trail: null, grip: null, tip: [0, 0.18, 0.29] },
+  halberd: { hand: "handR", trail: [[0, 0, 0.8], [0.14, 0, 1.28]], grip: [0, 0, -0.3], tip: [0, 0, 1.3] },
+  twinswords: { hand: "handR", trail: [[0, 0, 0.22], [0, 0, 0.79]], grip: null, tip: [0, 0, 0.79] },
+  flail: { hand: "handR", trail: [[0, 0, 0.5], [0, 0, 0.86]], grip: [0, 0, -0.17], tip: [0, 0, 0.84] },
+  handbows: { hand: "handR", trail: null, grip: null, tip: [0, 0.02, 0.31] },
+  club: { hand: "handR", trail: [[0, 0, 0.5], [0, 0, 1.0]], grip: [0, 0, -0.2], tip: [0, 0, 0.98] },
+  scythe: { hand: "handR", trail: [[0.1, 0, 1.06], [0.56, 0, 0.72]], grip: [0, 0, -0.24], tip: [0.16, 0, 1.0] },
+  banner: { hand: "handR", trail: [[0, 0, 0.8], [0, 0, 1.18]], grip: [0, 0, -0.26], tip: [0, 0, 1.16] },
+  maracas: { hand: "handR", trail: [[0, 0, 0.16], [0, 0, 0.35]], grip: null, tip: [0, 0, 0.33] },
   claws: { hand: "handR", trail: [[-0.07, 0, 0.36], [0.07, 0, 0.38]], grip: null, tip: [0, 0, 0.4] },
 };
 
@@ -987,18 +992,18 @@ const STOW: Partial<Record<WeaponId, { bone: string; pos: V3; dir: V3; face: V3 
   bell: { bone: "hips", pos: [-0.21, 0.06, 0.05], dir: [-0.1, -0.96, -0.2], face: [1, 0, 0] },
   longsword: { bone: "hips", pos: [0.196, 0.085, 0.13], dir: [0.12, -0.58, -0.8], face: [1, 0, 0] },
   warhammer: { bone: "chest2", pos: [0.1, -0.2, -0.2], dir: [-0.42, 0.9, 0], face: [0, 0, -1] },
-  handaxe: { bone: "hips", pos: [0.215, 0.05, 0.02], dir: [0.14, -0.95, -0.28], face: [1, 0, 0] },
   shortsword: { bone: "hips", pos: [0.19, 0.07, 0.05], dir: [0.12, -0.8, -0.58], face: [1, 0, 0] },
-  handbow: { bone: "hips", pos: [-0.215, 0.05, 0.02], dir: [-0.12, -0.94, -0.3], face: [1, 0, 0] },
-  horn: { bone: "hips", pos: [-0.22, 0.02, 0.02], dir: [-0.08, 0.5, 0.86], face: [1, 0, 0] },
+  halberd: { bone: "chest2", pos: [0.03, -0.1, -0.205], dir: [0.4, 0.91, 0], face: [0, 0, -1] },
+  twinswords: { bone: "chest2", pos: [0.15, 0.2, -0.19], dir: [-0.5, -0.86, -0.03], face: [0, 0, -1] },
+  flail: { bone: "hips", pos: [0.235, 0.08, 0.0], dir: [0.12, -0.93, -0.35], face: [1, 0, 0] },
+  handbows: { bone: "hips", pos: [-0.215, 0.05, 0.02], dir: [-0.12, -0.94, -0.3], face: [1, 0, 0] },
+  club: { bone: "chest2", pos: [0.13, -0.24, -0.23], dir: [-0.42, 0.9, 0], face: [0, 0, -1] },
+  scythe: { bone: "chest2", pos: [0.05, -0.1, -0.2], dir: [0.3, 0.95, 0], face: [0, 0, -1] },
+  banner: { bone: "chest2", pos: [0.03, -0.08, -0.215], dir: [0.3, 0.95, 0], face: [0, 0, -1] },
+  maracas: { bone: "hips", pos: [-0.2, 0.06, 0.04], dir: [-0.12, -0.95, -0.2], face: [1, 0, 0] },
 };
-// a mão esquerda guardada: aljava nas costas, tamboril no cinto, machadinha e adaga no outro lado da cintura
-const GUARDA_ESQ: Record<number, { bone: string; pos: V3; dir: V3; face: V3 }> = {
-  2: { bone: "hips", pos: [-0.215, 0.05, 0.02], dir: [-0.14, -0.95, -0.28], face: [1, 0, 0] },
-  3: { bone: "hips", pos: [-0.19, 0.07, -0.01], dir: [-0.12, -0.84, -0.52], face: [1, 0, 0] },
-  4: { bone: "chest2", pos: [-0.05, -0.02, -0.27], dir: [-0.42, 0.9, -0.05], face: [0, 0, -1] },
-  7: { bone: "hips", pos: [0.31, -0.03, 0.03], dir: [0.42, 0.88, 0.2], face: [0, 0, -1] },
-};
+// a adaga de aparar guardada, no outro lado da cintura
+const GUARDA_ESQ: Record<number, { bone: string; pos: V3; dir: V3; face: V3 }> = { 2: { bone: "hips", pos: [-0.19, 0.07, -0.01], dir: [-0.12, -0.84, -0.52], face: [1, 0, 0] } };
 export const canStow = (id: WeaponId) => !!STOW[id];
 function stowQuat(dir: V3, face: V3) {
   const z = new THREE.Vector3(...dir).normalize();
@@ -1095,26 +1100,30 @@ export function offhandGeometry(id: WeaponId, variant = 0): Geo | null {
 // Peças de arma, uma a uma. Esculpir uma bainha leva 100 a 300 ms: no meio da luta (chefe chamando reforço, gente chegando
 // armada) isso parava a tela. PEDE_PECA é posto pelo escultor.ts e faz a escultura fora da linha principal; enquanto ela não
 // chega, a peça existe vazia, já no lugar certo.
-export type TipoPeca = "arma" | "outra" | "bainha" | "escudo";
+export type TipoPeca = "arma" | "outra" | "bainha" | "escudo" | "solta" | "corrente";
+const soltas = new Map<string, Geo>();
 export const PEDE_PECA: { f: null | ((t: TipoPeca, id: WeaponId, v: number, done: (g: Geo) => void, cena: boolean) => void) } = { f: null };
 const temOutra = (id: WeaponId, v: number) => id === "bell" || (!((!PARES.has(id) && id !== "wand") || (id === "wand" && v >= 10 && v < 30)) && v !== 22);
 const cachePeca = (t: TipoPeca, id: WeaponId, v: number): [Map<string | number, Geo>, string | number] =>
-  t === "arma" ? [weaponGeoCache, id + ":" + v] : t === "outra" ? [offCache, id + ":" + v] : t === "escudo" ? [shieldGeoCache as Map<string | number, Geo>, v]
+  t === "arma" ? [weaponGeoCache, id + ":" + v] : t === "outra" ? [offCache, id + ":" + v] : t === "escudo" ? [shieldGeoCache as Map<string | number, Geo>, v] : t === "solta" || t === "corrente" ? [soltas, `${t}:${id}:${v}`]
   : id === "katana" && !(v >= 30 && v < 900) ? [sayas as Map<string | number, Geo>, v] : [scabbards as Map<string | number, Geo>, chaveBainha(id, id === "longsword" || id === "shortsword" ? faixaBaixa(v) : v)];
-export const fazPeca = (t: TipoPeca, id: WeaponId, v: number): Geo => (t === "arma" ? weaponGeometry(id, v) : t === "outra" ? offhandGeometry(id, v)! : t === "escudo" ? shieldGeometry(v) : scabbardGeometry(id, v));
+export const fazPeca = (t: TipoPeca, id: WeaponId, v: number): Geo => (t === "arma" ? weaponGeometry(id, v) : t === "outra" ? offhandGeometry(id, v)! : t === "escudo" ? shieldGeometry(v) : t === "solta" || t === "corrente" ? soltaGeometry(t, id, v) : scabbardGeometry(id, v));
+function soltaGeometry(t: TipoPeca, id: WeaponId, v: number) { const k = `${t}:${id}:${v}`; let g = soltas.get(k); if (!g) soltas.set(k, (g = buildSolta(id, v, t === "corrente" ? 1 : 0))); return g; }
 export function guardaPeca(t: TipoPeca, id: WeaponId, v: number, g: Geo) { const [c, k] = cachePeca(t, id, v); c.has(k) || c.set(k, g); return c.get(k)!; }
 export const pecaPronta = (t: TipoPeca, id: WeaponId, v: number) => { const [c, k] = cachePeca(t, id, v); return c.get(k); };
 // as peças que uma arma (e o escudo) usa. O par de machados é o primeiro espelhado: sai na hora, da malha pronta
-// orbe (5) e livro (6) não ficam presos em lugar nenhum: boiam, como o par da varinha e da sineta sempre boiou
-const boia = (n: number | null) => tipoEsq(n) === 5 || tipoEsq(n) === 6;
+// orbe, livro, tomo e relicário boiam, e a lanterna pende a prumo: nenhum fica preso num osso (Hero.boia)
+export const boia = (n: number | null) => tipoEsq(n) >= 3;
 const naMao = (n: number | null) => n !== null && n >= 0 && !boia(n);
-// que orbe ou livro vai com a arma: o que a pessoa equipou; nos inimigos e moradores (escudo null), o do mesmo desenho da arma
-const parDe = (id: WeaponId, v: number, esq: number | null): number | null =>
-  (id !== "wand" && id !== "bell") || esq === null ? (temOutra(id, v) ? v : null) : boia(esq) ? faixaBaixa(esq % 10000) : null;
-export const pecasDe = (id: WeaponId, v: number, escudo: number | null): [TipoPeca, WeaponId, number][] => [
-  ["arma", id, v], ...(parDe(id, v, escudo) !== null && !PARES.has(id) ? [["outra", id, parDe(id, v, escudo)!] as [TipoPeca, WeaponId, number]] : []),
-  ...(BAINHA.has(id) ? [["bainha", id, v] as [TipoPeca, WeaponId, number]] : []), ...(naMao(escudo) ? [["escudo", "sword", escudo] as [TipoPeca, WeaponId, number]] : []),
-];
+const SOLTAS = new Set<WeaponId>(["flail", "banner"]); // têm uma peça que mexe sozinha: a bola, o pano
+type Peca = [TipoPeca, WeaponId, number];
+// a segunda peça: a irmã espelhada, a solta, ou o que boia. Nos inimigos e moradores (escudo null), varinha e sineta ganham o orbe e o livro do mesmo desenho
+const parDe = (id: WeaponId, v: number, esq: number | null): Peca | null =>
+  boia(esq) ? ["escudo", "sword", esq!] : SOLTAS.has(id) ? ["solta", id, faixaBaixa(v)] : PARES.has(id) || ((id === "wand" || id === "bell") && esq === null) ? (temOutra(id, v) ? ["outra", id, v] : null) : null;
+export const pecasDe = (id: WeaponId, v: number, escudo: number | null): Peca[] => {
+  const q = parDe(id, v, escudo);
+  return [["arma", id, v], ...(q && !PARES.has(id) ? [q] : []), ...(id === "flail" ? [["corrente", id, faixaBaixa(v)] as Peca] : []), ...(BAINHA.has(id) ? [["bainha", id, v] as Peca] : []), ...(naMao(escudo) ? [["escudo", "sword", escudo] as Peca] : [])];
+};
 const VAZIA = new THREE.BufferGeometry().setAttribute("position", new THREE.BufferAttribute(new Float32Array(0), 3));
 function malhaDe(t: TipoPeca, id: WeaponId, v: number, mat: THREE.Material): THREE.Mesh {
   if (!PEDE_PECA.f || pecaPronta(t, id, v)) return new THREE.Mesh(fazPeca(t, id, v), mat);
@@ -1238,6 +1247,7 @@ export class Rig {
     this.weapon.layers.mask = this.mesh.layers.mask;
     this.scabbard?.removeFromParent();
     this.scabbard = null;
+    this.parFeito = "";
     this.montaPar();
     if (BAINHA.has(id)) {
       const st = STOW[id]!;
@@ -1251,20 +1261,20 @@ export class Rig {
     this.place(info);
   }
 
-  // o segundo machado, o orbe ou o livro
+  // a segunda arma, o que boia, ou a peça que mexe sozinha (a corrente do mangual vem junto)
+  corrente: THREE.Mesh | null = null;
   private parFeito = "";
   private montaPar() {
-    const id = this.weaponId, v = id && parDe(id, this.weaponVariant, this.shieldVariant), k = `${id}:${v}`;
+    const id = this.weaponId, q = id && parDe(id, this.weaponVariant, this.shieldVariant), k = `${id}:${q}`;
     if (k === this.parFeito) return;
     this.parFeito = k;
-    this.off?.removeFromParent();
-    this.off = null;
-    if (!id || v === null) return;
-    this.off = malhaDe("outra", id, v as number, this.weaponMaterial);
-    this.off.visible = this.weapon?.visible ?? true;
-    this.off.castShadow = true;
-    this.off.layers.mask = this.mesh.layers.mask;
-    if (id === "wand" || id === "bell") this.group.add(this.off);
+    this.off?.removeFromParent(), this.corrente?.removeFromParent();
+    this.off = this.corrente = null;
+    if (!id || !q) return;
+    const nova = (p: Peca) => { const m = malhaDe(...p, this.weaponMaterial); (m.visible = this.weapon?.visible ?? true), (m.castShadow = true), (m.layers.mask = this.mesh.layers.mask); return m; };
+    this.off = nova(q);
+    if (id === "flail") this.group.add((this.corrente = nova(["corrente", id, q[2]])));
+    if (id === "banner") this.weapon!.add(this.off); else if (!PARES.has(id)) this.group.add(this.off);
   }
 
   // prende a arma na mão ou no lugar de guardar
@@ -1294,7 +1304,7 @@ export class Rig {
     if (this.shield) {
       this.shield.removeFromParent();
       const k = tipoEsq(this.shieldVariant), ge = GUARDA_ESQ[k];
-      if (ge && (st || k === 4 || k === 7)) { // a aljava não sai das costas, nem o tamboril do cinto
+      if (ge && st) {
         this.shield.position.set(ge.pos[0], ge.pos[1], ge.pos[2] - (ge.bone === "chest2" ? this.backOff : 0));
         this.shield.quaternion.copy(stowQuat(ge.dir, ge.face));
         this.bones[ge.bone].add(this.shield);
@@ -1345,7 +1355,7 @@ export class Rig {
     if (src.weaponId) this.setWeapon(src.weaponId, src.weaponVariant);
     this.setShield(src.shieldVariant);
     this.stow(src.stowed, src.backOff);
-    if (this.off && src.off && (src.weaponId === "wand" || src.weaponId === "bell")) this.off.position.copy(src.off.position), this.off.quaternion.copy(src.off.quaternion);
+    for (const k of ["off", "corrente"] as const) { const a = this[k], b = src[k]; if (a && b && b.parent === src.group) a.position.copy(b.position), a.quaternion.copy(b.quaternion), a.scale.copy(b.scale); }
     if (this.mesh.geometry !== src.mesh.geometry) this.mesh.geometry = src.mesh.geometry;
     this.group.position.copy(src.group.position);
     this.group.quaternion.copy(src.group.quaternion);

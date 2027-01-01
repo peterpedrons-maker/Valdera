@@ -227,24 +227,18 @@ const PRINCIPAL: Partial<Record<StatKey, [string, number]>> = {
 const PESO_P: Record<string, number> = { head: 2, chest: 4, shoulders: 2, hands: 1, legs: 3, feet: 2 };
 type Mat = [string, number][];
 const ARMAS_F: [string, ClassId, OficioId, Mat, string][] = [
-  ["montante", "guerreiro", "mineracao", [["lingote", 4], ["haste", 1], ["curtido", 1]], "cristal-raro"], ["daikatana", "guerreiro", "mineracao", [["lingote", 4], ["haste", 1], ["tecido", 1]], "cristal-raro"],
-  ["espada", "paladino", "mineracao", [["lingote", 4], ["haste", 1], ["curtido", 1]], "cristal-raro"], ["maca", "paladino", "mineracao", [["lingote", 4], ["haste", 2]], "cristal-raro"],
-  ["arco", "cacador", "lenhador", [["haste", 4], ["tendao", 3], ["curtido", 1]], "cerne"], ["besta", "cacador", "lenhador", [["haste", 3], ["lingote", 1], ["tendao", 3]], "cerne"],
-  ["machado", "barbaro", "mineracao", [["lingote", 4], ["haste", 2]], "cristal-raro"], ["machados", "barbaro", "mineracao", [["lingote", 4], ["haste", 2]], "cristal-raro"],
+  ["montante", "guerreiro", "mineracao", [["lingote", 4], ["haste", 1], ["curtido", 1]], "cristal-raro"], ["alabarda", "guerreiro", "mineracao", [["lingote", 3], ["haste", 3]], "cristal-raro"],
+  ["gemeas", "guerreiro", "mineracao", [["lingote", 4], ["curtido", 2]], "cristal-raro"], ["longa", "guerreiro", "mineracao", [["lingote", 4], ["haste", 1], ["curtido", 2]], "cristal-raro"],
+  ["maca", "paladino", "mineracao", [["lingote", 5], ["haste", 2]], "cristal-raro"], ["marreta", "paladino", "mineracao", [["lingote", 5], ["haste", 2]], "cristal-raro"],
+  ["mangual", "paladino", "mineracao", [["lingote", 5], ["haste", 1], ["curtido", 1]], "cristal-raro"], ["lume", "paladino", "mineracao", [["lingote", 4], ["haste", 1], ["cristal", 2]], "cristal-raro"],
+  ["arco", "cacador", "lenhador", [["haste", 4], ["tendao", 3], ["curtido", 1]], "cerne"], ["besta", "cacador", "lenhador", [["haste", 3], ["lingote", 1], ["tendao", 3]], "cerne"], ["leves", "cacador", "lenhador", [["haste", 3], ["lingote", 2], ["tendao", 2]], "cerne"],
+  ["machado", "barbaro", "mineracao", [["lingote", 4], ["haste", 2]], "cristal-raro"], ["machados", "barbaro", "mineracao", [["lingote", 4], ["haste", 2]], "cristal-raro"], ["clava", "barbaro", "lenhador", [["haste", 5], ["lingote", 2]], "cerne"],
   ["cajado", "mago", "lenhador", [["haste", 4], ["cristal", 2], ["lisa", 1]], "cerne"], ["varinha", "mago", "lenhador", [["haste", 2], ["cristal", 3], ["lisa", 1]], "cerne"],
+  ["foice", "mago", "lenhador", [["haste", 3], ["cristal", 3]], "cerne"], ["tomo", "mago", "ervas", [["haste", 1], ["tecido", 1], ["curtido", 1], ["tinta", 2]], "flor-rara"],
   ["baculo", "clerigo", "lenhador", [["haste", 3], ["lingote", 2]], "cerne"], ["sineta", "clerigo", "ervas", [["lingote", 2], ["curtido", 2], ["tinta", 1]], "flor-rara"],
-  ["longa", "guerreiro", "mineracao", [["lingote", 3], ["haste", 1], ["curtido", 1]], "cristal-raro"], ["marreta", "paladino", "mineracao", [["lingote", 5], ["haste", 2]], "cristal-raro"],
-  ["demao", "barbaro", "mineracao", [["lingote", 3], ["haste", 2]], "cristal-raro"], ["curta", "ladino", "mineracao", [["lingote", 3], ["curtido", 1], ["haste", 1]], "cristal-raro"],
-  ["bestinha", "cacador", "lenhador", [["haste", 2], ["lingote", 1], ["tendao", 2]], "cerne"], ["trompa", "bardo", "couro", [["garra", 3], ["curtido", 2], ["lingote", 1]], "tendao-raro"],
-  ["alaude", "bardo", "lenhador", [["haste", 3], ["tendao", 2], ["lisa", 1]], "cerne"], ["flauta", "bardo", "lenhador", [["haste", 3], ["lingote", 1], ["cristal", 1]], "cerne"],
-  ["adagas", "ladino", "mineracao", [["lingote", 3], ["curtido", 2]], "cristal-raro"], ["garras", "ladino", "mineracao", [["lingote", 3], ["garra", 2], ["curtido", 1]], "cristal-raro"],
-];
-// a mão esquerda: menos material que a arma. O escudo fica com a receita de sempre
-const ESQ_F: [string, ClassId, OficioId, Mat, string][] = [
-  ["escudo", "paladino", "mineracao", [["lingote", 2], ["haste", 2]], "cristal-raro"], ["broquel", "guerreiro", "mineracao", [["lingote", 2], ["curtido", 1]], "cristal-raro"],
-  ["machadinha", "barbaro", "mineracao", [["lingote", 2], ["haste", 1]], "cristal-raro"], ["aparo", "ladino", "mineracao", [["lingote", 2], ["curtido", 1]], "cristal-raro"],
-  ["aljava", "cacador", "couro", [["curtido", 2], ["tendao", 1]], "tendao-raro"], ["orbe", "mago", "ervas", [["cristal", 3], ["tinta", 1]], "flor-rara"],
-  ["livro", "clerigo", "ervas", [["tecido", 1], ["curtido", 1], ["tinta", 2]], "flor-rara"], ["tamboril", "bardo", "couro", [["curtido", 2], ["haste", 1]], "tendao-raro"],
+  ["estandarte", "clerigo", "ervas", [["haste", 2], ["tecido", 3], ["tinta", 1]], "flor-rara"], ["relicario", "clerigo", "mineracao", [["lingote", 4], ["cristal", 2]], "cristal-raro"],
+  ["alaude", "bardo", "lenhador", [["haste", 3], ["tendao", 2], ["lisa", 1]], "cerne"], ["flauta", "bardo", "lenhador", [["haste", 3], ["lingote", 1], ["cristal", 1]], "cerne"], ["maracas", "bardo", "couro", [["haste", 2], ["curtido", 2], ["garra", 2]], "tendao-raro"],
+  ["adagas", "ladino", "mineracao", [["lingote", 3], ["curtido", 2]], "cristal-raro"], ["garras", "ladino", "mineracao", [["lingote", 3], ["garra", 2], ["curtido", 1]], "cristal-raro"], ["aparo", "ladino", "mineracao", [["lingote", 4], ["curtido", 1], ["haste", 1]], "cristal-raro"],
 ];
 const ROUPA_F: [string, ClassId[], OficioId, string, (w: number) => Mat, string][] = [
   ["placas", ["guerreiro", "paladino"], "mineracao", "Placas", (w) => [["lingote", w], ["curtido", Math.ceil(w / 2)]], "cristal-raro"],
@@ -254,9 +248,8 @@ const ROUPA_F: [string, ClassId[], OficioId, string, (w: number) => Mat, string]
 ];
 // de que uma peça é feita, tenha ela receita ou não: os materiais, do principal pro menos, e o achado raro do ofício. É o que o desmanche devolve
 export function materia(id: string, slot: string, classes?: ClassId[]): { mats: Mat; achado: string } {
-  const arma = [...ARMAS_F, ...ESQ_F].find(([k]) => id.startsWith(k + "-"));
+  const arma = ARMAS_F.find(([k]) => id.startsWith(k + "-"));
   if (arma) return { mats: arma[3], achado: arma[4] };
-  if (slot === "offhand") return { mats: [["lingote", 2], ["haste", 2]], achado: "cristal-raro" };
   const w = PESO_P[slot] ?? 1, r = ROUPA_F.find(([k]) => id.endsWith("-" + k)) ?? ROUPA_F.find(([, c]) => !!classes?.length && classes.every((q) => c.includes(q))) ?? ROUPA_F[1];
   return { mats: r[4](w), achado: r[5] };
 }
@@ -271,7 +264,6 @@ function equipamento(): Receita[] {
       out.push(r);
     };
     for (const [k, c, of, m, raro] of ARMAS_F) poe(`${k}-${l.id}`, "forja", of, l.oficio + 3, `Armas ${l.de}`, mat(m, raro, [0, 0, 1, 2, 3][i]), [c], ouro(1.2));
-    for (const [k, c, of, m, raro] of ESQ_F) poe(`${k}-${l.id}`, "forja", of, l.oficio + 2, `Armas ${l.de}`, mat(m, raro, [0, 0, 0, 1, 2][i]), [c], ouro(0.8));
     for (const [k, c, of, g, m, raro] of ROUPA_F)
       for (const [slot, w] of Object.entries(PESO_P)) poe(`${slot}-${l.id}-${k}`, k === "placas" ? "forja" : "costura", of, l.oficio + (slot === "chest" ? 2 : 0), `${g} ${l.de}`, mat(m(w), raro, slot === "chest" ? [0, 0, 1, 2, 3][i] : i >= 3 && w > 1 ? i - 2 : 0), c, ouro(w / 5));
   }

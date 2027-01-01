@@ -162,7 +162,7 @@ export function computeStats(
       else s[k] += k === "def" && tpl(it.tpl).kind === "armor" ? v * (1 + train.armor / 100) : v;
   }
   // conjuntos: soma os degraus já alcançados de cada um
-  for (const [id, n] of Object.entries(sets)) for (const [k, v] of Object.entries(bonus(id, n, !!c.magic)) as [StatKey, number][]) s[k] += v;
+  for (const [id, n] of Object.entries(sets)) for (const [k, v] of Object.entries(bonus(id, n, !!c.magic && !(equip.weapon && tpl(equip.weapon.tpl).arm?.fisico))) as [StatKey, number][]) s[k] += v;
   for (const [k, v] of Object.entries(ring) as [StatKey, number][]) s[k] += Math.min(v, RING_CAP[k]!);
   if (s.block) s.block += train.shield * 0.1;
   s.eva *= 1 + (train.eva ?? 0) / 100;

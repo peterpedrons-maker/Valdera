@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { ESTANDARTE, MANGUAL } from "./armas-maos";
 import { Animator, BONE_IDX, type Clip } from "./anim";
 import { Articulation, HERO_SPRINGS } from "./articulation";
 import { CLIPS } from "./clips";
@@ -21,8 +22,8 @@ export function stocky(B: Record<string, THREE.Bone>) {
 }
 // andando com a arma na mão
 // espada, montante e as parecidas têm corrida própria; as outras levam a guarda e as pernas da corrida
-const RUN: Partial<Record<WeaponId, Clip>> = { greatsword: GAIT.jogGs, sword: GAIT.jogSh, katana: GAIT.jogGs, mace: GAIT.jogSh, longsword: GAIT.jogSh, warhammer: GAIT.jogGs };
-const HIP = new Set<WeaponId>(["sword", "katana", "mace", "wand", "bell", "flute", "daggers", "claws", "longsword", "handaxe", "shortsword", "handbow", "horn"]); // guardadas na cintura
+const RUN: Partial<Record<WeaponId, Clip>> = { greatsword: GAIT.jogGs, sword: GAIT.jogSh, katana: GAIT.jogGs, mace: GAIT.jogSh, longsword: GAIT.jogSh, warhammer: GAIT.jogGs, halberd: GAIT.jogGs, club: GAIT.jogGs };
+const HIP = new Set<WeaponId>(["sword", "katana", "mace", "wand", "bell", "flute", "daggers", "claws", "longsword", "shortsword", "flail", "handbows", "maracas"]); // guardadas na cintura
 
 const LEGS = ["thighL", "shinL", "footL", "toeL", "thighR", "shinR", "footR", "toeR"] as const;
 const BANK = new THREE.Quaternion(), AXZ = new THREE.Vector3(0, 0, 1), AXX = new THREE.Vector3(1, 0, 0), AXY = new THREE.Vector3(0, 1, 0), UP = new THREE.Vector3(0, 1, 0);
@@ -93,8 +94,8 @@ export class Hero {
     this.stowT = -1;
     this.rig.stow(false);
   }
-  // a esquerda está ocupada: escudo no braço, ou machadinha e adaga na mão (a aljava fica nas costas, e o tamboril no cinto)
-  private get segura() { const k = tipoEsq(this.rig.shieldVariant); return !!this.rig.shield && k !== 4 && k !== 7; }
+  // a esquerda está ocupada: escudo no braço, a adaga de aparar ou a lanterna na mão
+  private get segura() { return !!this.rig.shield || tipoEsq(this.rig.shieldVariant) === 7; }
   // comprimento da arma até a ponta, e a velocidade dela agora (m/s; 0 fora de golpe)
   get tip() {
     return WEAPON_INFO[this.weapon].tip[2] || 0.5;
@@ -426,20 +427,64 @@ export class Hero {
     head.position.copy(tip), head.quaternion.copy(shaft.quaternion);
   }
 
-  // orbe da varinha: boia sobre a palma na luta e do lado do ombro fora dela
+  // ---- o que não fica preso num osso
   private orbT = 0;
   private orb(dt: number) {
-    const o = this.rig.off, g = this.rig.group;
-    if (!o || (this.weapon !== "wand" && this.weapon !== "bell")) return;
+    const o = this.rig.off, B = this.rig.bones, g = this.rig.group, k = tipoEsq(this.rig.shieldVariant);
     this.orbT += dt;
-    const p = new THREE.Vector3();
+    if (!o) return;
+    if (this.weapon === "flail") return this.mangual(dt);
+    if (this.weapon === "banner") return this.pano(o, dt);
+    if (o.parent !== g) return; // a segunda arma vai na mão
+    const p = new THREE.Vector3(), t = this.orbT;
+    if (k === 7) { // LANTERNA: pende a prumo da mão esquerda (ou do cinto), com o balanço de quem anda
+      (this.armed && !this.dead ? B.handL : B.hips).localToWorld(p.set(...((this.armed && !this.dead ? [0, -0.07, 0.01] : [0.25, 0.0, 0.05]) as [number, number, number])));
+      g.worldToLocal(p); if (this.dead) p.set(0.45, 0.34, 0.2);
+      const v = this.lantV.subVectors(p, this.lantP).divideScalar(Math.max(dt, 1e-3)); this.lantP.copy(p);
+      this.pende.x += (THREE.MathUtils.clamp(-v.z * 0.22, -0.6, 0.6) - this.pende.x) * Math.min(1, dt * 7), this.pende.y += (THREE.MathUtils.clamp(v.x * 0.22, -0.6, 0.6) - this.pende.y) * Math.min(1, dt * 7);
+      o.position.copy(p), o.rotation.set(this.pende.x + Math.sin(t * 2.1) * 0.035 - (this.dead ? 1.3 : 0), 0, this.pende.y + Math.sin(t * 1.6) * 0.03);
+      return;
+    }
+    // ORBE, LIVRO, TOMO, RELICÁRIO: boiam sobre a palma na luta, e do lado do ombro fora dela
     if (this.dead) p.set(0.5, 0.1, 0.2);
-    else if (this.armed) g.worldToLocal(this.rig.bones.handL.getWorldPosition(p)).add(new THREE.Vector3(0.02, 0.2, 0.05));
+    else if (this.armed) g.worldToLocal(B.handL.getWorldPosition(p)).add(new THREE.Vector3(0.02, 0.2, 0.05));
     else p.set(0.4, 1.12, -0.06);
-    p.y += Math.sin(this.orbT * 2.4) * 0.025;
+    p.y += Math.sin(t * 2.4) * 0.025;
     o.position.lerp(p, o.position.lengthSq() < 0.01 ? 1 : 1 - Math.exp(-14 * dt));
-    if (this.weapon === "wand") o.rotation.y = this.orbT * 0.9;
-    else o.rotation.set(0.42 + Math.sin(this.orbT * 1.7) * 0.05, this.armed ? 0.25 : -0.5, Math.sin(this.orbT * 1.1) * 0.06); // o livro fica aberto pra quem lê
+    if (k === 6) o.rotation.set(Math.sin(t * 1.3) * 0.05, this.armed ? t * 0.5 : -0.5, 0); // o relicário gira devagar, mostrando as janelas
+    else if (k === 3 || (k < 0 && this.weapon === "wand")) o.rotation.y = t * 0.9;
+    else o.rotation.set(0.42 + Math.sin(t * 1.7) * 0.05, this.armed ? 0.25 : -0.5, Math.sin(t * 1.1) * 0.06); // o livro fica aberto pra quem lê
+  }
+  private lantP = new THREE.Vector3(); private lantV = new THREE.Vector3(); private pende = new THREE.Vector2();
+
+  // MANGUAL: a bola é um peso na ponta de uma corda. Cai, balança, e no golpe a força da mão joga ela pra longe. Contas no mundo, e só no fim volta pro corpo
+  private bola = new THREE.Vector3(0, -99, 0); private bolaV = new THREE.Vector3();
+  private mangual(dt: number) {
+    const w = this.rig.weapon, o = this.rig.off!, c = this.rig.corrente, g = this.rig.group;
+    if (!w || !c) return;
+    const guardado = !this.armed, L = (guardado ? 0.15 : MANGUAL.corda) * g.scale.x, boca = w.localToWorld(new THREE.Vector3(0, 0, MANGUAL.boca)), chao = g.position.y + 0.1 * g.scale.x;
+    if (this.bola.distanceToSquared(boca) > 9) this.bola.copy(boca).y -= L, this.bolaV.set(0, 0, 0);
+    for (let n = Math.max(1, Math.min(4, Math.ceil(dt / 0.012))), h = dt / n; n--; ) {
+      const era = this.bola.clone();
+      this.bolaV.y -= 16 * h, this.bolaV.multiplyScalar(Math.exp(-(guardado ? 6 : 1.6) * h)), this.bola.addScaledVector(this.bolaV, h);
+      const d = this.bola.clone().sub(boca), r = d.length();
+      if (r > L) this.bola.copy(boca).addScaledVector(d, L / r);
+      if (this.bola.y < chao) this.bola.y = chao;
+      this.bolaV.subVectors(this.bola, era).divideScalar(Math.max(h, 1e-4)).clampLength(0, 16);
+    }
+    const a = g.worldToLocal(boca.clone()), b = g.worldToLocal(this.bola.clone()), d = b.clone().sub(a), r = Math.max(0.03, d.length());
+    TAMPO_N.copy(d).divideScalar(r);
+    c.position.copy(a), c.quaternion.setFromUnitVectors(AXZ, TAMPO_N), c.scale.set(1, 1, r);
+    o.position.copy(b), o.quaternion.setFromUnitVectors(AXZ, TAMPO_N.negate());
+  }
+  // ESTANDARTE: o pano ondula e fica pra trás de quem corre. A malha é só deste corpo
+  private panoDe: THREE.BufferGeometry | null = null; private panoG: THREE.BufferGeometry | null = null; private panoP = new THREE.Vector3(); private vento = 0;
+  private pano(o: THREE.Mesh, dt: number) {
+    if (o.geometry !== this.panoG) { if (!o.geometry.attributes.position.count) return; this.panoG?.dispose(), (this.panoDe = o.geometry), (this.panoG = o.geometry.clone()), (o.geometry = this.panoG); }
+    const de = this.panoDe!.attributes.position, p = this.panoG!.attributes.position as THREE.BufferAttribute, onde = o.getWorldPosition(new THREE.Vector3()), v = Math.min(6, onde.distanceTo(this.panoP) / Math.max(dt, 1e-3)), t = this.orbT; this.panoP.copy(onde);
+    this.vento += (Math.min(1, v / 3.5) - this.vento) * Math.min(1, dt * 5);
+    for (let i = 0; i < p.count; i++) { const x = de.getX(i), z = de.getZ(i), q = (ESTANDARTE.z - z) / ESTANDARTE.alt; p.setY(i, de.getY(i) + q * ((0.02 + this.vento * 0.045) * Math.sin(t * (2.6 + this.vento * 5) - q * 4.2 + x * 7) - this.vento * 0.16 * q)); }
+    p.needsUpdate = true;
   }
 
   // correndo com o montante sacado: a lâmina descansa no ombro

@@ -16,7 +16,7 @@ import type { EquipSlot, ItemInstance, StatKey, Tier } from "./types";
 export const REFINE_MAX = 15, REFINE_PISO = 10;
 const CHANCE = [100, 100, 95, 85, 75, 60, 40, 30, 22, 15, 10, 7, 4.5, 2.5, 1];
 export const STONES = [1, 1, 2, 2, 3, 4, 5, 6, 8, 10, 12, 15, 18, 22, 26];
-export const refinable = (it: ItemInstance) => ["weapon", "armor", "shield"].includes(tpl(it.tpl).kind);
+export const refinable = (it: ItemInstance) => ["weapon", "armor"].includes(tpl(it.tpl).kind);
 // pra onde volta quando falha, sem a Bênção
 export const fallTo = (r: number) => (r <= 2 ? r : r <= REFINE_PISO ? (r === REFINE_PISO ? r : r - 1) : REFINE_PISO);
 // quantas Bênçãos seguram o nível nesta tentativa (0: não precisa)
@@ -97,7 +97,7 @@ export function engravable(it: ItemInstance): StatKey[] {
   return s ? ([...new Set([...bonusDe(s, it.tpl), ...(ONLY_ENGRAVED[s] ?? [])])] as StatKey[]).filter((k) => ENGRAVE[k]) : [];
 }
 // o que uma runa dá, dito antes de gravar: em que peças entra, e quanto dá em item deste nível, do nível 1 ao 4 da runa
-export const ondeEntra = (k: StatKey): EquipSlot[] => (["weapon", "offhand", "head", "shoulders", "chest", "hands", "legs", "feet"] as EquipSlot[]).filter((s) => (MOD_POOL[s] ?? []).includes(k) || (ONLY_ENGRAVED[s] ?? []).includes(k));
+export const ondeEntra = (k: StatKey): EquipSlot[] => (["weapon", "head", "shoulders", "chest", "hands", "legs", "feet"] as EquipSlot[]).filter((s) => (MOD_POOL[s] ?? []).includes(k) || (ONLY_ENGRAVED[s] ?? []).includes(k));
 export const NIVEIS_RUNA: Partial<Record<Tier, [number, number]>> = { baixo: [1, 20], medio: [21, 40], alto: [41, 50] };
 export const daRuna = (k: StatKey, nivel: number) => [1, 2, 3, 4].map((lv) => engraveValue(k, lv, nivel));
 export const ESS_MAX = 10;

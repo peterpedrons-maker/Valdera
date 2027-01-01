@@ -11,6 +11,7 @@ import { ZONAS } from "../src/sim/data/lugares";
 import { ACOES, precoCompra, precoVenda } from "../src/sim/acoes";
 import { PEOPLE } from "../src/sim/data/people";
 import { DA_CLASSE, atrasadas, chanceMaestria, completa, fabrica, makeEquip, modValue, rollDrops, rollGrade } from "../src/sim/loot";
+import { trocaArmas } from "../src/sim/troca-armas";
 import { Rng } from "../src/sim/rng";
 import atlas from "../src/atlas.json";
 import { achadoDe, ehEquip, faz as fazObra, gasta, migraFerr, poeSaco, quanto, rende, tem } from "../src/sim/coleta";
@@ -182,5 +183,17 @@ ok("cozinha: todo prato, petisco e tônico tem receita, desenho e conta certa, e
 ok("cozinhar: sai em lote, a mão melhora com o ofício, e o que se come faz efeito e acaba", () => {
   const ch = new Character(newCharacter("Prova", "mago")), rc = RECEITAS.find((q) => q.id === "caldo-m")!; ch.d.inv = []; ch.d.of = { pesca: [60, 0] } as never; ch.d.gold = 1e6; for (const [k] of rc.entra) poeSaco(ch, k, 900); const r = fazObra(ch, rc, 40, new Rng(3)); assert.ok(r.ok); const n = [0, 1, 2].map((m) => ch.count(comMao("caldo-m", m))); assert.equal(n[0] + n[1] + n[2], 200); assert.ok(n[1] > 40 && n[2] > 10, n.join()); assert.equal(ch.d.cont!["prato-200"], 200);
   const v0 = ch.stats.hpMax, m0 = ch.stats.moveSpd; assert.ok(ch.come("caldo-m+2")); assert.ok(Math.abs(ch.stats.hpMax / v0 - 1.13) < 0.004, `${ch.stats.hpMax / v0}`); ch.pickUp({ uid: "p", tpl: "bolinho-g", qty: 1 }); assert.ok(ch.come("bolinho-g")); assert.equal(Math.round(ch.stats.moveSpd - m0), 8); assert.ok(ch.stats.hpMax > v0, "o petisco tirou o prato"); assert.deepEqual(ch.digere(601), ["bolinho-g"]); assert.deepEqual(ch.digere(1200), ["caldo-m+2"]); assert.equal(ch.stats.hpMax, v0);
+});
+ok("cada arma virou um item só, e ninguém perdeu nada na passagem", () => {
+  const P = (tpl: string, o: Partial<ItemInstance> = {}): ItemInstance => ({ uid: tpl + Math.random(), tpl, qty: 1, grade: "raro", refine: 0, mods: [], ...o });
+  const de = (cls: "paladino" | "guerreiro", lv: number, eq: Record<string, ItemInstance>, inv: ItemInstance[] = [], cheia = false) => { const d = newCharacter("Velho", cls); d.level = lv; d.equip = eq as never; d.inv = inv.map((item, i) => ({ item, x: i % 8, y: Math.floor(i / 8) })); if (cheia) d.inv = Array.from({ length: 200 }, (_, i) => ({ item: P("pocao-vida-p"), x: i % 8, y: Math.floor(i / 8) })); let u = 0; trocaArmas(d, () => "n" + u++); return d; };
+  const a = de("paladino", 30, { weapon: P("espada-aco", { grade: "raro", refine: 7, engr: [] as never }), offhand: P("escudo-aco", { grade: "heroico", refine: 5, mods: [{ stat: "def", value: 9 }, { stat: "hpMax", value: 90 }, { stat: "block", value: 3 }] }) });
+  assert.equal(a.equip.weapon!.tpl, "maca-aco"), assert.equal(a.equip.weapon!.refine, 7), assert.equal(a.equip.weapon!.grade, "heroico"), assert.equal(a.equip.weapon!.mods!.length, 3), assert.ok(!("offhand" in a.equip)), assert.ok(a.inv.some((q) => q.item.tpl.startsWith("pedra-refino")) && a.gold > 0, "o reforço da outra peça volta");
+  const b = de("paladino", 30, { weapon: P("maca-ferro"), offhand: P("escudo-aco") }, [P("espada-bronze"), P("escudo-ferro")]); assert.ok(b.equip.weapon && b.inv.every((q) => ITEM_TPL[q.item.tpl]), "sobrou peça velha"); assert.equal(b.inv.filter((q) => q.item.tpl.startsWith("maca-")).length, 2);
+  const c = de("paladino", 30, { weapon: P("marreta-aco"), offhand: P("escudo-aco") }, [], true); assert.ok(c.equip.weapon!.tpl === "marreta-aco" && c.espera?.length === 1, "escudo sem lugar espera");
+  const e = de("guerreiro", 30, { weapon: P("daikatana-aco", { refine: 9 }) }); assert.ok(e.equip.weapon!.tpl === "alabarda-aco" && e.equip.weapon!.refine === 9);
+  const f = JSON.stringify(a); trocaArmas(a, () => "z"); assert.equal(JSON.stringify(a), f, "a segunda vez não mexe em nada");
+  // quem vestia a peça velha continua podendo vestir a nova: vale pra todo nível
+  for (const t of Object.values(ITEM_TPL).filter((q) => q.slot === "weapon")) assert.ok(t.maos && t.weaponVisual, t.id);
 });
 console.log(`Itens conferidos: ${n} provas, ${EQUIP_TPLS.length} peças.`);

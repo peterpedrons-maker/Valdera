@@ -66,7 +66,7 @@ function segue(l: Casca[], pai: THREE.Mesh | null, r: number, tempo: number) {
   });
 }
 export function aura(h: Hero, e: Roupa, tempo: number) {
-  const g = h.rig, some = !!(g.material as THREE.MeshToonMaterial).transparent, r = some ? 0 : reforcoArma(e), c = some ? 0 : reforcoRoupa(e), esc = some ? 0 : e.offhand?.refine ?? 0;
+  const g = h.rig, some = !!(g.material as THREE.MeshToonMaterial).transparent, r = some ? 0 : reforcoArma(e), c = some ? 0 : reforcoRoupa(e), esc = r; // o conjunto é um item só: o que vai na esquerda brilha junto
   let t = TEM.get(h);
   if (!t) { if (r < 7 && c < 7 && esc < 7) return; TEM.set(h, (t = { arma: [], par: [], escudo: [], corpo: null })); }
   segue(t.arma, g.weapon, r, tempo), segue(t.par, g.off, r, tempo), segue(t.escudo, g.shield, esc, tempo);

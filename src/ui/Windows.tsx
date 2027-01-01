@@ -34,8 +34,10 @@ import { Recursos } from "./Oficios";
 
 export type WinId = "personagem" | "habilidades" | "mochila" | "oficios" | "montarias" | "conquistas" | "faccao" | "social" | "masmorras" | "missoes" | "mapa" | "opcoes" | "conversa" | "ajuda" | "prova";
 export type Start = (it: ItemInstance, from: From) => (e: PE) => void;
-export const SLOT_NAME: Record<EquipSlot, string> = { head: "Cabeça", chest: "Peito", shoulders: "Ombros", hands: "Mãos", legs: "Pernas", feet: "Pés", weapon: "Arma", offhand: "Mão esquerda", back: "Costas", neck: "Colar", ring1: "Anel", ring2: "Anel", ring3: "Anel", ring4: "Anel", ear1: "Brinco", ear2: "Brinco", wrist1: "Bracelete", wrist2: "Bracelete" };
+export const SLOT_NAME: Record<EquipSlot, string> = { head: "Cabeça", chest: "Peito", shoulders: "Ombros", hands: "Mãos", legs: "Pernas", feet: "Pés", weapon: "Arma", back: "Costas", neck: "Colar", ring1: "Anel", ring2: "Anel", ring3: "Anel", ring4: "Anel", ear1: "Brinco", ear2: "Brinco", wrist1: "Bracelete", wrist2: "Bracelete" };
 export const itemName = nomeItem;
+// toda arma é um item só; aqui se diz o que vem nele
+const MAOS = { duas: "Duas mãos", par: "Par, uma em cada mão", conjunto: "Conjunto, as duas mãos cheias" } as const;
 
 // ------------------------------------------------------------------ ficha do item (dica e cartão)
 // degraus de um conjunto: os já alcançados ficam acesos
@@ -100,7 +102,7 @@ export function ItemInfo({ game, hud, it, from, price, botao }: P & { it: ItemIn
       <p className="dim">{t.kind === "acc" ? `${SLOT_NAME[t.slot!]} · acessório · nível ${t.level}` : t.slot ? `${SLOT_NAME[t.slot]} · ${GRADE_NAME[it.grade ?? "comum"]} · nível ${t.level}` : t.banquete ? "Banquete" : t.petisco ? "Petisco" : t.comida ? "Prato" : t.tonico ? "Tônico" : t.kind === "potion" ? "Poção" : "Material"}</p>
       {t.engrave && <RunaDa id={t.id} eu={eu} />}
       {t.desc && <p>{descDe(t, game.ch.d.level)}</p>}
-      {t.arm && <p className="arm"><b>{t.duas ? "Duas mãos" : "Uma mão"}</b>: um golpe a cada {t.arm.time.toLocaleString("pt-BR")} s{t.arm.range > 1 ? `, alcance ${t.arm.range}` : ""}{cmp && tpl(worn!.tpl).arm!.time !== t.arm.time && <em className={t.arm.time < tpl(worn!.tpl).arm!.time ? "good" : "bad"}> {t.arm.time < tpl(worn!.tpl).arm!.time ? "▲ mais rápida" : "▼ mais lenta"}</em>}</p>}
+      {t.arm && <p className="arm"><b>{MAOS[t.maos ?? "duas"]}</b>: um golpe a cada {t.arm.time.toLocaleString("pt-BR")} s{t.arm.range > 1 ? `, alcance ${t.arm.range}` : ""}{cmp && tpl(worn!.tpl).arm!.time !== t.arm.time && <em className={t.arm.time < tpl(worn!.tpl).arm!.time ? "good" : "bad"}> {t.arm.time < tpl(worn!.tpl).arm!.time ? "▲ mais rápida" : "▼ mais lenta"}</em>}</p>}
       {keys.length > 0 && (
         <ul>
           {keys.map((k) => {
@@ -162,12 +164,8 @@ export function Bag({ game, hud, start, drag }: P & { start: Start; drag: Drag |
   );
 }
 
-// a mão esquerda com arma de duas mãos: a casa mostra a própria arma apagada, em vez de parecer vazia
-export const ocupaAsDuas = (arma?: ItemInstance | null) => !!arma && !!tpl(arma.tpl).duas;
-export const DuasMaos = ({ arma }: { arma?: ItemInstance | null }) => <div className="slot duas-maos" aria-label="Mão esquerda: a arma ocupa as duas mãos" {...tipFor(() => <><h5>Mão esquerda</h5><p>{arma && `${nomeItem(arma)} ocupa as duas mãos. Com uma arma de uma mão só, cabe mais uma peça aqui.`}</p></>)}>{arma ? <Icon of="itens" id={iconOf(arma.tpl)} /> : <small>Duas mãos</small>}</div>;
-
 // ------------------------------------------------------------------ personagem
-const LEFT: EquipSlot[] = ["head", "shoulders", "chest", "hands"], RIGHT: EquipSlot[] = ["weapon", "offhand", "legs", "feet"], ACCS_ROW: EquipSlot[] = ["back", "neck", "ear1", "ear2", "wrist1", "ring1", "ring2", "ring3", "ring4", "wrist2"];
+const LEFT: EquipSlot[] = ["head", "shoulders", "chest", "hands"], RIGHT: EquipSlot[] = ["weapon", "back", "legs", "feet"], ACCS_ROW: EquipSlot[] = ["neck", "ear1", "ear2", "wrist1", "wrist2", "ring1", "ring2", "ring3", "ring4"];
 // o que cada atributo faz pra cada classe; os números de verdade (quanto dá o próximo ponto, neste nível) saem de `umPonto`
 const BOM: Record<ClassId, Primary[]> = { guerreiro: ["for", "vit"], paladino: ["vit", "for"], barbaro: ["for", "vit"], cacador: ["des"], ladino: ["des"], mago: ["int"], clerigo: ["int", "vit"], bardo: ["int", "des"] };
 const PEDE: Record<Primary, string> = {
@@ -205,7 +203,6 @@ export function Character({ game, hud, start, drag }: P & { start: Start; drag: 
   const wants = drag && !drag.ref && tpl(drag.it.tpl).slot ? slotsOf(tpl(drag.it.tpl).slot!) : [];
   const cell = (k: EquipSlot) => {
     const it = game.ch.d.equip[k], off = !!it && !meetsReq(it, game.ch.prim, hud.level, game.ch.d.cls);
-    if (k === "offhand" && !it && ocupaAsDuas(game.ch.d.equip.weapon)) return <DuasMaos key={k} arma={game.ch.d.equip.weapon} />;
     return <Slot key={k} it={it} drop={`eq:${k}`} sel={wants.includes(k)} off={off} hint={<small>{SLOT_NAME[k]}</small>} onDown={it && start(it, k)} onUse={() => game.unequip(k)} tipNode={it && itemTip({ game, hud }, it, k)} />;
   };
   // do 60 em diante cada ponto de atributo custa 2, e do 100 em diante, 3
@@ -244,7 +241,7 @@ export function Character({ game, hud, start, drag }: P & { start: Start; drag: 
       {hud.points > 0 && caros.length > 0 && <p className="dim caros">{caros.map((k) => `${PRIMARY_NAMES[k]} já custa ${attrCost(p[k])} pontos`).join(", ")}. O que sobra fica guardado pro próximo nível.</p>}
       {game.ch.inactive.length > 0 && <p className="caros bad">{game.ch.inactive.length === 1 ? "1 peça está apagada" : `${game.ch.inactive.length} peças estão apagadas`}: falta atributo ou nível pra vestir. Volta a valer quando você puser os pontos.</p>}
       <div className="sums">
-        {CLASSES[game.ch.d.cls].magic ? row("Ataque mágico", String(Math.round(s.matk))) : row("Ataque", String(Math.round(s.atk)))}
+        {game.ch.magico ? row("Ataque mágico", String(Math.round(s.matk))) : row("Ataque", String(Math.round(s.atk)))}
         {row("Defesa", String(Math.round(s.def)))}
         {row("Vida", s.hpMax.toLocaleString("pt-BR"))}
         {row("Poder do nível", `× ${forcaDoNivel(hud.level).toFixed(1).replace(".", ",")}`)}

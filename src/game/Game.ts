@@ -928,7 +928,7 @@ export class Game {
     if (this.talk?.service === "armazem") return this.deposit(uid);
     if (t.kind === "potion") this.world.potion(t.id);
     else if (t.bolsa) this.abreBolsa(uid);
-    else if (t.slot) this.age("equipa", to ? [uid, to] : [uid], (r) => { if (r.ok) this.applyLook(), sfx.veste(!!t.weaponVisual || t.shieldVisual !== undefined || /ferro|bronze|aco|placas|malha/.test(t.id)); });
+    else if (t.slot) this.age("equipa", to ? [uid, to] : [uid], (r) => { if (r.ok) this.applyLook(), sfx.veste(!!t.weaponVisual || /ferro|bronze|aco|placas|malha/.test(t.id)); });
     this.version++;
   }
   unequip(slot: EquipSlot) {
@@ -2135,7 +2135,7 @@ export class Game {
       } else if (ev.type === "loot") {
         this.say(`Pegou ${ev.name}${ev.qty > 1 ? ` ×${ev.qty}` : ""}.`, ev.grade && ev.grade !== "comum" ? corItem(ev) : "#cfe8ff");
         const it = ev.tpl ? ITEM_TPL[ev.tpl] : Object.values(ITEM_TPL).find((q) => q.name === ev.name);
-        sfx.pega(it?.kind === "potion" ? "vidro" : it?.weaponVisual || it?.shieldVisual !== undefined || /ferro|bronze|aco|placas/.test(it?.id ?? "") ? "ferro" : /pedra|essencia|cinzel|runa/.test(it?.id ?? "") ? "pedra" : "pano");
+        sfx.pega(it?.kind === "potion" ? "vidro" : it?.weaponVisual || /ferro|bronze|aco|placas/.test(it?.id ?? "") ? "ferro" : /pedra|essencia|cinzel|runa/.test(it?.id ?? "") ? "pedra" : "pano");
         this.toast(it?.id ?? "", ev.name + (ev.qty > 1 ? ` ×${ev.qty}` : ""), ev.grade && ev.grade !== "comum" ? corItem(ev) : undefined);
       }
       else if (ev.type === "invFull") this.warn(`Mochila cheia: não coube ${ev.name}.`);

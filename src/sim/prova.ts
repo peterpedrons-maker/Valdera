@@ -1,7 +1,7 @@
 import type { TileWorld } from "./tiles";
 import { Character, newCharacter, type CharacterData } from "./character";
 import { CONJUNTO } from "./data/conjuntos";
-import { ITEM_TPL, MAO_ESQUERDA, type ItemTpl } from "./data/items";
+import { ITEM_TPL, type ItemTpl } from "./data/items";
 import { LEVA_2 } from "./data/skills-leva2";
 import { PATHS, SKILL_MAX, classSkills } from "./data/skills";
 import type { ClassId, EquipSlot, Primary, Stats } from "./types";
@@ -38,11 +38,11 @@ export function fighter(cls: ClassId, L: number, second: boolean | number = fals
   // equipamento da classe: o de verdade até o 40, projetado daí pra frente
   const arm = armasDe(cls)[Number(second)] ?? armasDe(cls)[0], tudo = daClasse(cls);
   const need: Partial<Record<Primary, number>> = {};
-  for (const slot of ["weapon", "offhand", "head", "chest", "shoulders", "hands", "legs", "feet"] as EquipSlot[]) {
+  for (const slot of ["weapon", "head", "chest", "shoulders", "hands", "legs", "feet"] as EquipSlot[]) {
     const l = tudo.filter((t) => t.slot === slot && t.level <= L && (slot !== "weapon" || tipo(t.id) === arm)).sort((a, b) => a.level - b.level);
-    if (!l.length || (slot === "offhand" && ch.duasMaos)) continue;
+    if (!l.length) continue;
     let t = l[l.length - 1];
-    const quer = slot === "weapon" || slot === "offhand" ? o.arma : o.roupa, sua = quer && l.find((q) => q.id === `${slot === "weapon" ? arm : slot === "offhand" ? MAO_ESQUERDA[cls] : slot}-${quer}`);
+    const quer = slot === "weapon" ? o.arma : o.roupa, sua = quer && l.find((q) => q.id === `${slot === "weapon" ? arm : slot}-${quer}`);
     if (sua) t = sua;
     else if (L > 40) t = ahead(l.find((q) => q.level === 10) ?? l[0], t, L);
     for (const [k, v] of Object.entries(t.req ?? {}) as [Primary, number][]) need[k] = Math.max(need[k] ?? 0, v);

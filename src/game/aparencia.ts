@@ -21,8 +21,8 @@ export function trajeDe(d: Pick<CharacterData, "cls" | "equip" | "ap">) {
   const eq: Equipment = {};
   for (const [slot, it] of Object.entries(d.equip) as [EquipSlot, ItemInstance][]) {
     const t = tpl(it.tpl);
-    if (t.visual && slot !== "weapon" && slot !== "offhand") eq[slot as "head"] = t.visual;
+    if (t.visual && slot !== "weapon") eq[slot as "head"] = t.visual;
   }
   const w = (d.equip.weapon && tpl(d.equip.weapon.tpl).weaponVisual) ?? { type: CLASSES[d.cls].weapon, variant: 0 };
-  return { w, app: corpoDe(w.type, d.ap), look: vestir(MAIN_OF[w.type], eq), shield: d.equip.offhand ? tpl(d.equip.offhand.tpl).shieldVisual ?? -1 : -1 }; // −1: mão esquerda vazia, sem o orbe que os inimigos ganham de graça
+  return { w, app: corpoDe(w.type, d.ap), look: vestir(MAIN_OF[w.type], eq), shield: (w as { esq?: number }).esq ?? -1 }; // −1: nada na esquerda, nem o orbe que os inimigos ganham de graça
 }

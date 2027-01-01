@@ -28,7 +28,7 @@ export class PalcoOutro {
     this.cena.aquece(cls), this.shots.aquece(cls);
     deixaPronto([...classSkills(cls as never).map((k) => k.id), "auto-" + hero.weapon], this.flauta);
   }
-  private get flauta() { return this.hero.weapon === "flute" || this.hero.weapon === "horn"; }
+  private get flauta() { return this.hero.weapon === "flute"; }
   private ouve(f: () => void) { abafa(this.pos, this.flauta, f); }
   estado(e: EstadoOutro | null) {
     if (!e?.some !== !this.e?.some) this.hero.ghost(!!e?.some);

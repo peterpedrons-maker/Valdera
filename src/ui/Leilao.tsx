@@ -15,8 +15,8 @@ import { Comparada } from "./Windows";
 // LEILÃO (SOCIAL.md). Quem vende deixa a coisa aqui, escolhe o preço e vai embora; quem compra procura, paga e leva. O ouro espera na gaveta.
 export const noBalcao: { poe: ((uid: string) => void) | null } = { poe: null };
 type Grupo = "tudo" | "armas" | "roupas" | "joias" | "uso" | "reforco" | "recursos";
-const GRUPOS: [Grupo, string][] = [["tudo", "Tudo"], ["armas", "Armas e mão esquerda"], ["roupas", "Roupas"], ["joias", "Joias e capas"], ["uso", "Poções e comida"], ["reforco", "Reforço e runas"], ["recursos", "Recursos"]];
-const grupoDe = (q: Lote): Grupo => { if (q.rec) return "recursos"; const t = tpl(q.item!.tpl); return t.slot === "weapon" || t.slot === "offhand" ? "armas" : t.kind === "acc" || t.slot === "back" ? "joias" : t.slot ? "roupas" : t.kind === "potion" ? "uso" : "reforco"; };
+const GRUPOS: [Grupo, string][] = [["tudo", "Tudo"], ["armas", "Armas"], ["roupas", "Roupas"], ["joias", "Joias e capas"], ["uso", "Poções e comida"], ["reforco", "Reforço e runas"], ["recursos", "Recursos"]];
+const grupoDe = (q: Lote): Grupo => { if (q.rec) return "recursos"; const t = tpl(q.item!.tpl); return t.slot === "weapon" ? "armas" : t.kind === "acc" || t.slot === "back" ? "joias" : t.slot ? "roupas" : t.kind === "potion" ? "uso" : "reforco"; };
 const nome = (q: Pick<Lote, "item" | "rec">) => (q.item ? nomeItem(q.item) : nomeDe(q.rec!)), nivel = (q: Lote) => (q.item ? tpl(q.item.tpl).level ?? 0 : 0), mil = (n: number) => n.toLocaleString("pt-BR"), num = (s: string) => Math.floor(+s.replace(/\D/g, "")) || 0;
 const cor = (q: Pick<Lote, "item">) => (q.item?.grade && q.item.grade !== "comum" ? GRADE_COLOR[q.item.grade] : undefined), limpo = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 const Foto = ({ game, hud, q }: P & { q: Pick<Lote, "item" | "rec" | "qtd"> }) => (q.item ? <Slot it={{ ...q.item, qty: q.qtd }} tipNode={() => <Comparada game={game} hud={hud} it={q.item!} from="loja" />} /> : <span className="slot full" {...tipFor(() => <><h5>{nomeDe(q.rec!)}</h5><p>{RECURSO[q.rec!].serve}</p></>)}><Icon of="itens" id={q.rec!} />{q.qtd > 1 && <b>{q.qtd}</b>}</span>);

@@ -944,7 +944,7 @@ p.mecanica b { margin-right: 0.6em; color: var(--gold); }
 .slot .plus-n.hot { color: #8affd0; }
 .sort { padding: 5px 12px; font: 700 14.5px/1 var(--sans); color: var(--gold); background: #0b080780; border: 0; box-shadow: 0 0 0 1px #000, 0 0 0 2px #5d4522; }
 .sort:hover { color: #fff0c4; }
-.accs { --slot: 44px; display: grid; grid-template-columns: repeat(5, var(--slot)); justify-content: center; gap: 3px 6px; margin-top: 6px; }
+.accs { --slot: 44px; display: flex; flex-wrap: wrap; max-width: calc(5 * var(--slot) + 24px); margin: 6px auto 0; justify-content: center; gap: 3px 6px; }
 .accs .slot > small { font-size: 10px; }
 .craft { display: grid; gap: 10px; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #a8782e #0000; padding: 8px 4px 2px; }
 .picker { --slot: 46px; display: flex; flex-wrap: wrap; gap: 2px; max-height: 98px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #a8782e #0000; padding-bottom: 6px; border-bottom: 1px solid #7d5a2688; }
@@ -1992,8 +1992,6 @@ input[type="range"] { accent-color: #d9a94a; }
 .port .balcao .bigorna, .land .balcao .bigorna { min-height: 0; zoom: 1; } .port .balcao .bigorna-j h4, .land .balcao .bigorna-j h4 { font-size: 16.5px; } .port .balcao .escada-r i, .land .balcao .escada-r i { height: 20px; font-size: 12px; } .port .ganho li, .land .ganho li { padding: 3px 9px; font-size: 14.5px; } .port .casa .buraco, .land .casa .buraco { width: 46px; height: 46px; } .port .casa .buraco .icon, .land .casa .buraco .icon { width: 40px; height: 40px; }
 .port .balcao .paga .btn, .land .balcao .paga .btn { min-height: 42px; min-width: 170px; font-size: 16px; } .port .balcao .pe-r, .land .balcao .pe-r { background: #1c120c; box-shadow: 0 -8px 10px #1c120c; padding: 5px 0; } .land .balcao .peca-r .slot { width: 60px; height: 60px; --slot: 60px; } .land .lista-p button, .land .prateleira li button { min-height: 46px; } .land .lista-p button > .icon, .land .prateleira li button > .icon { width: 36px; height: 36px; } .land .lista-p b, .land .prateleira b { font-size: 14px; }
 .port .minha-bolsa .btn, .land .minha-bolsa .btn { padding-inline: 8px; font-size: 13px; } .port .minha-bolsa .marca > span, .land .minha-bolsa .marca > span { display: none; }
-/* arma de duas mãos: a casa da mão esquerda mostra a mesma arma, apagada */
-.slot.duas-maos { position: relative; } .slot.duas-maos .icon { width: 100%; height: 100%; opacity: .38; filter: grayscale(.55); }
 /* runa: quanto dá, em número */
 .runa-da { margin: 4px 0 6px; } .runa-da > p { margin: 3px 0; } .runa-da > p.good { font-size: 1.12em; } .runa-da table { width: 100%; border-collapse: collapse; margin: 5px 0; font-size: .92em; } .runa-da th, .runa-da td { padding: 3px 5px; text-align: right; white-space: nowrap; border-bottom: 1px solid #a8782e40; } .runa-da th:first-child, .runa-da td:first-child { text-align: left; } .runa-da th { font-weight: 400; opacity: .75; } .runa-da td + td { font-weight: 700; color: #a8e07a; }
 .prateleira li button small.good { color: #a8e07a; }

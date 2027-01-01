@@ -56,7 +56,7 @@ export function Counter(p: P & { start: Start; drag: Drag | null; withBag: boole
 
 // ------------------------------------------------------------------ comprar: a prateleira, e do lado o que se escolheu
 const TIPO: [string, (id: string) => boolean][] = [
-  ["Poções", (i) => ITEM_TPL[i].kind === "potion"], ["Armas e mão esquerda", (i) => ["weapon", "shield"].includes(ITEM_TPL[i].kind)], ["Roupas", (i) => ITEM_TPL[i].kind === "armor"], ["Joias e capas", (i) => ITEM_TPL[i].kind === "acc"],
+  ["Poções", (i) => ITEM_TPL[i].kind === "potion"], ["Armas", (i) => ITEM_TPL[i].kind === "weapon"], ["Roupas", (i) => ITEM_TPL[i].kind === "armor"], ["Joias e capas", (i) => ITEM_TPL[i].kind === "acc"],
   ["Ferramentas", (i) => i.startsWith("ferr-") || i.startsWith("martelo-")], ["Runas", (i) => i.startsWith("gravacao-")], ["Materiais", () => true],
 ];
 const prateleiras = (ids: string[]): [string, string[]][] => { const r = new Map<string, string[]>(); for (const id of ids) { const n = TIPO.find(([, f]) => f(id))![0]; r.set(n, [...(r.get(n) ?? []), id]); } return [...r]; };

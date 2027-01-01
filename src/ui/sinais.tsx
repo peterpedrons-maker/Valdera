@@ -29,7 +29,7 @@ export function sinalDe(id: string): Sinal | null {
   if (!p) return null;
   if (p.service) return p.service === "refino" ? "forja" : p.service === "armazem" ? "bau" : p.service === "leilao" ? "leilao" : "runa";
   if (p.viagem?.length) return p.viagem.some((v) => v.voo) ? "grifo" : "carroca";
-  if (p.sells?.length) return p.sells.some((k) => k.startsWith("pocao-")) ? "pocao" : p.sells.some((k) => k.startsWith("anel-")) ? "joia" : p.sells.some((k) => k.startsWith("espada-")) ? "arma" : "loja";
+  if (p.sells?.length) return p.sells.some((k) => k.startsWith("pocao-")) ? "pocao" : p.sells.some((k) => k.startsWith("anel-")) ? "joia" : p.sells.some((k) => k.startsWith("montante-")) ? "arma" : "loja";
   return p.oficina ? "oficina" : p.buys ? "loja" : null;
 }
 export const Marca = ({ s }: { s: Sinal }) => <i className="sinal" style={{ "--c": SINAL[s].cor } as CSSProperties} aria-hidden="true"><Icon of="menu" id={SINAL[s].i} /></i>;
