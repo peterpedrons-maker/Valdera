@@ -72,13 +72,13 @@ export function Comparada(p: P & { it: ItemInstance; from: From | "loja"; price?
   const ficha = (it: ItemInstance, usa: boolean) => (
     <section className={usa ? "usa" : ""}>
       <em>{usa ? "Equipado" : DE_ONDE[p.from] ?? "Este"}</em>
-      <div className="quem"><span className="pic"><Icon of="itens" id={iconOf(it.tpl)} /></span><div><b style={{ color: GRADE_COLOR[it.grade ?? "comum"] }}>{itemName(it)}</b><small>Nível {tpl(it.tpl).level}</small></div></div>
+      <div className="quem"><span className="pic"><Icon of="itens" id={iconOf(it.tpl)} /></span><div><b style={{ color: GRADE_COLOR[it.grade ?? "comum"] }}>{itemName(it)}</b><small>{SLOT_NAME[tpl(it.tpl).slot!]}</small></div></div>
+      <Exige game={p.game} hud={p.hud} it={it} />
       <dl>{linhas.map((l) => <div key={l.k} className={l.d ? "" : "igual"}><dt>{l.k}</dt><dd className={usa || !l.d ? "" : l.d > 0 ? "sobe" : "desce"}>{usa ? l.a : l.b}{!usa && <i>{l.d ? `${l.d > 0 ? "▲" : "▼"} ${l.txt}` : "="}</i>}</dd></div>)}</dl>
     </section>
   );
   return (
     <div className="cmp">
-      <Exige game={p.game} hud={p.hud} it={p.it} />
       <div className="fichas">{ficha(p.it, false)}{ficha(w, true)}</div>
       <ItemInfo {...p} resto />
     </div>
@@ -114,19 +114,16 @@ function Encaixes({ it, eu }: { it: ItemInstance; eu: ClassId }) {
   );
 }
 // `resto`: o que a comparação ainda não disse
-// o que a peça exige, logo abaixo do nome: uma plaquinha por exigência, verde se a pessoa já tem, vermelha com o que ela tem hoje se falta
+// o que a peça exige, logo depois do nome e antes dos números. Só o básico (pedido do dono, 01/01/2027): "FOR: 40", e o número fica vermelho se falta
+const SIGLA: Record<Primary, string> = { for: "FOR", vit: "VIT", des: "DES", int: "INT" };
 export function Exige({ game, hud, it }: P & { it: ItemInstance }) {
   const t = tpl(it.tpl); if (!t.slot) return null;
-  const l: [string, number | string, boolean, string][] = [["Nível", t.level, hud.level >= t.level, `você é ${hud.level}`], ...(Object.entries(t.req ?? {}) as [Primary, number][]).map(([k, v]): [string, number, boolean, string] => [PRIMARY_NAMES[k], v, game.ch.prim[k] >= v, `você tem ${game.ch.prim[k]}`])], minha = !t.classes || t.classes.includes(game.ch.d.cls);
-  const falta = !minha || l.some((q) => !q[2]);
+  const l: [string, number, boolean][] = [["Nível", t.level, hud.level >= t.level], ...(Object.entries(t.req ?? {}) as [Primary, number][]).map(([k, v]): [string, number, boolean] => [SIGLA[k], v, game.ch.prim[k] >= v])];
   return (
-    <div className={falta ? "exige falta" : "exige"}>
-      <b>{falta ? "Você ainda não pode usar" : "Exige"}</b>
-      <ul>
-        {l.map(([nome, v, ok, tem]) => <li key={nome} className={ok ? "ok" : "nao"}>{nome} <strong>{v}</strong>{!ok && <small>{tem}</small>}</li>)}
-        {t.classes && (t.classes.length < 3 || !minha) && <li className={minha ? "ok" : "nao"}>Só <strong>{t.classes.map((c) => CLASSES[c].name).join(", ")}</strong></li>}
-      </ul>
-    </div>
+    <p className="exige">
+      {l.map(([nome, v, ok]) => <span key={nome}>{nome}: <b className={ok ? "" : "nao"}>{v}</b></span>)}
+      {t.classes && !t.classes.includes(game.ch.d.cls) && <span><b className="nao">{t.classes.map((c) => CLASSES[c].name).join(", ")}</b></span>}
+    </p>
   );
 }
 export function ItemInfo({ game, hud, it, from, price, botao, resto }: P & { it: ItemInstance; from: From | "loja" | "obra"; price?: number; botao?: boolean; resto?: boolean }) {

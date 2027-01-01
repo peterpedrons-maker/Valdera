@@ -2016,14 +2016,6 @@ input[type="range"] { accent-color: #d9a94a; }
 .port .hud > .w-fantasias { margin: 0; max-height: calc(100% - 92px); }
 .land .hud > .w-fantasias { left: calc(8px + var(--e)); right: calc(8px + var(--d)); width: auto; margin: 0; max-height: none; } .land .fantasias { grid-template-columns: 200px minmax(0, 1fr); } .land .fantasias .provador { height: 230px; }
 .land .presente .body { grid-template-columns: 190px minmax(0, 1fr); text-align: left; align-content: start; } .land .presente .provador { grid-row: 1 / span 5; height: 230px; }
-/* ---- o que a peça exige */
-.exige { margin: 7px 0 9px; display: grid; gap: 5px; }
-.exige > b { font: 700 13.5px/1.1 var(--sans); color: var(--dim); } .exige.falta > b { font-size: 15px; color: #ff8a70; }
-.exige ul, .info .exige ul { margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; list-style: none; }
-.exige li, .info .exige li { display: flex; align-items: baseline; gap: 5px; padding: 4px 9px; font: 600 15px/1.15 var(--sans); font-variant-numeric: lining-nums; color: #cdeeb0; background: #3c6a2440; box-shadow: inset 0 0 0 1px #6fa84a90; }
-.exige li strong { font-size: 16.5px; font-weight: 800; color: #eaffd6; }
-.exige li.nao { color: #ffc2b2; background: #8a1e1260; box-shadow: inset 0 0 0 1.5px #e0543c; } .exige li.nao strong { color: #fff; }
-.exige li small { font-size: 13px; color: #ffb8a6; }
 /* ---- comparar: duas fichas lado a lado, a do item, com a seta de melhor ou pior em cada linha, e a do que está no corpo */
 .tip:has(.cmp) { max-width: 500px; width: 500px; } .chat .citado-ficha:has(.cmp) { width: 500px; } .chat.big .citado-ficha:has(.cmp) { width: auto; }
 .cmp .fichas { display: grid; grid-template-columns: 1.24fr 1fr; gap: 10px; margin-bottom: 6px; }
@@ -2036,8 +2028,10 @@ input[type="range"] { accent-color: #d9a94a; }
 .cmp dt { font-size: 14.5px; color: #cbbd9f; } .cmp dd { margin: 0; font: 800 15.5px/1.25 var(--sans); font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; } .cmp .igual dd { font-weight: 600; color: var(--dim); }
 .port .cmp .fichas, .land .cmp .fichas { gap: 6px; } .port .cmp .quem, .land .cmp .quem { grid-template-columns: 34px minmax(0, 1fr); gap: 7px; padding: 5px 7px; min-height: 64px; } .port .cmp .quem .pic, .port .cmp .quem .icon, .land .cmp .quem .pic, .land .cmp .quem .icon { width: 34px; height: 34px; }
 .port .cmp .quem b, .land .cmp .quem b { font-size: 14px; } .port .cmp dl, .land .cmp dl { padding: 0 7px 5px; } .port .cmp dt, .land .cmp dt { font-size: 13.5px; } .port .cmp dd, .land .cmp dd { font-size: 14.5px; }
-.cmp .exige { margin: 0 0 9px; } .port .cmp .exige li, .land .cmp .exige li { padding: 3px 7px; font-size: 13.5px; }
 .cmp dd i { display: inline-block; min-width: 62px; margin-left: 9px; text-align: right; font-style: normal; font-size: 14.5px; } .cmp .sobe { color: #93e36a; } .cmp .desce { color: #ff8a70; }
 .port .cmp dd i, .land .cmp dd i { min-width: 0; margin-left: 6px; font-size: 13px; } .port .cmp .fichas, .land .cmp .fichas { grid-template-columns: 1.34fr 1fr; }
-@supports (grid-template-rows: subgrid) { .cmp .fichas { grid-template-rows: auto auto auto; row-gap: 0; } .cmp section { display: grid; grid-row: span 3; grid-template-rows: subgrid; } } /* nome de três linhas não desencontra as fichas */
+@supports (grid-template-rows: subgrid) { .cmp .fichas { grid-template-rows: auto auto auto auto; row-gap: 0; } .cmp section { display: grid; grid-row: span 4; grid-template-columns: minmax(0, 1fr); grid-template-rows: subgrid; } } /* nome de três linhas não desencontra as fichas */
 .port .cmp dd i, .land .cmp dd i { min-width: 50px; }
+/* ---- o que a peça exige: só texto */
+.exige { display: flex; flex-wrap: wrap; gap: 1px 13px; margin: 5px 0 7px; font-size: 15px; color: #cbbd9f; } .exige b { font-weight: 800; font-variant-numeric: lining-nums; color: #f4ead2; } .exige b.nao { color: #ff6a52; }
+.cmp .exige { margin: 0; padding: 0 10px 8px; align-content: start; } .port .cmp .exige, .land .cmp .exige { padding: 0 7px 6px; gap: 0 10px; font-size: 14px; }
