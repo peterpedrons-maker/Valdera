@@ -1,3 +1,4 @@
+import { furaDeChefe, monsterStats } from "../src/sim/data/monsters";
 import { ehClassica } from "../src/sim/data/classico";
 import { COMUNS, FORTES } from "../src/sim/data/reforcos";
 import { PRATOS } from "../src/sim/data/cozinha";
@@ -528,6 +529,10 @@ ok("reforço comum: 30 minutos, passa pela morte e por sair do jogo; o forte aca
     (W as unknown as { fall(q: string): void }).fall("teste"); assert.ok(W.me.dead && tem(comum) && !tem(forte), cls + ": morte"); W.respawn(W.me.x, W.me.z);
     W.guardaReforcos(); W.buffs = []; W.apoios.zera(); W.voltaReforcos(); assert.ok(tem(comum) && !a.ch.d.reforcos, cls + ": não voltou ao entrar");
   }
+});
+ok("calibre do chefe: pancada, defesa e precisão sobem com o nível, e peça melhor rende sem deixar ninguém imortal", () => {
+  for (const [a, b] of [[10, 20], [20, 30], [30, 40], [40, 50]]) { const p = monsterStats(MONSTERS.khaled, a), q = monsterStats(MONSTERS.khaled, b); assert.ok(q.def / q.corte! > 1.3 * (p.def / p.corte!) && q.atk / q.corte! > 1.25 * (p.atk / p.corte!) && q.acc > p.acc, `do ${a} ao ${b}`); }
+  const leva = (d: number) => 100 / (100 + d * (1 - furaDeChefe(d) / 100)); for (let d = 100; d < 3200; d += 100) assert.ok(leva(d + 100) < leva(d), "mais defesa tem que segurar mais"); assert.ok(leva(2900) > 0.055 && leva(2900) < 0.75 * leva(1080), "a melhor armadura não pode zerar o chefe");
 });
 ok("chefe de grupo fora da cópia: pancada que só tanque segura, golpe no grupo todo e poção pesada; chefe comum pede 12 segundos entre poções", () => {
   const sozinho = (cls: ClassId, bicho: string, seg = 30) => { const ch = new Character(fighter(cls, 50, false, { via: 1, livre: true, medio: true })), A = new Arena(true), W = new TileWorld(ch, { blocked: (x: number, z: number) => Math.abs(x) > 20 || Math.abs(z) > 20, passa: () => true } as never, new Rng(5), [], [0, 0], V(), V, () => false, A); W.moveTo(0, 0); W.place(bicho, 50, 0, 2, 1); const m = A.mobs[0]; m.sim.hp = m.sim.stats.hpMax = 1e9; W.attack(m); W.anger(m); let dor = 0, abalos = 0; for (let i = 0; i < seg / DT; i++) { const h = ch.d.hp; A.passa(DT); dor += Math.max(0, h - ch.d.hp); abalos += W.events.filter((e) => e.k === "abalo").length; W.events.length = 0; ch.d.hp = ch.stats.hpMax; W.me.dead = false; } return { dor: dor / ch.stats.hpMax, abalos, W, ch }; };

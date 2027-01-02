@@ -226,9 +226,18 @@ export interface MonsterStats {
 const DUROS = new Set(["honorio", "brites", "olegario", "leocadia", "tomas", "esteio", "dona-cinza", "a-sede", "khaled"]);
 const sobe = (L: number, a: number, b: number) => Math.max(0, Math.min(1, (L - a) / (b - a)));
 export const chefeDuro = (t: { id: string; desafio?: boolean }) => !!t.desafio || DUROS.has(t.id);
-export const vidaDeChefe = (L: number, duro = true, grupo = false) => (grupo ? (duro ? 1.3 + 0.3 * sobe(L, 10, 40) : 0.7) : duro ? 1.8 + 0.4 * sobe(L, 22, 45) : 0.85 + 0.75 * sobe(L, 8, 32));
+export const vidaDeChefe = (L: number, duro = true, grupo = false) => (grupo ? (duro ? 1.3 + 0.3 * sobe(L, 10, 40) : 0.7) : (duro ? 1.8 + 0.4 * sobe(L, 22, 45) : 0.85 + 0.75 * sobe(L, 8, 32)) * (1 + 0.25 * sobe(L, 20, 45)));
 // o golpe comum do chefe: no começo leve, e do 20 em diante pesado de verdade
-export const maoDeChefe = (t: MonsterTpl, L: number) => (t.t?.pulso ? 1 : 1 + 0.15 * sobe(L, 8, 26));
+export const maoDeChefe = (t: MonsterTpl, L: number) => (t.t?.pulso ? 1 : 0.8 + 0.2 * sobe(L, 8, 14) + 1.05 * sobe(L, 10, 34)); // nos primeiros níveis, mais leve: ali a poção ainda é pequena
+// CALIBRE (dono, 01/01/2027; npm run teto): o chefe é medido contra peça BOA (heroico +8, runa 2), não contra a média. Só a vida subia; a defesa e a pancada ficavam pra trás,
+// e de peça boa em diante ninguém sentia o chefe. A defesa dobra até o 45, e a armadura rende cada vez menos contra ele: peça melhor continua valendo, mas ninguém fica imortal.
+export const defesaDeChefe = (L: number) => 1 + sobe(L, 10, 45);
+// a esquiva de quem usa couro cresce bem mais depressa que a precisão dele: no 50 metade dos golpes passava no vazio
+const miraDeChefe = (L: number) => 1 + sobe(L, 15, 50);
+const FURA = 2500; // a defesa (sem a força do nível) em que o chefe ignora metade dela
+export const furaDeChefe = (def: number) => (100 * def) / (def + FURA);
+// bicho comum: do 25 em diante acompanha um pouco mais quem já tem peça boa
+const maoDeComum = (L: number) => 1 + 0.3 * sobe(L, 25, 50), defesaDeComum = (L: number) => 1 + 0.4 * sobe(L, 25, 50);
 export const vidaDeComum = (L: number) => 1 + 0.2 * Math.min(1, (L - 1) / 9);
 // bicho gordo paga o que custa: o tempo pra derrubar segue a vida e a defesa (medido nas 91 espécies), e a XP nunca fica abaixo disso. O urso levava 2,4 vezes o tempo e pagava 1,65
 export const xpJusta = (t: MonsterTpl) => (t.boss || t.rare || t.phases || t.feroz ? t.xp : Math.max(t.xp, 1.2 * t.hp ** 0.72 * t.def ** 0.52));
@@ -237,9 +246,9 @@ export function monsterStats(t: MonsterTpl, L: number): MonsterStats {
   return {
     corte: g,
     hpMax: Math.round(g * (120 + L * 112) * t.hp * (t.boss ? vidaDeChefe(L, chefeDuro(t), !!t.t?.pulso) : vidaDeComum(L))),
-    atk: Math.round(g * (10 + L * 3.6 + L * L * 0.1 + 0.2 * Math.max(0, L - 20) ** 2) * t.atk), // depois do 20 o equipamento refinado pesa mais: o monstro acompanha
-    def: Math.round(g * (4 + L * 3) * t.def),
-    acc: Math.round((18 + L) * t.acc),
+    atk: Math.round(g * (10 + L * 3.6 + L * L * 0.1 + 0.2 * Math.max(0, L - 20) ** 2) * t.atk * (t.boss ? 1 : maoDeComum(L))), // depois do 20 o equipamento refinado pesa mais: o monstro acompanha
+    def: Math.round(g * (4 + L * 3) * t.def * (!t.boss ? defesaDeComum(L) : t.t?.pulso && !t.deGrupo ? 1 : defesaDeChefe(L))),
+    acc: Math.round((18 + L) * t.acc * (t.boss && (!t.t?.pulso || t.deGrupo) ? miraDeChefe(L) : 1)),
     eva: Math.round((70 + L * 3.4) * (1 + 0.4 * (t.eva - 1))),
     xp: Math.round((8 + L * 9 + L * L * 0.8) * xpJusta(t) * (t.boss || t.rare ? alivio(L) : 1)), // chefe e raro acompanham o alívio da curva: valem sempre a mesma parte do nível
   };

@@ -6,7 +6,7 @@ import { regraDoMapa } from "./regra-mapa";
 import { quedaDe, repDe } from "./faccoes";
 import { CAVERNA_X } from "./data/faixas";
 import { passaPulso, passaSalas, type SalaViva } from "./salas";
-import { AVISADO, GRUPO_FORA, esmaga, porte, porteEspecial, esperaPocao, goleDe, VERMELHO, MANA_S, POCAO_CHEFE_S, MANA_CHEFE_S } from "./data/grupo";
+import { AVISADO, GRUPO_FORA, esmaga, porte, porteEspecial, esperaPocao, goleDe, VERMELHO, SEM_PLACA, vermelhoSo, MANA_S, POCAO_CHEFE_S, MANA_CHEFE_S } from "./data/grupo";
 import { Apoios, monta, type Recebido } from "./apoio";
 import { APOIO, APOIO_LONGE, CURA_ALIADO, CURA_LONGE, type TipoApoio } from "./data/apoio";
 import type { MecDef } from "./data/mec-chefes";
@@ -27,13 +27,13 @@ import { rollHit, type HitResult } from "./combat";
 import { DOM } from "./data/talentos";
 import { type Fx, type Move, type Pool, type Special, type Status } from "./data/monsters";
 import { ESPERA_SELA, GOLPES_CAIR, JANELA_CAIR, TEMPO_MONTAR, montariaDe, type Montaria } from "./data/montarias";
-import { SORTE_GRUPO } from "./social/regras";
+import { PAPEL_DE, SORTE_GRUPO } from "./social/regras";
 import { LOBO } from "./data/classico";
 import { DE_GRUPO, FIRME, firma, LIMPA, forteEm, LARGO, LARGO_MAX, largo, reparte, ECO, TREINO_HAB, SKILL, classSkills, skillDot, saltos, skillCd, skillConj, skillMp, skillPower, skillVal, trainCap, type Skill, type SkillKind } from "./data/skills";
 import { DA_CLASSE, atrasadas, rollDrops, type Drop } from "./loot";
 import { spawnMonster, type MState, type MonsterSim, type Vec3 } from "./monsterAI";
 import { meio, verDe } from "./data/versoes";
-import { MONSTERS, monsterStats } from "./data/monsters";
+import { MONSTERS, furaDeChefe, monsterStats } from "./data/monsters";
 import { FEROZ_CONTA, MAX_LEVEL, acima, xpPorNivel } from "./progression";
 import type { Rng } from "./rng";
 import { feroz, LIDER_A_CADA, RENDA, alcance, desgarrados, ninhos, type Renda, type SpawnZone, type Spot } from "./data/spots";
@@ -2606,10 +2606,10 @@ export class TileWorld {
     this.ultimo = m;
     const k0 = k;
     if (mark && (m.porte?.atk ?? 1) > 1) k *= AVISADO;
-    if (this.pesado(m) && !mark) k *= esmaga(m.sim.level, s.def / (s.corte ?? 1));
+    if (this.pesado(m) && !mark) k *= esmaga(m.sim.level, (s.def / (s.corte ?? 1)) * (PAPEL_DE[this.ch.d.cls] === "tanque" ? 1 : SEM_PLACA), m.sim.tpl.deGrupo ? 10 : 6);
     k *= B.dealt(this, m) * (this.st.expose ? 1.25 : 1) * (this.pesado(m) || m.gente ? 1 : acima(this.ch.d.level, m.sim.level).leva);
-    const vermelho = mark && this.pesado(m) && m.sim.tpl.boss ? s.hpMax * VERMELHO * k0 * Math.min(1, (m.sim.level + 1) / this.ch.d.level) ** 2 : 0;
-    const r = rollHit({ atk: m.sim.stats.atk, acc: mark && m.sim.tpl.moves ? m.sim.stats.acc * 1.5 : m.sim.stats.acc, critRate: 5, critDmg: 50, pen: 0, corte: m.sim.stats.corte }, { def: s.def, eva: s.eva, block: this.bloqueio }, m.sim.tpl.power * k, this.rng);
+    const vermelho = mark && m.sim.tpl.boss && !m.gente ? s.hpMax * (this.pesado(m) ? VERMELHO : vermelhoSo(m.sim.level)) * k0 * Math.min(1, (m.sim.level + 1) / this.ch.d.level) ** 2 : 0;
+    const r = rollHit({ atk: m.sim.stats.atk, acc: mark && m.sim.tpl.moves ? m.sim.stats.acc * 1.5 : m.sim.stats.acc, critRate: 5, critDmg: 50, pen: m.sim.tpl.boss && (!m.sim.tpl.t?.pulso || m.sim.tpl.deGrupo) ? furaDeChefe(s.def / (s.corte ?? 1)) : 0, corte: m.sim.stats.corte }, { def: s.def, eva: s.eva, block: this.bloqueio }, m.sim.tpl.power * k, this.rng);
     if (vermelho && (r.miss || r.dmg < vermelho)) (r.miss = false), (r.dmg = Math.round(vermelho)); // chefe de masmorra de grupo: ficou no aviso, sente, com qualquer armadura
     return this.golpeado(m, r, magic);
   }

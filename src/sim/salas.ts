@@ -36,7 +36,7 @@ function premia(A: Arena, v: SalaViva) {
 }
 const LONGE = 16;
 // chefe de grupo solto no mundo: passados estes segundos de luta ele perde a paciência, e o golpe que pega todos vem dobrado, de 3 em 3 segundos. Dois não levam a noite inteira
-const PACIENCIA = 480;
+const PACIENCIA = 660;
 export function passaPulso(A: Arena, m: Mob, dt: number) {
   const p = m.sim.tpl.t?.pulso;
   if (!p) return;

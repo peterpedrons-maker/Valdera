@@ -4,16 +4,18 @@ import { ITEM_TPL } from "@/sim/data/items";
 import { MONSTERS } from "@/sim/data/monsters";
 import { MAX_LEVEL } from "@/sim/progression";
 import { armasDe } from "@/sim/prova";
+import type { Vida } from "@/sim/vestido";
 import { GROUPS } from "./Prova";
 import { Btn, Face } from "./kit";
 
-// MUNDO DE TESTE: o nível (a roupa média acompanha), a arma e quem invocar. Só isso (dono, 01/01/2027). Quem decide é o servidor (sim/teste.ts)
+const PECAS: [Vida, string, string][] = [["medio", "Equipamento médio", "Raro, +5, sem runas"], ["bom", "Bom", "Heroico, +8, duas runas por peça e todos os acessórios"], ["melhor", "O melhor", "Lendário, +15, três runas por peça, tudo no máximo"]];
+// MUNDO DE TESTE: o nível (a roupa acompanha), que equipamento, a arma e quem invocar. Só isso (dono, 01/01/2027). Quem decide é o servidor (sim/teste.ts)
 export function Teste({ game, hud }: { game: Game; hud: Hud }) {
   const cls = game.ch.d.cls, armas = armasDe(cls), usa = armas.findIndex((k) => game.ch.d.equip.weapon?.tpl.startsWith(k + "-"));
   const [nv, setNv] = useState(hud.level), [g, setG] = useState(0), [id, setId] = useState(GROUPS[0].ids[0]), [lv, setLv] = useState<number | null>(null), [n, setN] = useState(3), [erro, setErro] = useState("");
   const t = MONSTERS[id], quantos = t.boss ? 1 : n, alvo = lv ?? nv;
   const pede = (a: string, args: unknown[] = []) => (setErro(""), game.teste(a, args, (r) => setErro(r.ok ? "" : r.reason ?? "")));
-  const muda = (v: number, arma = Math.max(0, usa)) => pede("testeNivel", [v, arma]);
+  const peca = game.ch.d.peca ?? "medio", muda = (v: number, arma = Math.max(0, usa), p: Vida = peca) => pede("testeNivel", [v, arma, p]);
   const mapa = (k: number) => { const q = (k + GROUPS.length) % GROUPS.length; setG(q), setId(GROUPS[q].ids[0]); };
   const solta = () => { if (nv !== hud.level) setNv(hud.level); };
   return (
@@ -21,6 +23,9 @@ export function Teste({ game, hud }: { game: Game; hud: Hud }) {
       <label className="mine">Seu nível <b>{nv}</b><input type="range" min={1} max={MAX_LEVEL} value={nv} onChange={(e) => setNv(+e.target.value)} onPointerUp={() => nv !== hud.level && muda(nv)} onKeyUp={() => nv !== hud.level && muda(nv)} onBlur={solta} /></label>
       <div className="who" role="radiogroup" aria-label="Sua arma">
         {armas.map((k, i) => <button key={k} role="radio" aria-checked={usa === i} className={usa === i ? "on" : ""} onClick={() => muda(hud.level, i)}>{ITEM_TPL[`${k}-ferro`].name.replace(/ de .*$/, "")}</button>)}
+      </div>
+      <div className="who" role="radiogroup" aria-label="Seu equipamento">
+        {PECAS.map(([k, nome, diz]) => <button key={k} role="radio" aria-checked={peca === k} className={peca === k ? "on" : ""} title={diz} onClick={() => muda(hud.level, Math.max(0, usa), k)}>{nome}</button>)}
       </div>
       <hr />
       <div className="maps">

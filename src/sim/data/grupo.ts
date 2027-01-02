@@ -26,9 +26,13 @@ export const porteEspecial = (n: number, chefe: boolean, chamado = false) => { c
 export const defesaDeTanque = (nv: number) => 9.4 * nv ** 1.126 * (1 + 0.3 * Math.max(0, Math.min(1, (nv - 15) / 35)));
 // chefe de grupo encontrado fora da cópia: não se sabe quantos vêm, então é feito pra quatro
 export const GRUPO_FORA = 4;
-export const esmaga = (nv: number, def: number) => { const q = defesaDeTanque(nv) / Math.max(1, def); return q > 1 ? Math.min(6, q ** 6) : q > 0.75 ? 1 : Math.max(0.35, (q / 0.75) ** 1.35); };
+export const esmaga = (nv: number, def: number, teto = 6) => { const q = defesaDeTanque(nv) / Math.max(1, def); return q > 1 ? Math.min(teto, q ** 6) : q > 0.75 ? 1 : Math.max(0.35, (q / 0.75) ** 1.35); };
 // golpe avisado de chefe na masmorra de grupo: parte da vida de quem ficou no vermelho, vezes a força do golpe. Não olha armadura: senão o tanque ignorava a luta
 export const VERMELHO = 0.25;
+// chefe do mundo aberto e de masmorra comum: o vermelho também tira parte da vida, menos. No começo do jogo quase nada
+export const vermelhoSo = (nv: number) => 0.14 * Math.max(0, Math.min(1, (nv - 6) / 14));
+// armadura de quem não é tanque não segura chefe de grupo, por melhor que seja a peça: na conta do `esmaga` ela vale isto
+export const SEM_PLACA = 0.6;
 // recarga das poções, em segundos; vida e mana, cada uma com a sua. No mundo todo é quase na hora (pedido do dono), masmorra comum inclusive. Só na masmorra de
 // grupo, a que é uma cópia do grupo, ela pesa: com um segundo, um tanque bebia cem numa luta e ninguém precisava de quem curasse
 export const POCAO_S = 1.5, MANA_S = 2, POCAO_GRUPO_S = 30, MANA_GRUPO_S = 12;
