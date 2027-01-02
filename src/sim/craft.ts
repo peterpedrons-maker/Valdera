@@ -1,3 +1,4 @@
+import { aj } from "./data/aj";
 import type { Character } from "./character";
 import { ENGRAVE, ONLY_ENGRAVED, tierOf } from "./data/extras";
 import { DESPERTAR, LENDA, type Lenda } from "./data/fabrico";
@@ -23,7 +24,7 @@ export const fallTo = (r: number) => (r <= 2 ? r : r <= REFINE_PISO ? (r === REF
 // quantas Bênçãos seguram o nível nesta tentativa (0: não precisa)
 export const bencaosPra = (r: number) => (fallTo(r) === r ? 0 : r > REFINE_PISO ? 3 : 1);
 // Precisão e Óleo somam pontos até o +10; dali em diante aumentam a chance em proporção (10 pontos em cima de 1% acabariam com a graça)
-export const chanceRefino = (r: number, o: { precise?: boolean; oil?: boolean } = {}) => Math.min(100, r < REFINE_PISO ? (CHANCE[r] ?? 0) + (o.precise ? 10 : 0) + (o.oil ? 3 : 0) : (CHANCE[r] ?? 0) * (o.precise ? 1.3 : 1) * (o.oil ? 1.1 : 1));
+export const chanceRefino = (r: number, o: { precise?: boolean; oil?: boolean } = {}) => Math.min(100, (r < REFINE_PISO ? (CHANCE[r] ?? 0) + (o.precise ? 10 : 0) + (o.oil ? 3 : 0) : (CHANCE[r] ?? 0) * (o.precise ? 1.3 : 1) * (o.oil ? 1.1 : 1)) * aj("g/refino"));
 export const stoneOf = (it: ItemInstance) => `pedra-refino-${tierOf(tpl(it.tpl).level)}`;
 export function refineCost(it: ItemInstance, r = it.refine ?? 0) {
   const L = tpl(it.tpl).level;

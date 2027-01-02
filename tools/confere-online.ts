@@ -1,6 +1,10 @@
 import { FANTASIAS } from "../src/sim/data/fantasias";
 import { CONQUISTAS } from "../src/sim/conquistas";
 import { citado } from "../src/sim/stats";
+import { ajustaTudo, mudados } from "../src/sim/ajustes";
+import { MONSTERS, monsterStats } from "../src/sim/data/monsters";
+import { xpToNext } from "../src/sim/progression";
+import { SKILL } from "../src/sim/data/skills";
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -63,6 +67,27 @@ const itens = (...l: CharacterData[]) => { const m = new Map<string, number>(); 
 
 let S = await abre(op());
 try {
+  // ---- modo admin, num servidor só dele (`SO=admin npm run online` roda só isto)
+  if (!process.env.SO || process.env.SO === "admin") await ok("modo admin: só a conta do dono muda; vale na hora pra todos, fica gravado, e volta ao original", async () => {
+    const banco = join(pasta, "admin.db"); let X = await abre(op({ banco, ensaio: false })), k = 0;
+    const faz = async (c: Cli, a: string, ...args: unknown[]) => { const nn = ++k; c.m({ t: "faz", n: nn, a, args }); return ((await c.ate(() => c.l.find((q) => q.t === "feito" && q.n === nn), a)) as { r: Resposta }).r; };
+    const so = (c: Cli) => c.l.filter((q) => q.t === "ajustes").pop() as { a: Record<string, number>; dono: boolean } | undefined;
+    try {
+      const A = await new Cli(X.porta).abre(), B = await new Cli(X.porta).abre(); await A.joga("dona.a", "Regente", "cacador"); await B.joga("comum.b", "Comum", "mago"); assert.deepEqual(mudados(), {}); assert.equal(so(A)?.dono, false);
+      const lobo = () => monsterStats(MONSTERS.lobo, 30), era = lobo(), xp = xpToNext(30), bola = SKILL.bola.power!, preco = ITEM_TPL["pocao-vida-p"]?.price ?? null; assert.equal(era.def, era.res, "no jogo de verdade as duas defesas nascem iguais");
+      for (const c of [A, B]) { assert.ok(!(await faz(c, "admin", "m/lobo/atk", 3)).ok, "quem não é dono mudou"); assert.ok(!(await faz(c, "admin", "tudo", null)).ok); } assert.deepEqual(mudados(), {});
+      X.b.poeDono(X.b.conta("dona.a")!.id, true); const de_pe = X.m.L!.arenas()[0].mobs.find((m) => m.sim.tpl.id === "lobo" && !m.angry && m.sim.state !== "dead"), atk0 = de_pe?.sim.stats.atk ?? 0, hpB = X.m.L!.jog.get(B.eu)!.ch.stats.hpMax; assert.ok(de_pe, "nenhum lobo de pé");
+      for (const [q, v] of [["m/lobo/atk", 2], ["m/lobo/res", 3], ["x/30", 777], ["h/bola/power", 9], ["g/ouro", 3], ["c/mago/vida", 1.5]] as [string, number][]) assert.ok((await faz(A, "admin", q, v)).ok, q);
+      assert.ok(Math.abs(lobo().atk - 2 * era.atk) <= 2 && Math.abs(lobo().res - 3 * era.res) <= 3 && lobo().def === era.def && xpToNext(30) === 777 && SKILL.bola.power === 9); assert.ok(Math.abs(de_pe!.sim.stats.atk - 2 * atk0) < 2 || de_pe!.angry, "o lobo que já estava de pé não acompanhou");
+      assert.ok(Math.abs(X.m.L!.jog.get(B.eu)!.ch.stats.hpMax - 1.5 * hpB) <= 2, "a vida do mago não mudou na hora"); await B.ate(() => so(B)?.a["x/30"] === 777, "os outros receberem"); assert.equal(so(B)!.dono, false); assert.equal(so(A)!.dono, true);
+      for (const [q, v] of [["m/naoexiste/atk", 2], ["m/lobo/__proto__", 2], ["h/bola/power", -1], ["h/bola/power", 1e9], ["h/bola/name", 3], ["i/constructor/price", 3], ["g/ouro", "3"], ["x/50", 3]] as [string, unknown][]) assert.ok(!(await faz(A, "admin", q, v)).ok, `aceitou ${q} = ${v}`);
+      // o servidor fecha e abre: continua valendo
+      const gravado = mudados(); assert.deepEqual(X.b.ajustes(), gravado, "não gravou"); A.fecha(), B.fecha(); await X.fecha(); ajustaTudo({}); assert.equal(xpToNext(30), xp); X = await abre(op({ banco, ensaio: false })); assert.deepEqual(mudados(), gravado, "perdeu ao reabrir");
+      const C = await new Cli(X.porta).abre(); await C.entra("dona.a"); assert.equal(so(C)?.dono, true, "o dono não foi reconhecido na volta"); assert.ok((await faz(C, "admin", "x/30", null)).ok); assert.equal(xpToNext(30), xp); assert.ok((await faz(C, "admin", "tudo", null)).ok);
+      assert.deepEqual(mudados(), {}); assert.deepEqual(X.b.ajustes(), {}); assert.equal(SKILL.bola.power, bola); assert.deepEqual(lobo(), era); assert.equal(ITEM_TPL["pocao-vida-p"]?.price ?? null, preco); C.fecha();
+    } finally { ajustaTudo({}); await X.fecha(); }
+  });
+  if (process.env.SO === "admin") { console.log(`Servidor, só o modo admin: ${n} prova.`); process.exit(0); }
   // ---- masmorra de grupo, num servidor só dela (`SO=grupo npm run online` roda só isto)
   if (!process.env.SO || process.env.SO === "grupo") {
     const X = await abre(op({ banco: join(pasta, "grupo.db"), ensaio: false })), L = () => X.m.L!, J = (c: Cli) => L().jog.get(c.eu)!, quer = (c: Cli, q: Quer) => c.m({ t: "quer", q });

@@ -1,3 +1,4 @@
+import { aj } from "./aj";
 import { BESTIARIO, RAROS, rarify } from "./bestiario";
 import { CHEFES } from "./chefes";
 import { alivio, forcaDoNivel } from "../progression";
@@ -212,6 +213,7 @@ export interface MonsterStats {
   hpMax: number;
   atk: number;
   def: number;
+  res: number;
   acc: number;
   eva: number;
   xp: number;
@@ -232,14 +234,16 @@ export const vidaDeComum = (L: number) => 1 + 0.2 * Math.min(1, (L - 1) / 9);
 // bicho gordo paga o que custa: o tempo pra derrubar segue a vida e a defesa (medido nas 91 espécies), e a XP nunca fica abaixo disso. O urso levava 2,4 vezes o tempo e pagava 1,65
 export const xpJusta = (t: MonsterTpl) => (t.boss || t.rare || t.phases || t.feroz ? t.xp : Math.max(t.xp, 1.2 * t.hp ** 0.72 * t.def ** 0.52));
 export function monsterStats(t: MonsterTpl, L: number): MonsterStats {
-  const g = forcaDoNivel(L);
+  const g = forcaDoNivel(L), def = g * (4 + L * 3) * t.def;
+  const k = (c: string, geral = 1) => aj(`m/${t.id}/${c}`) * geral, forte = t.boss ? "chefe" : "comum"; // o que o dono mudou no modo admin
   return {
     corte: g,
-    hpMax: Math.round(g * (120 + L * 112) * t.hp * (t.boss ? vidaDeChefe(L, chefeDuro(t), !!t.t?.pulso) : vidaDeComum(L))),
-    atk: Math.round(g * (10 + L * 3.6 + L * L * 0.1 + 0.2 * Math.max(0, L - 20) ** 2) * t.atk), // depois do 20 o equipamento refinado pesa mais: o monstro acompanha
-    def: Math.round(g * (4 + L * 3) * t.def),
-    acc: Math.round((18 + L) * t.acc),
-    eva: Math.round((70 + L * 3.4) * (1 + 0.4 * (t.eva - 1))),
-    xp: Math.round((8 + L * 9 + L * L * 0.8) * xpJusta(t) * (t.boss || t.rare ? alivio(L) : 1)), // chefe e raro acompanham o alívio da curva: valem sempre a mesma parte do nível
+    hpMax: Math.round(k("hp", aj(`g/${forte}-vida`)) * g * (120 + L * 112) * t.hp * (t.boss ? vidaDeChefe(L, chefeDuro(t), !!t.t?.pulso) : vidaDeComum(L))),
+    atk: Math.round(k("atk", aj(`g/${forte}-atk`)) * g * (10 + L * 3.6 + L * L * 0.1 + 0.2 * Math.max(0, L - 20) ** 2) * t.atk), // depois do 20 o equipamento refinado pesa mais: o monstro acompanha
+    def: Math.round(k("def") * def), // contra arma
+    res: Math.round(k("res") * def), // contra magia: nasce igual à armadura, e o dono separa as duas no modo admin
+    acc: Math.round(k("acc") * (18 + L) * t.acc),
+    eva: Math.round(k("eva") * (70 + L * 3.4) * (1 + 0.4 * (t.eva - 1))),
+    xp: Math.round(k("xp", aj("g/xp-inimigo")) * (8 + L * 9 + L * L * 0.8) * xpJusta(t) * (t.boss || t.rare ? alivio(L) : 1)), // chefe e raro acompanham o alívio da curva: valem sempre a mesma parte do nível
   };
 }

@@ -135,6 +135,7 @@ export class Luta {
   }
   // ------------------------------------------------------------------ cópias (MASMORRAS-GRUPO.md): um chão só do grupo que abriu
   copias: Copia[] = [];
+  arenas(): Arena[] { return [this.A, ...this.copias.map((c) => c.A)]; }
   private copiaN = 1;
   private chaos(): Arena[] { return [this.A, ...this.copias.map((c) => c.A)]; }
   copiaDe(id: string): Copia | null { return this.copias.find((c) => c.gente.has(id)) ?? null; }

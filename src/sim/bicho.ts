@@ -579,7 +579,7 @@ function turn(W: TileWorld, m: Mob, id: string) {
   const b = MONSTERS[id], s = m.sim, tpl: MonsterTpl = s.tpl.rare ? { ...b, name: s.tpl.name, rare: true, hp: b.hp * 5, scale: b.scale * 1.2, xp: s.tpl.xp, drops: s.tpl.drops, moves: [...(b.moves ?? []), ...(s.tpl.moves ?? [])] } : b;
   const k = s.stats.hpMax;
   s.tpl = tpl;
-  s.stats = { ...s.stats, atk: Math.round(s.stats.atk * 1.25), def: Math.round(s.stats.def * 1.1), eva: Math.round(s.stats.eva * 0.8) };
+  s.stats = { ...s.stats, atk: Math.round(s.stats.atk * 1.25), def: Math.round(s.stats.def * 1.1), res: Math.round(s.stats.res * 1.1), eva: Math.round(s.stats.eva * 0.8) };
   s.hp = Math.min(k, s.hp + k * 0.15);
   m.mv = [];
   m.stun = Math.max(m.stun, 0.8);

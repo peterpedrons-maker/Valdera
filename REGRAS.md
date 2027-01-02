@@ -1353,6 +1353,8 @@ Pedido do dono, 31/12/2026: "todos os comerciantes precisam ter opções de vend
 
 **Morreu no chefe (ou no bicho comum)?** Ele guarda a vida em que está, junto com o dano que cada um já deu, que vale pro saque: **25 minutos** no chefe de masmorra do mapa (`LEMBRA_CHEFE`, em `src/sim/tiles.ts`: dá pra voltar da cidade e descer os três andares), 5 minutos nos outros (`LEMBRA`). Um recado na conversa diz por quanto tempo. Nesse prazo, voltar e recuar vivo não faz ele esquecer: ele só se cura até a vida que tinha quando derrubou o último. Passou disso, se cura aos poucos. Recomeça na hora se quem lutava fugiu vivo sem ninguém ter caído, se um bicho de campo foi levado a mais de 12 quadrados de casa, e na cópia de um grupo só (masmorra de portal).
 
+**Modo admin** (`src/sim/ajustes.ts`, janela em `src/ui/Admin.tsx`). A conta do dono vê e muda os números de inimigo, habilidade, item, classe, XP de cada nível e do jogo inteiro. Abre pelo botão na tela ou pelo endereço com `#admin`; quem não é dono não vê nada, e o servidor recusa. Cada mudança é uma chave com um valor, por cima das tabelas: vale na hora, fica no banco do servidor, chega a todos, e volta ao original uma a uma. Inimigo que está brigando só muda depois da luta.
+
 **Chefe é o desafio do jogo** (pedido do dono, 01/01/2027: o Capitão Afogado, nível 58, caía em minuto e meio sem poção). Medido com um robô de equipamento médio que sai do vermelho, mas não recua do golpe comum:
 o do nível 19 leva uns 2 minutos e 6 poções; o do 38, de 3 a 4 e meio; o Capitão, de 4 a 5, com umas 15 poções, e quem só fica parado batendo cai. Os `DUROS` (Honório, Brites, Olegário, Leocádia, Tomás, Esteio, Dona Cinza, A Sede, Khaled
 e os de desafio) têm mais vida ainda. A régua é `vidaDeChefe` e `maoDeChefe` (`monsters.ts`), e a folga entre um golpe marcado e o outro, em que ele bate, é `FOLGA` (`bicho.ts`). Os de masmorra de grupo (`pulso`) têm a medida própria da tríade.
@@ -1429,13 +1431,14 @@ Todo mapa ao ar livre é feito de spots. É a regra pra qualquer mapa novo, e `n
 | Quantos | 26 ou 27 num mapa de 780 m; 40 no Vale do Trigal, que tem 960 m |
 | Líder | A cada 30 abates no spot, o bando seguinte traz o líder: 4 vezes a vida, 6 vezes a experiência, equipamento e pedra garantidos |
 | Dificuldade | Três marcas no mapa: dá pra ir sozinho, sozinho com cuidado, e difícil (puxe um bando por vez) |
-| Na tela | Caixa com nome, nível, bônus e contagem pro líder; no mapa (M), marca com número só no que é do seu nível (ou da sua missão), pontinho da cor do perigo no resto; tudo na dica (no toque, uma ficha com botão de andar até lá). Caça, coleta e missões ligam e desligam embaixo do mapa |
+| Na tela | Caixa com nome, nível, bônus e contagem pro líder; no mapa (M), pontinho da cor do perigo, com anel dourado no que é do seu nível; o número do nível só de perto ou na dica; tudo na dica (no toque, uma ficha com botão de andar até lá). Caça, coleta e missões ligam e desligam embaixo do mapa |
 
-#### A área da missão no mapa
+#### A missão no mapa
 
-Cada missão aceita tem um **número**, o mesmo no quadro, no diário, no mapa e no minimapa (a primeira da lista é a 1). No mapa, uma **área vermelha** com esse número mostra a região do
-alvo, e não o ponto exato: junta os acampamentos vizinhos e fica um pouco fora do centro. Alvo em mais de uma região, área em todas, com o mesmo número. Missão do dia é azul. Missão pronta
-vira o "?" com o número (`areasDaMissao`, em `objetivo.ts`; `npm run spots` confere que nenhum acampamento fica de fora).
+O mapa mostra **uma missão de cada vez** (dono, 02/01/2027: "vai ficar ruim com esse monte de número"). A lista fica ao lado do mapa (no celular, embaixo): clicar mostra a **área vermelha** dela, com o
+número no centro; clicar de novo limpa; missão de outra região abre o mapa de lá. Ninguém escolheu, aparece a primeira que tem alvo ali. O minimapa segue a mesma (`ui/foco.ts`).
+A área é a região do alvo, e não o ponto exato: junta os acampamentos vizinhos e fica um pouco fora do centro; alvo em mais de uma região, área em todas (`areasDaMissao`, em `objetivo.ts`;
+`npm run spots` confere que nenhum acampamento fica de fora). Missão do dia é azul. Missão pronta vira o "?" em cima de quem recebe.
 
 #### Ferozes: pra quem prefere um contra um
 

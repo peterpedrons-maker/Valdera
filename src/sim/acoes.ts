@@ -1,3 +1,4 @@
+import { aj } from "./data/aj";
 import { CONQ, abre, cumpriu, premia } from "./conquistas";
 import { ATALHOS, hoje, type Character } from "./character";
 import { faz, ferrLv, pegaFerr, tem } from "./coleta";
@@ -40,10 +41,10 @@ const FIXO: Record<string, number> = {
   ...Object.fromEntries(["vida", "mana"].flatMap((q) => Object.entries({ p: 8, m: 25, r: 50, g: 85, f: 120 }).map(([t, n]) => [`pocao-${q}-${t}`, n]))),
   "pedra-refino-baixo": 40, "pedra-refino-medio": 90, "pedra-refino-alto": 140, "essencia-baixo": 40, "essencia-medio": 100, "essencia-alto": 150,
 };
-export const precoCompra = (id: string, npc: string) => Math.ceil((FIXO[id] ?? ITEM_TPL[id].price * LOJA(id)) * (PEOPLE[npc]?.preco ?? 1));
+export const precoCompra = (id: string, npc: string) => Math.ceil((FIXO[id] ?? ITEM_TPL[id].price * LOJA(id)) * (PEOPLE[npc]?.preco ?? 1) * aj("g/compra"));
 // peça vende por pouco: cai muito, e o ouro tem que vir da caça (`ouroDe`, em loot.ts), não da loja. Poção, material e joia (sem raridade) valem o preço cheio. Caiu pela metade em 01/01/2027 (dono: "diminua a quantidade de ouro ao vender no NPC"): do nível 20 em diante, vender rendia mais que a moeda
 export const RECOMPRA = INV_W * INV_H; // uma mochila cheia: quem vendeu tudo de uma vez pode voltar atrás em tudo
-export const precoVenda = (it: ItemInstance) => Math.max(1, Math.round(tpl(it.tpl).price * (!it.grade ? 1 : { comum: 0.09, encantado: 0.19, raro: 0.55, heroico: 1.12, lendario: 2.25 }[it.grade])));
+export const precoVenda = (it: ItemInstance) => Math.max(1, Math.round(tpl(it.tpl).price * (!it.grade ? 1 : { comum: 0.09, encantado: 0.19, raro: 0.55, heroico: 1.12, lendario: 2.25 }[it.grade]) * aj("g/venda")));
 export const premioDe = (item: string, cls: string): string => (item.endsWith("*") ? Object.values(ITEM_TPL).find((e) => e.id.startsWith(item.slice(0, -1)) && e.classes?.includes(cls as never))!.id : item); // "*": a versão da classe
 export const vendeMontaria = (npc: string) => npc === "rui" || !!PEOPLE[npc]?.viagem?.some((v) => v.voo);
 const txt = (v: unknown): v is string => typeof v === "string" && v.length < 80, num = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v), int = (v: unknown, a: number, b: number): v is number => num(v) && Number.isInteger(v) && v >= a && v <= b;

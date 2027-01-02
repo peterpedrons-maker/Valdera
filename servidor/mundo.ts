@@ -1,3 +1,5 @@
+import { MONSTERS } from "../src/sim/data/monsters";
+import { ajusta, ajustaTudo, mudados } from "../src/sim/ajustes";
 import { REP_VOLTA, patenteDe, repDe } from "../src/sim/faccoes";
 import { semeia, tituloDe } from "../src/sim/conquistas";
 import { migraCozinha, migraFerr } from "../src/sim/coleta";
@@ -48,6 +50,7 @@ export class Mundo {
       if (a.t === "bolsa") return this.mochila(d);
       d.linha.manda({ t: "aviso", a });
     }, dado);
+    ajustaTudo(b.ajustes()); // o que o dono mudou no modo admin vale desde que o servidor abre
     this.C.duelo = (a, b, comeca) => (this.L ? this.L.duela(a, b, comeca) : "Duelo só no mundo online.");
     this.C.desiste = (id) => this.L?.desiste(id);
     this.C.abreEspecial = (nome, quem) => { const r = this.L ? this.L.abre(nome, quem) : "Masmorra de grupo só no mundo online."; return typeof r === "string" ? r : undefined; };
@@ -128,6 +131,7 @@ export class Mundo {
     const f: Ficha = { id, nome: d.name, titulo: tituloDe(d), cls: d.cls, ap: d.ap, fant: d.fant ?? null, nv: d.level, papel: this.C.contas.get(id)?.f.papel ?? PAPEL_DE[d.cls], online: true, visto: 0, mapa: d.mapa ?? "vale", lugar: "", cidade: false, x: 0, z: 0, hp: d.hp, hpMax: ch.stats.hpMax, mp: d.mp, mpMax: ch.stats.mpMax, equip: d.equip };
     const e: Dentro = { id, conta, linha, ch, rev: q.rev, sujo: false, f, lado: 0, anda: false, golpe: 0, montaria: null, ult: 0, saldo: 0, ve: new Map(), visao: -1, foi: "" };
     this.dentro.set(id, e);
+    linha.manda({ t: "ajustes", a: mudados(), dono: this.b.donos().has(conta) });
     linha.manda({ t: "dentro", eu: id, rev: e.rev, d, hora: Date.now() });
     if (this.reabre > Date.now()) linha.manda({ t: "reinicio", em: (this.reabre - Date.now()) / 1000 });
     this.C.entra(f, { d, uid: () => ch.uid() }), (e.f = this.C.contas.get(id)!.f);
@@ -192,8 +196,29 @@ export class Mundo {
     // a tela acabou de ficar pronta: o que foi dito enquanto ela carregava se perdeu. Diz de novo quem está em volta, senão essa gente fica invisível (01/01/2027)
     if (q.k === "tudo") { const e = this.dentro.get(id); if (e) { for (const k of e.ve.keys()) e.ve.set(k, ""); e.visao = -1; } }
   }
+  // MODO ADMIN (sim/ajustes.ts): só a conta do dono. Muda o número, grava, e conta pra todo mundo na mesma hora
+  private admin(e: Dentro, k: unknown, v: unknown): Resposta {
+    if (!this.b.donos().has(e.conta)) return { ok: false, reason: "" };
+    const era = mudados();
+    if (k === "tudo" && v === null) ajustaTudo({}); else { const x = typeof k === "string" && (v === null || typeof v === "number") ? ajusta(k, v) : "Esse número não existe."; if (x) return { ok: false, reason: x }; }
+    const novo = mudados(); this.b.salvaAjustes(novo), this.ajustou(era, novo);
+    for (const o of this.dentro.values()) { o.ch.recompute(), (o.sujo = true), o.linha.manda({ t: "ajustes", a: novo, dono: this.b.donos().has(o.conta) }); this.L?.refaz(o.id); }
+    console.log(`admin: ${this.b.contaPorId(e.conta)?.login ?? "?"} pôs ${String(k)} em ${v === null ? "original" : v}`);
+    return { ok: true };
+  }
+  // os inimigos que já estão de pé acompanham, menos os que estão brigando: ninguém muda no meio da luta
+  private ajustou(era: Record<string, number>, novo: Record<string, number>) {
+    const muda = new Set([...Object.keys(era), ...Object.keys(novo)].filter((k) => era[k] !== novo[k])), toca = (k: string) => muda.has(k), r = (k: string) => (novo[k] ?? 1) / (era[k] || 1);
+    if (![...muda].some((k) => /^(m|t)\/|^g\/(comum|chefe|xp-inimigo)/.test(k))) return;
+    for (const A of this.L?.arenas() ?? []) for (const m of A.mobs) {
+      if (m.gente || m.angry || m.sim.state === "dead") continue; const t = m.sim.tpl, s = m.sim.stats, f = t.boss ? "chefe" : "comum", x = (c: string, g?: string) => (toca(`m/${t.id}/${c}`) ? r(`m/${t.id}/${c}`) : 1) * (g && toca(g) ? r(g) : 1), cheio = m.sim.hp / s.hpMax;
+      m.sim.stats = { ...s, hpMax: Math.max(1, Math.round(s.hpMax * x("hp", `g/${f}-vida`))), atk: s.atk * x("atk", `g/${f}-atk`), def: s.def * x("def"), res: s.res * x("res"), acc: s.acc * x("acc"), eva: s.eva * x("eva"), xp: s.xp * x("xp", "g/xp-inimigo") }; m.sim.hp = m.sim.stats.hpMax * cheio;
+      const b = MONSTERS[t.id]; if (b && b !== t) { if (toca(`t/${t.id}/speed`)) t.speed = b.speed; if (toca(`t/${t.id}/aggro`)) t.aggro = b.aggro; if (["gold", "equip", "refine", "potHp"].some((c) => toca(`t/${t.id}/${c}`))) t.drops = b.drops; }
+    }
+  }
   faz(id: string, a: string, args: unknown[]): Resposta {
     const e = this.dentro.get(id), J = this.L?.jog.get(id); if (!e || !J) return { ok: false, reason: "" };
+    if (a === "admin") return this.admin(e, args[0], args[1]);
     const w = J.W.me, r = J.W.me.dead ? { ok: false, reason: "" } : !SOLTAS.has(a) && this.C.trocando(id) ? { ok: false, reason: "Termine a troca antes." } : fazAcao({ ch: e.ch, W: J.W, cofre: e.ch.d.cofre!, rng: this.rng, ...this.terreno(id, a), onde: () => this.L!.mapa(id)!, perto: (npc) => this.chao!.gente.some(([k, x, z, an, anda]) => k === npc && an === J.andar && Math.max(Math.abs(x - w.x), Math.abs(z - w.z)) <= 6 + (anda ?? 0)) }, a, args);
     // visita regou: quem é dono fica sabendo, e a ficha dele guarda
     if (a === "terraRega" && r.ok) { const t = this.L!.terraEm(id), o = t && !t.meu ? this.dentro.get(t.dono) : null; if (o) (o.sujo = true), o.linha.manda({ t: "aviso", a: { t: "texto", canal: "sistema", texto: `${e.f.nome} regou a sua plantação.` } }); }

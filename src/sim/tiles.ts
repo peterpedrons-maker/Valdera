@@ -2310,7 +2310,7 @@ export class TileWorld {
     const cru = power; // antes das contas: é o que ecoa
     if (o.n && !eles && !m.sim.tpl.boss) power *= reparte(this.ch.d.cls, o.n);
     if (!eles && !m.sim.tpl.boss && !m.sim.tpl.feroz) power *= forteEm(o.area ? LIMPA : FIRME, this.ch.d.cls, this.ch.d.level);
-    const s = this.ch.stats, st = m.sim.stats, boss = m.sim.tpl.boss;
+    const s = this.ch.stats, magia = this.ch.magico && !m.gente, st = magia ? { ...m.sim.stats, def: m.sim.stats.res } : m.sim.stats, boss = m.sim.tpl.boss; // magia bate na resistência, arma bate na armadura (nascem iguais: modo admin)
     // luz: arma acesa no golpe automático
     power *= 1 + (o.auto ? this.val("fulgor") : 0);
     const held = m.slowT > 0 || m.rootT > 0 || m.stun > 0, soft = held && this.ch.passive("ponto-fraco");
