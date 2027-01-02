@@ -48,6 +48,19 @@ export function lugarDaMissao(q: Quest, de: { x: number; z: number }, monstro = 
   const d = Math.hypot(perto.x - z.x, perto.z - z.z);
   return diz(perto.n, z.x, z.z, de, d < 30);
 }
+// A ÁREA DA MISSÃO no mapa, como no WoW (dono, 02/01/2027: "não precisa mostrar exatamente onde está o inimigo, mas mostre uma área"). Os acampamentos do alvo que ficam perto uns dos outros
+// viram uma área só, maior que eles e um pouco fora do centro; longe, são áreas separadas, todas com o número da missão. `alvo`: o lugar da etapa de agora, pra masmorra, conversa e marco
+export interface Area { x: number; z: number; r: number }
+const AREA_MAX = 105;
+export function areasDaMissao(q: Quest, m: Mapa, p?: Passo, alvo?: { mapa: Mapa; x: number; z: number } | null): Area[] {
+  const monstro = p ? (p.k === "fala" || p.k === "vai" ? null : p.monster) : q.faz ? null : q.monster, perto = (r: number): Area[] => (alvo?.mapa === m ? [{ x: alvo.x, z: alvo.z, r }] : []);
+  if (!monstro || PORTA[q.id] || PORTA[monstro] || q.partes) return perto(34);
+  const l = ZONAS[m].filter((z) => !z.feroz && (z.mix ? z.mix.map(([i]) => i) : [z.monster]).some((i) => i === monstro && (q.passos || eAlvo(q, i, verDe(i, meio(z)))))).sort((a, b) => a.x - b.x || a.z - b.z), g: (typeof l)[] = [];
+  const cobre = (c: typeof l): Area => { const x = (Math.min(...c.map((z) => z.x - z.radius)) + Math.max(...c.map((z) => z.x + z.radius))) / 2, y = (Math.min(...c.map((z) => z.z - z.radius)) + Math.max(...c.map((z) => z.z + z.radius))) / 2; return { x, z: y, r: Math.max(...c.map((z) => Math.hypot(z.x - x, z.z - y) + z.radius)) }; };
+  for (const z of l) { const c = g.filter((c) => cobre([...c, z]).r <= AREA_MAX && c.some((o) => Math.hypot(o.x - z.x, o.z - z.z) < o.radius + z.radius + 62)).sort((a, b) => cobre([...a, z]).r - cobre([...b, z]).r)[0]; c ? c.push(z) : g.push([z]); }
+  const r = g.map((c, i) => { const a = cobre(c), v = (q.id.length * 1.7 + q.nv + i * 2.4) % (Math.PI * 2), fora = Math.min(14, 5 + a.r * 0.2); return { x: a.x + Math.cos(v) * fora, z: a.z + Math.sin(v) * fora, r: Math.max(40, a.r + fora + 16) }; }); // o desvio não muda: a mesma missão desenha sempre igual
+  return r.length ? r : perto(34);
+}
 const ARTIGO: Record<string, string> = { "Aranha-Mãe": "a ", "Rei Sepulto": "o ", "Musgo-Velho": "o ", "Veio-Vivo": "o ", "Boca-Larga": "o " };
 const baixa = (n: string) => (ARTIGO[n] ?? "") + n.replace(/^(O|A|Os|As) /, (m) => m.toLowerCase()) + (n.includes(",") ? "," : "");
 // quem se caça, com a versão certa: "Lobo Jovem"

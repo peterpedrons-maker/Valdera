@@ -113,6 +113,9 @@ export function MiniMap({ game, hud, size, onMap }: P & { size: number; onMap: (
     c.strokeStyle = "#1a0f08";
     c.textAlign = "center";
     c.textBaseline = "middle";
+    // a área de cada missão, por baixo de tudo, com o número dela
+    if (mp.ox <= 0) for (const q of hud.quests) for (const a of q.done || q.ready ? [] : q.areas[hud.mapa] ?? []) { const x = (a.x - ox) * k, y = (a.z - oz) * k, r = a.r * k; if (x + r < 0 || y + r < 0 || x - r > S || y - r > S) continue; c.beginPath(), c.arc(x, y, r, 0, 7), (c.fillStyle = q.dia ? "#3f8fe033" : "#e0382a33"), c.fill(), (c.lineWidth = 3), (c.strokeStyle = q.dia ? "#7cc4ffb0" : "#ff8a70b0"), c.stroke(); }
+    (c.lineWidth = 2), (c.strokeStyle = "#1a0f08");
     const postos = new Set<string>();
     // quem vende, forja, guarda, leva, e a Pedra de Retorno: por baixo de tudo que se mexe
     if (!(mp.ox > 0)) for (const q of [...game.moradores.map((n) => ({ s: sinalDe(n.id), x: n.x, z: n.z })), ...PEDRAS.map((p) => ({ s: "pedra" as const, x: p.x, z: p.z })), ...MARCOS.map((p) => ({ s: "viagem" as const, x: p.x, z: p.z })), ...PORTAL_GRUPO.map((p) => ({ s: "portal" as const, x: p.x, z: p.z })), { s: "terreno" as const, x: PORTAO_TERRA.x, z: PORTAO_TERRA.z }]) {
@@ -239,7 +242,7 @@ export function Tracker({ game, hud, open }: P & { open: (id: string) => void })
       )}
       {list.map((q) => (
         <button key={q.id} className={`q${q.ready ? " ready" : ""}${q.dia ? " dia" : ""}`} onClick={() => open(q.id)}>
-          <b>{q.title}{q.dia && <small>do dia</small>}</b>
+          <b><mark className="num">{q.num}</mark>{q.title}{q.dia && <small>do dia</small>}</b>
           {q.ready ? <span>Volte e fale com {q.giver}</span> : q.passos ? <span>{q.falta} <em>etapa {q.n + 1} de {q.need + 1}</em></span> : <span>{q.name} <em>{q.n} / {q.need}</em></span>}
           {!q.ready && !q.passos && q.onde && <small className="onde-q">{q.onde}</small>}
           {!q.ready && q.alvos?.map((a) => <span key={a.nome} className={`alvo${a.ok ? " ok" : ""}`}>{a.nome}</span>)}

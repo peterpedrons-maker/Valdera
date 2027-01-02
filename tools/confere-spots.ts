@@ -22,7 +22,10 @@ import { CASAS } from "../src/sim/data/casas";
 import { VIAGEM } from "../src/sim/data/pedras";
 import { FERREIROS, MERCADO } from "../src/sim/data/mercado";
 import { mapaDe } from "../src/sim/data/passagens";
-import { PEOPLE } from "../src/sim/data/people";
+import { PEOPLE, QUESTS, eAlvo } from "../src/sim/data/people";
+import { areasDaMissao, lugarDaMissao } from "../src/sim/data/objetivo";
+import { ZONAS } from "../src/sim/data/lugares";
+import { meio, verDe } from "../src/sim/data/versoes";
 import { POLEIROS } from "../src/sim/data/voo";
 import { Chao } from "../servidor/chao";
 import { desgarrados, type SpawnZone } from "../src/sim/data/spots";
@@ -82,5 +85,17 @@ for (const [m, l] of Object.entries(ISOLADOS)) {
     for (const z of zs) if (Math.hypot(z.x - a[0], z.z - a[1]) < z.radius + 14) e(`: (${a}) em cima de ${z.spot?.name ?? z.monster}`);
     for (const [, x, z] of chao.gente) if (d(a, [x, z]) < 31) e(`: (${a}) perto de gente`); for (const s of saidas) if (d(a, s) < 36) e(`: (${a}) na passagem`); for (const s of PORTALS) if (d(a, [s.x, s.z]) < 24) e(`: (${a}) na boca de uma gruta`); }
 }
+// ÁREA DA MISSÃO no mapa (dono, 02/01/2027): toda missão de caça marca pelo menos uma, e nenhum acampamento do alvo fica de fora, em mapa nenhum
+let am = 0;
+for (const q of QUESTS) { if (q.faz) continue;
+  const gente = chao.gente.find(([id]) => PEOPLE[id]?.quests?.includes?.(q.id)), de = gente ? { x: gente[1], z: gente[2] } : { x: 0, z: 0 };
+  for (const p of q.passos ?? [undefined]) { if (p && p.k !== "mata") continue;
+    const mo = p?.monster ?? q.monster, l = lugarDaMissao(q, de, mo), onde = l && { mapa: l.mapa, x: l.x, z: l.z }; let tem = 0;
+    for (const m of Object.keys(ZONAS) as (keyof typeof ZONAS)[]) { const a = areasDaMissao(q, m, p, onde); tem += a.length; am += a.length;
+      if (a.some((k) => !(k.r >= 30 && k.r <= 150) || !isFinite(k.x + k.z))) erros.push(`missão ${q.id}: área de tamanho estranho em ${m}`);
+      const naPorta = a.length === 1 && a[0].r === 34; if (naPorta) continue;
+      for (const z of a.length ? ZONAS[m] : []) if (!z.feroz && (z.mix ? z.mix.map(([i]) => i) : [z.monster]).some((i) => i === mo && (q.passos || eAlvo(q, i, verDe(i, meio(z))))) && !a.some((k) => Math.hypot(k.x - z.x, k.z - z.z) + z.radius <= k.r + 1)) erros.push(`missão ${q.id}: ${z.spot?.name ?? z.monster} fora das áreas em ${m}`); }
+    if (!tem) erros.push(`missão ${q.id}: nenhuma área no mapa (${mo})`); } }
+console.log(`Missões: ${am} áreas no mapa, e todo acampamento do alvo dentro de uma.`);
 console.log(erros.length ? `Spots fora da regra (REGRAS.md, "Spots"):\n  - ${erros.join("\n  - ")}` : `Spots: ${n} em ${Object.keys(MAPAS).length} mapas, nenhum bicho solto nem spot misturado. ${fz} ferozes, um por lugar.`);
 if (erros.length) process.exit(1);
