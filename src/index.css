@@ -463,10 +463,18 @@ button.q:hover { filter: brightness(1.25); }
 .win > .body { min-height: 0; margin: 0 -4px; padding: 2px 4px; overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; scrollbar-color: #a8782e #0000; }
 .foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 8px; padding: 0 4px; }
 .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
-.w-mochila { right: 12px; bottom: 74px; }
-.grid.bag { grid-template-columns: repeat(6, var(--slot)); }
+.w-mochila { right: 12px; bottom: 98px; }
+/* tudo na mochila tem a largura da grade: abas, espaços, rodapé. Nada sobra pro lado nem quebra a linha */
+.desk .w-mochila { --slot: clamp(42px, calc((100vh - 424px) / 7), 58px); }
+.mochila { --vao: 4px; width: calc(6 * var(--slot) + 5 * var(--vao) + 12px); max-width: 100%; margin-inline: auto; } .mochila > * { width: 100%; box-sizing: border-box; }
+.mochila .recursos { margin-top: 12px; } .mochila .desmanche { margin-top: 10px; } .land .mochila { width: calc(6 * var(--slot) + 5 * var(--vao) + 60px); } /* deitado, as abas ficam ao lado da grade */
+.mochila .tabs { gap: 0; } .mochila .tabs button { flex: 1; padding-inline: 4px; }
+.grid.bag { grid-template-columns: repeat(6, var(--slot)); justify-content: center; gap: var(--vao); padding: 6px; background: #00000038; box-shadow: inset 0 0 0 1px #5d452270, inset 0 2px 8px #0006; }
+.pe-mochila { margin-top: 9px; } .pe-mochila p { display: flex; justify-content: space-between; align-items: center; margin: 0 2px 9px; font-size: 17px; } .pe-mochila p span:last-child:not(:first-child) { font-size: 15px; color: var(--dim); }
+.pe-mochila nav { display: flex; gap: 6px; } .pe-mochila .sort { flex: 1 1 auto; min-height: 34px; padding: 5px 6px; white-space: nowrap; box-shadow: inset 0 0 0 1px #7d5a26; } .pe-mochila .sort:hover { background: #6b4a2280; }
+.mochila .recursos .rolagem, .mochila .desmanche .rolagem { gap: var(--vao); justify-content: center; }
 /* as cinco abas da mochila: o risco embaixo do número mostra quanto cada uma está cheia */
-.paginas { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin: 8px 0 6px; }
+.paginas { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin: 9px 0 5px; }
 .paginas button { position: relative; min-height: 32px; padding: 3px 0 8px; font: 800 16px/1 var(--sans); color: var(--dim); background: #120d0ab0; border: 0; box-shadow: inset 0 0 0 1px #5d4522; cursor: pointer; }
 .paginas button:hover { color: var(--text); }
 .paginas .on { color: #fff0c4; background: linear-gradient(#6b4a22, #3a2612); box-shadow: inset 0 0 0 1px #e3bd66; }
@@ -880,7 +888,10 @@ p.mecanica b { margin-right: 0.6em; color: var(--gold); }
 .land .leather { border-width: 22px 20px; border-image-width: 28px; }
 .land .hud > .w-habilidades { left: 6px; right: 6px; width: auto; height: auto; }
 .land .hud > .w-saque, .land .hud > .w-fala { top: auto; max-height: calc(100% - 96px); }
-.land .w-mochila { --slot: 35px; }
+.land .w-mochila { --slot: 33px; }
+/* deitado falta altura e sobra largura: o rodapé vira uma coluna ao lado da grade */
+.land .w-mochila .mochila { --vao: 3px; width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) 112px; gap: 0 12px; } .land .w-mochila .mochila > .tabs { grid-column: 1 / -1; }
+.land .w-mochila .pe-mochila { margin-top: 8px; } .land .w-mochila .pe-mochila p { display: grid; gap: 5px; } .land .w-mochila .pe-mochila nav { flex-direction: column; } .land .w-mochila .pe-mochila .sort { flex: none; min-height: 40px; }
 .land .grid.bag { justify-content: center; }
 .land .bolsas { display: grid; grid-template-columns: 40px 1fr; gap: 8px; margin-top: 6px; } .land .paginas { grid-template-columns: 1fr; margin: 0; align-content: stretch; }
 .land .quests { grid-template-columns: 150px 1fr; gap: 12px; min-height: 0; }
@@ -1315,7 +1326,6 @@ input[type="range"] { accent-color: #d9a94a; }
 .w-barraca .preco, .w-barraca-dele .preco { width: 92px; text-align: right; }
 .w-barraca .shop small { font-weight: 500; font-size: 13px; color: var(--dim); }
 .solte { justify-content: center; min-height: 54px; color: var(--dim); box-shadow: inset 0 0 0 1.5px #7d5a2688; }
-.abre-barraca { margin-top: 8px; }
 .w-inspecao { left: 50%; top: 50%; width: 400px; max-height: calc(100% - 60px); transform: translate(-50%, calc(-50% - 20px)); }
 .w-inspecao.com-ficha { width: 700px; }
 .w-inspecao > .body { min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #a8782e #0000; }

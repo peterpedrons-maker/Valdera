@@ -228,7 +228,7 @@ function Play({ data, rede, onExit }: { data: CharacterData; rede?: Rede; onExit
   const start: typeof pega = (it, from) => { const f = pega(it, from); return (e) => (e.shiftKey && from !== "loot" ? (e.preventDefault(), linkaItem(it)) : f(e)); }; // Shift e clique: mostra na conversa
   const body = (w: WinId): ReactNode => {
     const p = ui!;
-    if (w === "mochila") return <><Bag {...p} start={start} drag={drag} /><div className="abre-barraca"><Btn small onClick={() => setMinha(true)}>{p.hud.social.banca ? "Ver minha barraca" : "Montar barraca"}</Btn></div></>;
+    if (w === "mochila") return <Bag {...p} start={start} drag={drag} barraca={() => setMinha(true)} />;
     if (w === "personagem") return <Character {...p} start={start} drag={drag} />;
     if (w === "habilidades") return <Skills {...p} start={startRef} place={place} />;
     if (w === "terreno") return telaT === "bau" ? <VaultWin {...p} start={start} drag={drag} withBag={m !== "desk"} /> : <TerrenoWin key={telaT} {...p} tela={telaT} fecha={() => close(w)} />;

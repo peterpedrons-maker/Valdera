@@ -179,7 +179,7 @@ const itemTip = (p: P, it: ItemInstance, from: From) => () => (
 
 // ------------------------------------------------------------------ mochila
 const naPagina = { n: 0 }; // a aba em que a pessoa estava, se fechar e abrir a janela
-export function Bag({ game, hud, start, drag }: P & { start: Start; drag: Drag | null }) {
+export function Bag({ game, hud, start, drag, barraca }: P & { start: Start; drag: Drag | null; barraca?: () => void }) {
   const [aba, setAba] = useState<"itens" | "recursos" | "desmanchar">("itens");
   const [pag, setPag] = useState(naPagina.n), inv = game.ch.d.inv, cells: ReactNode[] = [], vai = (n: number) => (naPagina.n = n, setPag(n));
   const cheias = Array.from({ length: INV_ABAS }, (_, n) => inv.filter((e) => Math.floor(e.y / INV_ALT) === n).length), POR = INV_W * INV_ALT;
@@ -197,19 +197,21 @@ export function Bag({ game, hud, start, drag }: P & { start: Start; drag: Drag |
       cells.push(<Slot key={`${x},${y}`} it={it} drop={`bag:${x},${y}`} off={off || drag?.it.uid === it?.uid} onDown={it && start(it, "bag")} onUse={it && (() => (hud.talk?.service === "refino" && naBigorna.poe && refinable(it) ? naBigorna.poe(it.uid) : hud.talk?.service === "leilao" ? noBalcao.poe?.(it.uid) : hud.talk?.buys && praVender.poe && !hud.social.troca ? praVender.poe(it.uid) : game.use(it.uid)))} tipNode={it && itemTip({ game, hud }, it, "bag")} />);
     }
   return (
-    <>
+    <div className="mochila">
       <nav className="tabs">{([["itens", "Itens"], ["recursos", "Recursos"], ["desmanchar", "Desmanchar"]] as const).map(([k, t]) => <button key={k} className={aba === k ? "on" : ""} aria-pressed={aba === k} onClick={() => (sfx.click(), setAba(k))}>{t}</button>)}</nav>
       {aba === "recursos" ? <Recursos game={game} hud={hud} /> : aba === "desmanchar" ? <Desmanche game={game} hud={hud} /> : <div className="bolsas">
         <nav className="paginas" aria-label="Abas da mochila">{cheias.map((n, i) => <button key={i} className={`${pag === i ? "on" : ""}${n >= POR ? " cheia" : ""}`} aria-pressed={pag === i} aria-label={`Aba ${i + 1}: ${n} de ${POR}`} data-pagina={i} data-drop={drag && !drag.ref ? vaga(i) : undefined} onClick={() => (sfx.click(), vai(i))}>{i + 1}<i><u style={{ width: `${(n / POR) * 100}%` }} /></i></button>)}</nav>
         <div className="grid bag">{cells}</div>
       </div>}
-      <footer className="foot">
-        <Coins n={hud.gold} />
-        {aba === "itens" && <button className="sort" onClick={() => (sfx.open(), game.sortBag())}>Organizar</button>}
-        <button className="sort" onClick={abreGuia}>Onde melhorar</button>
-        {aba === "itens" && <span className="dim">{inv.length} de {INV_W * INV_H}</span>}
+      <footer className="pe-mochila">
+        <p><Coins n={hud.gold} />{aba === "itens" && <span>{inv.length} de {INV_W * INV_H} espaços</span>}</p>
+        <nav>
+          {aba === "itens" && <button className="sort" onClick={() => (sfx.open(), game.sortBag())}>Organizar</button>}
+          <button className="sort" onClick={abreGuia}>Onde melhorar</button>
+          {barraca && <button className="sort" onClick={() => (sfx.click(), barraca())}>{hud.social.banca ? "Ver barraca" : "Montar barraca"}</button>}
+        </nav>
       </footer>
-    </>
+    </div>
   );
 }
 
