@@ -22,7 +22,7 @@ const bruta = (n: number) => killsFor(n) * (8 + n * 9 + n * n * 0.8) * dureza(n)
 // XP pra sair do nível n e ir pro n+1
 export function xpToNext(n: number): number {
   if (n >= MAX_LEVEL) return Infinity;
-  return AJ[`x/${n}`] ?? Math.max(1, Math.round(bruta(n) * folga(n) * alivio(n) * aj("g/xp-nivel")));
+  return (AJ[`x/${n}`] as number | undefined) ?? Math.max(1, Math.round(bruta(n) * folga(n) * alivio(n) * aj("g/xp-nivel")));
 }
 // a curva muda de tempos em tempos: quem está no meio do nível fica com a mesma parte da barra. `curva` no personagem diz em qual ele está
 export const CURVA = 3;

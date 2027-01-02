@@ -101,7 +101,7 @@ export const BARRANCOS_M: Plateau[] = [
 export const POUSO = { x: 4, z: 357 + MZ };
 export const CHEGADA_M: [number, number] = [Math.round(morroX(381)), 381 + MZ]; // vindo da Estrada Velha
 export const ENCOSTA_VOLTA: [number, number] = [-56, -24 + MZ]; // e quem cai na metade de cima
-export const POUSO_VOLTA: [number, number] = [5, 361 + MZ]; // onde se acorda depois de morrer aqui
+export const POUSO_VOLTA: [number, number] = [1, 364 + MZ]; // onde se acorda depois de morrer aqui
 // medidas antigas (o desenho anda com a ilha: morro-marcos.ts)
 export const MARCOS_M = {
   pouso: [4, 97] as P2,

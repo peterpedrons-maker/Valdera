@@ -1,3 +1,4 @@
+import { VEZ } from "../sim/data/aj";
 import { Terreno } from "./terreno";
 import { CHEGA_T, COVAS, CULTURA, MELHORA, MOVEIS, TERRENO, type Movel, type ObraT } from "../sim/data/terreno";
 import { HORA, cresceu, horasDe, pronta, querAgua, type Cova, type TerraVista } from "../sim/terreno";
@@ -20,7 +21,7 @@ import { iconOf, ITEM_TPL, tpl } from "../sim/data/items";
 import { MEC_CHEFE } from "../sim/data/mec-chefes";
 import { MONSTERS, type MonsterTpl } from "../sim/data/monsters";
 import { VERSOES, doNivel, meio } from "../sim/data/versoes";
-import { nvMin, type Service, type Viagem, PEOPLE, QUESTS, contaNa, donoDe, estadoDe, missaoDe, passoAgora, type Feitas } from "../sim/data/people";
+import { nvMin, type Service, type Viagem, PEOPLE, QUESTS, cadeia, contaNa, donoDe, estadoDe, missaoDe, passoAgora, type Feitas } from "../sim/data/people";
 import { alvoDe, areasDaMissao, type Area, dizPasso, lugarDaMissao, objetivo, pedraDoPasso } from "../sim/data/objetivo";
 import { NOTAS } from "../sim/data/notas";
 import { firma, SKILL, classSkills, TRAIN_NAME, skillCd, skillMp } from "../sim/data/skills";
@@ -996,7 +997,7 @@ export class Game {
     return { terra: aqui, viagem: { vai: () => { const q = FLOORS.find((k) => k.name === TERRENO)!; if (!aqui) this.voltaT = [m.x, m.z]; this.world.moveTo(q.ox + CHEGA_T[0], q.oz + CHEGA_T[1]), this.changeFloor(FLOORS.indexOf(q), "down"); }, sai: () => { this.world.moveTo(...(this.voltaT ?? VOLTA.vale)), this.changeFloor(-1, "up"); }, lista: () => [] } };
   }
   noMapa: string | null = null; // a missão escolhida pro mapa (ui/foco.ts)
-  admin(k: string, v: number | null, pronto: (r: Resposta) => void) { this.age("admin", [k, v], pronto); } // modo admin (ui/Admin.tsx): o servidor confere se é a conta do dono
+  admin(k: string, v: number | string | null, pronto: (r: Resposta) => void) { this.age("admin", [k, v], pronto); } // modo admin (ui/Admin.tsx): o servidor confere se é a conta do dono
   private age(a: string, args: unknown[], pronto: (r: Resposta) => void = () => {}) {
     const faz = () => fazAcao({ ch: this.ch, W: this.world, cofre: this.vault, rng: this.rng, perto: () => true, onde: () => this.onde, ...this.terraSo() }, a, args), fim = (r: Resposta) => { if (!r.ok && r.reason) this.warn(r.reason); pronto(r), this.version++; };
     if (!this.espelho) return fim(faz());
@@ -1128,7 +1129,7 @@ export class Game {
     // uma missão mandou falar com esta pessoa: é disso que ela fala, e a etapa conta
     const conta = QUESTS.map((k) => passoAgora(k, this.ch.d.quests?.[k.id])).find((k) => k?.k === "fala" && k.quem === id) as { diz: string } | undefined;
     if (conta) this.age("conversa", [id], (r) => { if (r.ok && !this.espelho) for (const k of r.andou as string[]) this.contou(QUESTS.find((e) => e.id === k)!, this.ch.d.quests![k].n); });
-    this.talk = { id, name: n.name, cedo: pro && estadoDe(pro, this.ch.d.quests!) === "offer" && this.ch.d.level < nvMin(pro) ? nvMin(pro) : undefined, role: n.role, dia: this.doDia(id), nv: missaoDe(id, this.ch.d.quests!, hoje())?.nv, objetivo: pro && q !== "ready" && (q === "wait" || this.ch.d.level >= nvMin(pro)) ? this.ondeDa(pro, this.ch.d.quests![pro.id], n).falta : undefined, text: conta ? conta.diz : q === "wait" ? `${pro!.wait || "Ainda falta terminar o trabalho."} (${this.ch.d.quests![pro!.id].n} de ${pro!.n})` : q === "ready" ? missaoDe(id, this.ch.d.quests!, hoje())!.thanks : p.fim && [p.quest, ...(p.depois ?? [])].every((k) => !k || this.ch.d.quests?.[k.id]?.done) ? p.fim : p.hello, sells: p.sells ?? [], buys: !!p.buys, service: p.service ?? null, oficina: p.oficina ?? null, quest: q, viagem: (p.viagem ?? []).filter((v) => !v.visto || this.ch.d.viu?.includes(v.visto)), montarias: id === "rui" || !!p.viagem?.some((v) => v.voo) };
+    this.talk = { id, name: n.name, cedo: pro && estadoDe(pro, this.ch.d.quests!) === "offer" && this.ch.d.level < nvMin(pro) ? nvMin(pro) : undefined, role: n.role, dia: this.doDia(id), nv: missaoDe(id, this.ch.d.quests!, hoje())?.nv, objetivo: pro && q !== "ready" && (q === "wait" || this.ch.d.level >= nvMin(pro)) ? this.ondeDa(pro, this.ch.d.quests![pro.id], n).falta : undefined, text: conta ? conta.diz : q === "wait" ? `${pro!.wait || "Ainda falta terminar o trabalho."} (${this.ch.d.quests![pro!.id].n} de ${pro!.n})` : q === "ready" ? missaoDe(id, this.ch.d.quests!, hoje())!.thanks : p.fim && cadeia(p).every((k) => k.off || this.ch.d.quests?.[k.id]?.done) ? p.fim : p.hello, sells: p.sells ?? [], buys: !!p.buys, service: p.service ?? null, oficina: p.oficina ?? null, quest: q, viagem: (p.viagem ?? []).filter((v) => !v.visto || this.ch.d.viu?.includes(v.visto)), montarias: id === "rui" || !!p.viagem?.some((v) => v.voo) };
     if (p.service === "leilao" && this.ch.d.quests?.["aprende-leilao"]?.done === false) this.age("visita", [id]);
     this.say(`${n.name}: ${this.talk.text}`, "#8fd8ff", "local");
     if (this.talk.viagem.some((v) => v.voo)) PINCEL.rumo = this.voo.rumo(this.region); // já vai pintando o que se vai ver lá de cima
@@ -1910,8 +1911,10 @@ export class Game {
   }
 
   // onde está o alvo de cada missão: a conta é a mesma a cada quadro, então fica guardada até a missão andar
+  private ondesV = 0;
   private ondes = new Map<string, { areas: Partial<Record<Mapa, Area[]>>; onde?: string; falta: string; lugar: Hud["quests"][number]["lugar"]; passos?: { txt: string; ok: boolean; agora: boolean }[] }>();
   private ondeDa(q: (typeof QUESTS)[number], s: Feitas[string] | undefined, g?: { x: number; z: number }) {
+    if (this.ondesV !== VEZ.n) this.ondes.clear(), (this.ondesV = VEZ.n); // mudaram as missões ou os lugares no modo admin
     const ch = `${q.id}:${q.passos ? s?.n : ""}`, ja = this.ondes.get(ch);
     if (ja) return ja;
     const de = g ?? { x: 0, z: 0 }, l = lugarDaMissao(q, de), gente = (id: string) => { const n = this.npcs.spots().find((k) => k.id === id); return n && { nome: n.name, x: n.x, z: n.z }; };
@@ -2408,7 +2411,7 @@ export class Game {
       this.investigou = this.time + 2;
       this.age("investiga", [mc.id], (r) => { if (r.ok && !this.espelho) for (const k of r.andou as string[]) this.contou(QUESTS.find((e) => e.id === k)!, this.ch.d.quests![k].n); });
     }
-    if (mc && Math.hypot(mc.x - p.x, mc.z - p.z) < 16) { const id = "marco-" + mc.id, [y, z] = headAt(mc.z, 3.6); vivos.add(id), this.overlay.tag(id, new THREE.Vector3(mc.x, y, z), `Pedra de Viagem: ${mc.nome}`, "#bfe4ff", true, "nota-tag"); }
+    if (mc && Math.hypot(mc.x - p.x, mc.z - p.z) < 16) { const id = "marco-" + mc.id, [y, z] = headAt(mc.z, 3.6); vivos.add(id), this.overlay.tag(id, new THREE.Vector3(mc.x, y, z), "Pedra de Viagem", "#bfe4ff", true, "nota-tag"); }
     for (const id of this.lidos) if (!vivos.has(id)) this.overlay.tag(id, new THREE.Vector3(), "", "#fff", false, "nota-tag");
     this.lidos = vivos;
   }

@@ -15,7 +15,7 @@ import { abre, type Opcoes } from "../servidor/porta";
 import { Cerca } from "../servidor/cerca";
 import { VERSAO, type DoJogo, type DoServidor, type Passo, type Perto } from "../src/sim/rede/protocolo";
 import type { Quer } from "../src/sim/rede/foto";
-import { PEOPLE } from "../src/sim/data/people";
+import { PEOPLE, cadeia } from "../src/sim/data/people";
 import { ITEM_TPL } from "../src/sim/data/items";
 import { FLOORS, FS, floorAt } from "../src/sim/data/caves";
 import { PEDRAS } from "../src/sim/data/pedras";
@@ -81,6 +81,11 @@ try {
       assert.ok(Math.abs(lobo().atk - 2 * era.atk) <= 2 && Math.abs(lobo().res - 3 * era.res) <= 3 && lobo().def === era.def && xpToNext(30) === 777 && SKILL.bola.power === 9); assert.ok(Math.abs(de_pe!.sim.stats.atk - 2 * atk0) < 2 || de_pe!.angry, "o lobo que já estava de pé não acompanhou");
       assert.ok(Math.abs(X.m.L!.jog.get(B.eu)!.ch.stats.hpMax - 1.5 * hpB) <= 2, "a vida do mago não mudou na hora"); await B.ate(() => so(B)?.a["x/30"] === 777, "os outros receberem"); assert.equal(so(B)!.dono, false); assert.equal(so(A)!.dono, true);
       for (const [q, v] of [["m/naoexiste/atk", 2], ["m/lobo/__proto__", 2], ["h/bola/power", -1], ["h/bola/power", 1e9], ["h/bola/name", 3], ["i/constructor/price", 3], ["g/ouro", "3"], ["x/50", 3]] as [string, unknown][]) assert.ok(!(await faz(A, "admin", q, v)).ok, `aceitou ${q} = ${v}`);
+      // missão criada e loja mudada: quem não é dono recebe, aceita e compra; e o lugar de caça muda nos ninhos que já existem
+      { const g = X.m.L!["chao"].gente, quem = g.find(([id, , , an]) => !an && PEOPLE[id] && !cadeia(PEOPLE[id]).length)!, loja = g.find(([id, , , an]) => !an && PEOPLE[id]?.sells?.includes("pocao-vida-p"))!, J = X.m.L!.jog.get(B.eu)!, txtN = JSON.stringify({ dono: quem[0], title: "Recado do dono", alvo: "lobo@0", n: 2, nv: 1, xp: 90, gold: 30, item: "pocao-vida-p|3", ask: "Dois lobos jovens.", wait: "", thanks: "Certo!" });
+        assert.ok(!(await faz(B, "admin", "n/prova1", txtN)).ok, "quem não é dono criou missão"); assert.ok((await faz(A, "admin", "n/prova1", txtN)).ok); await B.ate(() => so(B)?.a["n/prova1"], "a missão criada chegar"); J.W.moveTo(quem[1] + 1, quem[2]); await dorme(150); B.m({ t: "quer", q: { k: "tudo" } }); await dorme(150); assert.ok((await faz(B, "missao", quem[0])).ok, "não aceitou a missão criada"); assert.deepEqual(J.ch.d.quests!["adm-prova1"], { n: 0, done: false }); J.ch.d.quests!["adm-prova1"].n = 2; const ouro = J.ch.d.gold; assert.ok((await faz(B, "missao", quem[0])).ok); assert.equal(J.ch.d.gold, ouro + 30); assert.ok(J.ch.d.quests!["adm-prova1"].done);
+        const sells = PEOPLE[loja[0]].sells!, so1 = sells.filter((i) => i !== "pocao-vida-p").join() || "capa-guardiao"; assert.ok((await faz(A, "admin", `p/${loja[0]}/sells`, so1)).ok); J.W.moveTo(loja[1] + 1, loja[2]); await dorme(150); J.ch.d.gold = 1e6; assert.ok(!(await faz(B, "compra", loja[0], "pocao-vida-p", 1)).ok, "comprou o que saiu da loja");
+        const z = ZONAS.vale.find((q) => q.spot && !q.feroz)!, ninhos = X.m.L!.arenas()[0].zones.filter((q) => q.in?.zone === z); assert.ok(ninhos.length > 2); assert.ok((await faz(A, "admin", `z/${z.spot!.id}/respawn`, 77)).ok); assert.ok(ninhos.every((q) => q.respawn === (q.solto ? 115.5 : 77)), "os ninhos não acompanharam"); }
       // o servidor fecha e abre: continua valendo
       const gravado = mudados(); assert.deepEqual(X.b.ajustes(), gravado, "não gravou"); A.fecha(), B.fecha(); await X.fecha(); ajustaTudo({}); assert.equal(xpToNext(30), xp); X = await abre(op({ banco, ensaio: false })); assert.deepEqual(mudados(), gravado, "perdeu ao reabrir");
       const C = await new Cli(X.porta).abre(); await C.entra("dona.a"); assert.equal(so(C)?.dono, true, "o dono não foi reconhecido na volta"); assert.ok((await faz(C, "admin", "x/30", null)).ok); assert.equal(xpToNext(30), xp); assert.ok((await faz(C, "admin", "tudo", null)).ok);

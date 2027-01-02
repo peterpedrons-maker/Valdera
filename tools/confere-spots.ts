@@ -68,6 +68,12 @@ for (const m of Object.keys(MAPAS)) {
   for (let h = 0; h < q.length; h++) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const n: [number, number] = [q[h][0] + a, q[h][1] + b]; if (mapaDe(n[1]) !== m || Math.abs(n[0]) > 480 || F.has(n + "") || pisa0.blocked(...n)) continue; F.add(n + ""), q.push(n); }
   for (const p of l) { if (!F.has(p.volta + "")) e(`${p.nome}: não se chega a pé`); const o = l.find((k) => k !== p && Math.hypot(k.x - p.x, k.z - p.z) < 55); if (o) e(`${p.nome} perto demais de ${o.nome}`); if (p.id.startsWith("viagem-")) { const z = MAPAS[m].find((k) => Math.hypot(k.x - p.volta[0], k.z - p.volta[1]) < k.radius + 8); if (z) e(`${p.nome}: inimigo em cima (${z.monster})`); for (const g of chao.gente) if (Math.hypot(g[1] - p.x, g[2] - p.z) < 3) e(`${p.nome} em cima de ${g[0]}`); } }
 }
+// quem volta pela pedra ou pelo Retorno cai em quadrado livre, fora da pedra, longe de morador e com espaço em volta pra mais gente (dono, 02/01/2027: "alguns estão ficando sobrepostos")
+for (const p of VIAGEM) {
+  const [x, z] = p.volta, e = (t: string) => erros.push(`chegada em ${p.nome}: ${t}`), perto = (a: number, b: number) => Math.max(Math.abs(a - x), Math.abs(b - z)); let livres = 0;
+  if (pisa0.blocked(x, z)) e("quadrado ocupado"); if (perto(p.x, p.z) < 2) e("colada na pedra"); for (const g of [...chao.gente.map((g) => [g[0], g[1], g[2]] as const), ...MERCADO.map((m) => [m.id, m.x, m.z] as const)]) if (perto(g[1], g[2]) < 2) e(`em cima de ${g[0]}`);
+  for (let a = -3; a <= 3; a++) for (let b = -3; b <= 3; b++) if (!pisa0.blocked(x + a, z + b)) livres++; if (livres < 20) e(`só ${livres} quadrados livres em volta`);
+}
 // toda cidade tem armazém (dono, 01/01/2027)
 for (const m of Object.keys(MAPAS)) if (!Object.entries(PEOPLE).some(([id, g]) => g.service === "armazem" && (chao.gente.some((o) => o[0] === id && mapaDe(o[2]) === m) || MERCADO.some((q) => q.id === id && mapaDe(q.z) === m)))) erros.push(`${m}: cidade sem armazém`);
 for (const [m, l] of Object.entries(ISOLADOS)) {

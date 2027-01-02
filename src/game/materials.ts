@@ -2,11 +2,31 @@ import * as THREE from "three";
 import "./shader-leve";
 import { SURF, SURF_GLSL as SURF_BASE, SURF_GLSL_ULTRA, SURF_M, SURF_N, SURF_UNIFORMS, TRI, loadSurfaces } from "./surface";
 import { DETAIL_AMOUNT, DETAIL_SCALE, detailTexture } from "./detail";
+import { terrainH } from "../sim/terrain";
 import { poeRelevo, RELEVO_GLSL } from "./relevo";
 import { CINE, CINE_GLSL, FOLHA_GLSL, RUG_GLSL, U as ULTRA } from "./cine";
 
 const SURF_GLSL = CINE ? SURF_GLSL_ULTRA : SURF_BASE;
 if (CINE) SURF_UNIFORMS.uRelief.value = 1.5;
+
+// O desenho sobe com o terreno (logo abaixo), mas a conta de "está na tela?" do three não sabia: em lugar alto, pedra, sacolinha e portal sumiam e só a sombra ficava (02/01/2027).
+// Quem ela jogaria fora passa por uma segunda conta, na altura de verdade. Nada que já aparecia deixa de aparecer
+{
+  const F = THREE.Frustum.prototype as THREE.Frustum & { comRelevo?: boolean }, era = F.intersectsObject, bola = new THREE.Sphere();
+  if (!F.comRelevo) {
+    F.comRelevo = true;
+    F.intersectsObject = function (o: THREE.Object3D) {
+      if (era.call(this, o)) return true;
+      const m = o as THREE.Mesh & { boundingSphere?: THREE.Sphere | null }, b = m.boundingSphere ?? m.geometry?.boundingSphere;
+      if (!b) return false;
+      bola.copy(b).applyMatrix4(o.matrixWorld);
+      const h = terrainH(bola.center.x, bola.center.z);
+      if (Math.abs(h) < 0.3) return false;
+      bola.center.y += h;
+      return this.intersectsSphere(bola);
+    };
+  }
+}
 
 // Relevo: todo shader de vértice padrão do three soma a altura do terreno (no xz do mundo) à
 // posição — inclusive o das sombras. A lógica do jogo continua plana.

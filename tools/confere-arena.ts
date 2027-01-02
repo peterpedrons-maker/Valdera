@@ -287,7 +287,7 @@ ok("morrer solta só quem estava com você", () => {
   assert.ok(a.W.me.dead); assert.ok(!p.angry); assert.ok(q.angry && q.dono === b.W);
 });
 ok("gente não tranca gente, monstro não entra em cima de ninguém", () => {
-  const { A, l: [a, b] } = monta("mina-1", 20, ["guerreiro", "mago"]); b.W.moveTo(a.W.me.x, a.W.me.z); assert.deepEqual([b.W.me.x, b.W.me.z], [a.W.me.x, a.W.me.z]); assert.ok(!a.W.free(a.W.me.x, a.W.me.z)); b.W.moveTo(a.W.me.x + 1, a.W.me.z); assert.ok(A.pes.has(key(a.W.me.x, a.W.me.z)));
+  const { A, l: [a, b] } = monta("mina-1", 20, ["guerreiro", "mago"]); b.W.moveTo(a.W.me.x, a.W.me.z); assert.equal(cheb(b.W.me.x, b.W.me.z, a.W.me.x, a.W.me.z), 1, "quem chega cai do lado"); assert.ok(b.W.cabe(a.W.me.x, a.W.me.z), "andando, um passa pelo outro"); assert.ok(!a.W.free(a.W.me.x, a.W.me.z)); b.W.moveTo(a.W.me.x + 1, a.W.me.z); assert.ok(A.pes.has(key(a.W.me.x, a.W.me.z)));
 });
 const GRUTA = FLOORS.find((f) => f.zones.some((z) => z.monster === "morcego" && !z.mix))!.id;
 for (const andar of ["mina-1", GRUTA]) ok(`${andar} é de todos: os bandos voltam com gente lá dentro, mas nunca na frente de ninguém`, () => {
@@ -613,6 +613,12 @@ ok("banquete: serve quem é do grupo e está perto, e só; em luta não se come"
 ok("no duelo, a sombra esconde do rival", () => {
   const { A, l: [p, q] } = monta("mina-1", 40, ["mago", "guerreiro"], false); q.W.moveTo(p.W.me.x + 1, p.W.me.z); p.W.duelo = q.W.duelo = { a: p.W, b: q.W, x: p.W.me.x, z: p.W.me.z, conta: 0, t: 9999 }; for (const m of [...A.mobs]) p.W.remove(m);
   for (let i = 0; i < 4; i++) A.passa(DT); q.W.attack(q.W.alvos.find((m) => m.gente)!); assert.ok(q.W.target, "o rival não mirou"); p.ch.pickUp({ uid: "s", tpl: "tonico-sombra", qty: 1 }); p.W.potCd = 0; p.W.potion("tonico-sombra"); assert.ok(p.W.escondido); for (let i = 0; i < 6; i++) A.passa(DT); assert.ok(!q.W.target, "o rival ainda enxerga");
+});
+ok("chegada: dez no mesmo ponto caem em quadrados diferentes, a pé dali, e ninguém em cima de morador nem atrás de parede", () => {
+  const A = new Arena(true), pedra = new Set(["0,0", "1,1", "0,2"]), map = { blocked: (x: number, z: number) => pedra.has(x + "," + z) || x === 4 || Math.abs(x) > 30 || Math.abs(z) > 30, passa: () => true } as never;
+  const l = Array.from({ length: 10 }, (_, i) => new TileWorld(new Character(fighter("mago", 10, false)), map, new Rng(i + 1), [], [-20, -20 + i], V(), V, (x, z) => x === 2 && z === 1, A)); for (const W of l) W.moveTo(2, 1);
+  assert.equal(new Set(l.map((W) => W.me.x + "," + W.me.z)).size, 10, "gente empilhada"); for (const W of l) assert.ok(Math.max(Math.abs(W.me.x - 2), Math.abs(W.me.z - 1)) <= 3 && W.me.x < 4 && !pedra.has(W.me.x + "," + W.me.z) && !(W.me.x === 2 && W.me.z === 1), `${W.me.x},${W.me.z}`);
+  assert.equal(A.pes.size, 10); const a = l[0], era = [a.me.x, a.me.z]; a.moveTo(a.me.x, a.me.z); assert.deepEqual([a.me.x, a.me.z], era, "quem já está no lugar não anda");
 });
 console.log(`Luta com vários: ${n} provas passaram. ${mortos} abates, ${chefes} chefes, ${quedas} quedas, fúrias vistas: ${[...furias].join(", ")}.`);
 void cheb;

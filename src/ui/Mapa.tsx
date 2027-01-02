@@ -247,13 +247,22 @@ function Regiao({ game, hud, m, viu, vai, avisa }: P & { m: Mapa; viu: (m: Mapa)
   const servico = servicos.find((q) => "s:" + q.k === sel);
   const saidas = SAIDAS[m].map(([x, z, to]): [number, number, Mapa] => { const k = PEDRAS.some((p) => p.mapa === m && Math.hypot(p.x - x, p.z - c - z) < 48) ? (L * 0.036) / F : 0; return Math.abs(x) > Math.abs(z) ? [x + Math.sign(x) * k, z, to] : [x, z + Math.sign(z) * k, to]; }) // sai de baixo do ícone da cidade
     .map(([x, z, to]) => ({ to, x: Math.max(vista[0] + L * 0.16, Math.min(vista[0] + L * 0.84, x)), z, seta: Math.abs(x) > Math.abs(z) ? (x > 0 ? "→" : "←") : z > 0 ? "↓" : "↑" }));
-  const nomes = [...entradas.map((e) => ({ t: e[1], c: "mas", p: pct(e[2][0], e[2][1] - c), d: 1.7 })), ...(cheio || !ve.caca ? [] : spots.filter((z) => !z.feroz).map((z) => ({ t: z.spot!.name, c: "", p: pct(z.x, z.z - c), d: 2.1 }))), ...areas.filter((a) => !saidas.some((q) => Math.hypot(q.x - a.x, q.z - a.z + c) < (L * 0.07) / F)).map((a) => ({ t: a.name, c: "", p: pct(a.x, a.z - c), d: 0 }))];
-  const lugar = arruma(
-    [...servicos.map((q): Caixa => [...pct(q.X, q.Z), 1900 / W, 1900 / W]), ...servicos.filter((q) => q.longe).map((q): Caixa => { const [a, b] = pct(q.X, q.Z); return [a, b + (b > 100 * F - 9 ? -2900 : 2900) / W, (q.rot.length * 400) / W, 900 / W]; }), ...(ve.caca ? spots : []).map((z): Caixa => [...pct(z.x, z.z - c), cheio ? 1 : 3.1, cheio ? 1 : 1.6]), ...entradas.map((e): Caixa => [...pct(e[2][0], e[2][1] - c), 1.4, 1.4]), ...coletas.map(({ r, p }): Caixa => [...pct(r.x + p, r.z - c + p * 0.8), cheio ? 1.2 : 1.7, cheio ? 1.2 : 1.7]), ...saidas.map((q): Caixa => [...pct(q.x, q.z), (regiaoDe(q.to).nome.length + 2) * 0.6, 2])],
-    nomes.map((n) => ({ t: n.t, x: n.p[0], y: n.p[1], d: n.d })), 100 * F,
-  );
   // PEDRAS DE VIAGEM: todas no mapa, sempre. Perto de uma, todas acendem e o clique já leva
   const daqui = aqui ? VIAGEM.find((p) => p.id === hud.pedra) : undefined, destinos = daqui ? VIAGEM.filter((p) => p.mapa === m && p !== daqui) : [];
+  // nenhuma pedra fica em cima de outro sinal (dono, 02/01/2027): a da cidade, quando dá pra viajar, entra no lugar do ícone da cidade; as outras dão um passo pro lado, e o nome vai pra cima ou pra baixo
+  const naVista = servicos.filter((q) => !destinos.some((p) => q.k === "pedra:" + p.id)), lado = toque() ? 17 : 20, tela = (x: number, z: number) => pct(x, z).map((v) => (v * W) / 100) as [number, number];
+  const cheios: Caixa[] = [...naVista.map((q): Caixa => [...tela(q.X, q.Z), lado, lado]), ...entradas.map((e): Caixa => { const [a, b] = tela(e[2][0], e[2][1] - c); return [a, b, 12, 12]; }), ...(ve.caca ? spots : []).map((z): Caixa => [...tela(z.x, z.z - c), cheio ? 6 : 19, cheio ? 6 : 10]), ...coletas.map(({ r, p }): Caixa => [...tela(r.x + p, r.z - c + p * 0.8), 11, 11]), ...saidas.map((q): Caixa => [...tela(q.x, q.z), (regiaoDe(q.to).nome.length + 2) * 4, 12])];
+  const pedras = [...destinos.filter((p) => !MARCOS.includes(p)), ...MARCOS.filter((p) => p.mapa === m)].map((p) => {
+    const [x, y] = tela(p.x, p.z - c), fixa = !MARCOS.includes(p), custa = (b: Caixa) => cheios.reduce((t, k) => t + cobre(b, k), 0); let bom: [number, number] = [x, y], menor = custa([x, y, lado, lado]);
+    if (!fixa) for (const r of [14, 22, 30, 38, 46]) { if (menor < 1) break; for (let i = 0; i < 12; i++) { const X = x + Math.cos(i * 0.5236) * r, Y = y + Math.sin(i * 0.5236) * r, k = custa([X, Y, lado, lado]); if (k < menor - 20 || (k < 1 && menor >= 1)) (menor = k), (bom = [X, Y]); } }
+    cheios.push([...bom, lado, lado]);
+    return { p, x: bom[0], y: bom[1] };
+  }).map((q, _, l) => { if (!daqui || q.p === daqui) return { ...q, cima: false }; const w = q.p.nome.length * 3.7, outros = [...cheios, ...l.filter((k) => k !== q).map((k): Caixa => [k.x, k.y + lado + 10, k.p.nome.length * 3.7, 7])], custa = (y: number) => outros.reduce((t, k) => t + cobre([q.x, y, w, 7], k), 0); return { ...q, cima: custa(q.y - lado - 10) < custa(q.y + lado + 10) }; });
+  const nomes = [...entradas.map((e) => ({ t: e[1], c: "mas", p: pct(e[2][0], e[2][1] - c), d: 1.7 })), ...(cheio || !ve.caca ? [] : spots.filter((z) => !z.feroz).map((z) => ({ t: z.spot!.name, c: "", p: pct(z.x, z.z - c), d: 2.1 }))), ...areas.filter((a) => !saidas.some((q) => Math.hypot(q.x - a.x, q.z - a.z + c) < (L * 0.07) / F)).map((a) => ({ t: a.name, c: "", p: pct(a.x, a.z - c), d: 0 }))].filter((n) => !destinos.some((p) => p.nome === n.t)); // a pedra acesa já leva o nome do lugar
+  const lugar = arruma(
+    [...pedras.flatMap(({ p, x, y, cima }): Caixa[] => { const u = 100 / W; return [[x * u, y * u, (lado + 2) * u, (lado + 2) * u], ...(daqui && p !== daqui ? [[x * u, (y + (cima ? -1 : 1) * (lado + 10)) * u, p.nome.length * 3.7 * u, 8 * u] as Caixa] : [])]; }), ...servicos.map((q): Caixa => [...pct(q.X, q.Z), 1900 / W, 1900 / W]), ...servicos.filter((q) => q.longe).map((q): Caixa => { const [a, b] = pct(q.X, q.Z); return [a, b + (b > 100 * F - 9 ? -2900 : 2900) / W, (q.rot.length * 400) / W, 900 / W]; }), ...(ve.caca ? spots : []).map((z): Caixa => [...pct(z.x, z.z - c), cheio ? 1 : 3.1, cheio ? 1 : 1.6]), ...entradas.map((e): Caixa => [...pct(e[2][0], e[2][1] - c), 1.4, 1.4]), ...coletas.map(({ r, p }): Caixa => [...pct(r.x + p, r.z - c + p * 0.8), cheio ? 1.2 : 1.7, cheio ? 1.2 : 1.7]), ...saidas.map((q): Caixa => [...pct(q.x, q.z), (regiaoDe(q.to).nome.length + 2) * 0.6, 2])],
+    nomes.map((n) => ({ t: n.t, x: n.p[0], y: n.p[1], d: n.d })), 100 * F,
+  );
   const viaja = (p: (typeof VIAGEM)[number]) => (setSel(null), hideTip(), game.teleporta(p.id));
   const anda = (x: number, z: number) => (aqui ? game.walk(Math.round(x), Math.round(z)) : avisa("Você não está nesta região: vá até ela primeiro, a pé, de carroça ou de grifo."));
   return (
@@ -282,15 +291,15 @@ function Regiao({ game, hud, m, viu, vai, avisa }: P & { m: Mapa; viu: (m: Mapa)
               </button>
             );
           })}
-          {servicos.map((q) => (
+          {naVista.map((q) => (
             <button key={q.k} className={`servico${sel === "s:" + q.k ? " on" : ""}${q.longe ? " longe" : ""}${pct(q.X, q.Z)[1] > 100 * F - 9 ? " cima" : ""}`} style={pos(q.X, q.Z)} aria-label={q.longe ? `Aproximar ${q.nome}` : `${q.nome}, ${q.papel}. ${toque() ? "Ver" : "Ir até lá"}`}
               onClick={() => (q.longe ? q.ir() : toque() ? setSel(sel === "s:" + q.k ? null : "s:" + q.k) : anda(q.x, q.z + c))}
               {...(toque() ? {} : tipFor(() => (q.longe ? <><h5>{q.nome}</h5>{q.tem.map((n) => <p key={n.id} className="quem"><Marca s={sinalDe(n.id)!} />{n.nome}, {n.papel.toLowerCase()}</p>)}<p className="dim">Clique pra aproximar</p></> : <><h5>{q.nome}</h5><p>{q.papel}</p>{aqui && <p className="dim">Clique pra andar até lá</p>}</>)))}>
               <Marca s={q.s} />{(q.t || q.longe) && <b>{q.rot}</b>}
             </button>
           ))}
-          {[...MARCOS.filter((p) => p.mapa === m), ...destinos.filter((p) => !MARCOS.includes(p))].map((p) => (
-            <button key={p.id} className={`servico pdv${daqui && p !== daqui ? " acesa longe" : ""}`} style={pos(p.x, p.z - c)} aria-label={`Pedra de Viagem, ${p.nome}. ${daqui && p !== daqui ? "Viajar pra lá" : "Ir até lá"}`}
+          {pedras.map(({ p, x, y, cima }) => (
+            <button key={p.id} className={`servico pdv${daqui && p !== daqui ? " acesa longe" : ""}${cima ? " cima" : ""}`} style={{ left: `${(x / (W * F)) * 100}%`, top: `${(y / (W * F)) * 100}%` }} aria-label={`Pedra de Viagem, ${p.nome}. ${daqui && p !== daqui ? "Viajar pra lá" : "Ir até lá"}`}
               onClick={() => (daqui && p !== daqui ? viaja(p) : anda(p.x, p.z + 1))} {...(toque() ? {} : tipFor(() => <><h5>{p.nome}</h5><p>Pedra de Viagem</p><p className={daqui ? "good" : "dim"}>{p === daqui ? "Você está aqui" : daqui ? "Clique pra viajar" : "Chegue perto de qualquer pedra deste mapa pra viajar até aqui"}</p></>))}>
               <Marca s="viagem" />{daqui && p !== daqui && <b>{p.nome}</b>}
             </button>

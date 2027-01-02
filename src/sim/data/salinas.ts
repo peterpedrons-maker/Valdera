@@ -103,7 +103,7 @@ export const BARRANCOS_S: Plateau[] = [
 export const CHEGADA_S: [number, number] = [380, LESTE_S + SZ]; // vindo das Minas de Ferrovale
 export const CHEGADA_S_SUL: [number, number] = [SUL_X, 380 + SZ]; // vindo da Garganta
 export const MARE_VOLTA: [number, number] = [300, 210 + SZ]; // onde se acorda depois de morrer aqui
-export const POCO_VOLTA: [number, number] = [-236, -8 + SZ]; // e quem cai na metade de cima
+export const POCO_VOLTA: [number, number] = [-236, -12 + SZ]; // e quem cai na metade de cima
 export const LIMPO_S: [number, number, number][] = [...Object.entries(NOVOS_S).map(([k, [x, z]]): [number, number, number] => [x, z, k === "marebaixa" ? 46 : k === "pocodoce" ? 34 : k === "bacia" ? 36 : 17]),
   [60, 40, 10], [-230, 60, 10]]; // onde andam os dois raros
 

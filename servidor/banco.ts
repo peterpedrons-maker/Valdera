@@ -78,8 +78,8 @@ export class Banco {
   // o leilão mora numa linha só dele: voltar pra uma versão antiga do servidor, que não o conhece, não apaga o que está anunciado
   private mundo(nome: string) { return (this.db.prepare("SELECT dados FROM mundo WHERE nome = ?").get(nome) as { dados: string } | undefined)?.dados; }
   private poeMundo(nome: string, dados: string) { this.db.prepare("INSERT INTO mundo (nome, dados) VALUES (?, ?) ON CONFLICT(nome) DO UPDATE SET dados = excluded.dados").run(nome, dados); }
-  ajustes(): Record<string, number> { try { return JSON.parse(this.mundo("ajustes") ?? "{}") as Record<string, number>; } catch { return {}; } }
-  salvaAjustes(a: Record<string, number>) { this.poeMundo("ajustes", JSON.stringify(a)); }
+  ajustes(): Record<string, number | string> { try { return JSON.parse(this.mundo("ajustes") ?? "{}") as Record<string, number | string>; } catch { return {}; } }
+  salvaAjustes(a: Record<string, number | string>) { this.poeMundo("ajustes", JSON.stringify(a)); }
   social(): Guardado | null { const q = this.mundo("social"), l = this.mundo("leilao"); return q || l ? { contas: [], guildas: [], seq: 1, ...(q ? (JSON.parse(q) as Guardado) : {}), leilao: l ? JSON.parse(l) : undefined } : null; }
   salvaSocial({ leilao, ...g }: Guardado) { this.poeMundo("social", JSON.stringify(g)); if (leilao) this.poeMundo("leilao", JSON.stringify(leilao)); }
   fecha() { this.db.close(); }
