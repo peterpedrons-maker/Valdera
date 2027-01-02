@@ -103,5 +103,9 @@ export function comVer(id: string, ver = 0): MonsterTpl {
   const [, name, tint, det, k = 1] = l, t: MonsterTpl = { ...b, name, scale: b.scale * k, ...(tint && { tint }), ...(det && { det }), ver, vk: k };
   return feitas.set(ch, t), t;
 }
+// o dono mudou a espécie ou o nome de uma versão (modo admin): os modelos já prontos acompanham, sem trocar de objeto
+export function refazVersoes(id: string) {
+  (VERSOES[id] ?? []).forEach(([, name, tint, det, k = 1], ver) => { const t = feitas.get(id + ver), b = MONSTERS[id]; if (t && b) Object.assign(t, { ...b, name, scale: b.scale * k, ...(tint && { tint }), ...(det && { det }), ver, vk: k }); });
+}
 export const doNivel = (id: string, nv: number): MonsterTpl => comVer(id, verDe(id, nv));
 export const meio = (z: { levels: [number, number] | number[] }): number => (z.levels[0] + z.levels[1]) / 2;

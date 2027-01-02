@@ -43,7 +43,7 @@ ok("nada renasce na cópia", () => { const m = x.A.mobs.find((q) => !q.sim.tpl.b
 ok("caiu a internet: volta pra dentro, no mesmo lugar; no disco fica o lugar de fora", () => {
   const ch = b.ch, onde = [b.W.me.x, b.W.me.z]; L.sai("b");
   assert.ok(ch.d.onde && floorAt(ch.d.onde[0], ch.d.onde[1]) < 0, "se o servidor reiniciar, acorda do lado de fora");
-  const nb = L.entra("b", ch); assert.ok(nb.W.A === x.A); assert.deepEqual([nb.W.me.x, nb.W.me.z], onde);
+  const nb = L.entra("b", ch); assert.ok(nb.W.A === x.A); assert.ok(Math.max(Math.abs(nb.W.me.x - onde[0]), Math.abs(nb.W.me.z - onde[1])) <= 1, "voltou longe de onde estava"); // do lado, se outro parou no lugar dele
 });
 ok("morreu e desistiu: sai da cópia, de pé, no lugar de antes", () => {
   chega("c"); L.passa(); c.W.me.dead = true; c.ch.d.hp = 0; L.quer("c", { k: "acorda" }); L.passa();

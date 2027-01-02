@@ -4,8 +4,8 @@ import { ZONAS } from "./lugares";
 import { MONSTERS } from "./monsters";
 import { NOME_MAPA, mapaDe, type Mapa } from "./passagens";
 import { PEDRAS, VIAGEM } from "./pedras";
-import { eAlvo, type Passo, type Quest } from "./people";
-import { doNivel, meio, verDe } from "./versoes";
+import { eAlvo, verDaMissao, type Passo, type Quest } from "./people";
+import { comVer, meio, verDe } from "./versoes";
 
 // A LINHA DO OBJETIVO (REGRAS.md, "Como se escreve uma missão"): quantos, quem, onde e pra que lado, montada com o alvo de verdade. Mudou o acampamento, mudou a linha.
 const PLURAL: Record<string, string> = { Alfa: "Alfa", Cão: "Cães", Ancião: "Anciãos", Anciã: "Anciãs", Aldeão: "Aldeões", "Sapo-Boi": "Sapos-Boi", "Viúva-Cinza": "Viúvas-Cinza", "Garra-Branca": "Garras-Brancas", "Cabra-Cega": "Cabras-Cegas", "Curandeira-Mor": "Curandeiras-Mor", "Bagre-Andejo": "Bagres-Andejos" };
@@ -64,7 +64,7 @@ export function areasDaMissao(q: Quest, m: Mapa, p?: Passo, alvo?: { mapa: Mapa;
 const ARTIGO: Record<string, string> = { "Aranha-Mãe": "a ", "Rei Sepulto": "o ", "Musgo-Velho": "o ", "Veio-Vivo": "o ", "Boca-Larga": "o " };
 const baixa = (n: string) => (ARTIGO[n] ?? "") + n.replace(/^(O|A|Os|As) /, (m) => m.toLowerCase()) + (n.includes(",") ? "," : "");
 // quem se caça, com a versão certa: "Lobo Jovem"
-export const alvoDe = (q: Quest): string => (q.partes || q.passos ? MONSTERS[q.monster].name : doNivel(q.monster, q.nv).name);
+export const alvoDe = (q: Quest): string => (q.partes || q.passos ? MONSTERS[q.monster].name : comVer(q.monster, verDaMissao(q)).name);
 export function objetivo(q: Quest, de: { x: number; z: number }): string {
   if (q.faz) return `${q.faz.txt}.`;
   const l = lugarDaMissao(q, de), onde = l ? ` ${l.txt}` : "";

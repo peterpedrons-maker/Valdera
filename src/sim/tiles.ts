@@ -345,7 +345,7 @@ const VIEW = 26; // monstros mais longe que isso dormem
 const NINGUEM: TileWorld[] = [], NENHUM: Mob[] = [];
 
 // ninho: uma vaga fixa de um spot (ou uma zona comum, sem `in`)
-type Nest = SpawnZone & { in?: SpotState };
+type Nest = SpawnZone & { in?: SpotState; solto?: true };
 export interface SpotState extends Spot {
   zone: SpawnZone;
   kills: number; // abates desde o último líder
@@ -670,7 +670,7 @@ export class TileWorld {
         const s: SpotState = { ...z.spot, zone: z, kills: 0, due: false, boss: null };
         this.spots.push(s);
         for (const [x, y] of ninhos(z)) this.zones.push({ ...z, x, z: y, radius: 0, groups: 1, spot: undefined, in: s });
-        for (const [x, y] of desgarrados(z)) this.zones.push({ ...z, monster: z.mix ? z.mix[0][0] : z.monster, mix: undefined, x, z: y, radius: 0, groups: 1, groupSize: [1, 1], respawn: z.respawn * 1.5, levels: [z.levels[0], z.levels[0]], spot: undefined, in: s });
+        for (const [x, y] of desgarrados(z)) this.zones.push({ ...z, monster: z.mix ? z.mix[0][0] : z.monster, mix: undefined, x, z: y, radius: 0, groups: 1, groupSize: [1, 1], respawn: z.respawn * 1.5, levels: [z.levels[0], z.levels[0]], spot: undefined, in: s, solto: true });
       }
     }
     for (let i = from; i < this.zones.length; i++) for (let g = 0; g < this.zones[i].groups; g++) if (!this.spawnGroup(i, true) && this.folgou(this.zones[i])) this.respawns.push({ zone: i, at: this.time + 60 });
@@ -2761,12 +2761,24 @@ export class TileWorld {
     this.ch.revive();
     this.moveTo(x, z);
   }
+  // o quadrado livre mais perto, a pé, até 3 passos: quem chega não cai em cima de morador, inimigo ou outro jogador (dono, 02/01/2027: pedras com gente empilhada).
+  // Tudo cheio de jogador em volta: aí sim divide o quadrado, mas nunca com parede ou morador
+  private vagaPerto(x: number, z: number): [number, number] {
+    const outro = (a: number, b: number) => this.A.jogadores.some((w) => w !== this && !w.me.dead && w.me.x === a && w.me.z === b), q: [number, number][] = [[x, z]], foi = new Set([x + "," + z]);
+    let serve: [number, number] | null = null;
+    for (let h = 0; h < q.length; h++) {
+      const [a, b] = q[h];
+      if (this.cabe(a, b) && (!h || !this.map.portal?.(a, b))) { if (!outro(a, b)) return [a, b]; serve ??= [a, b]; }
+      for (const [dx, dz] of DIRS) { const c = a + dx, d = b + dz, k = c + "," + d; if (foi.has(k) || cheb(c, d, x, z) > 3 || this.map.blocked(c, d) || this.map.portal?.(c, d) || (!this.map.blocked(a, b) && !this.open(a, b, dx, dz))) continue; foi.add(k), q.push([c, d]); }
+    }
+    return serve ?? [x, z];
+  }
   // põe o jogador num quadrado na hora (escada, renascimento, retorno); se tiver alguém lá, ao lado
   moveTo(x: number, z: number) {
     const m = this.me;
     if (this.A.jogadores.includes(this)) this.levantaPe(m); // voltando de fora, aquele quadrado já pode ser de outro
     else this.A.entra(this);
-    if (!this.cabe(x, z)) for (const [dx, dz] of DIRS) if (this.cabe(x + dx, z + dz) && !this.map.portal?.(x + dx, z + dz)) { x += dx; z += dz; break; }
+    [x, z] = this.vagaPerto(x, z);
     m.x = m.fx = x;
     m.z = m.fz = z;
     m.t = 1;

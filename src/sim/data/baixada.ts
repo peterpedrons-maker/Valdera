@@ -100,7 +100,7 @@ export const BARRANCOS_B: Plateau[] = [
 // ------------------------------------------------------------------ lugares
 export const PORTEIRA = { x: -352, z: 190 + BZ };
 export const CHEGADA_B: [number, number] = [-380, OESTE + BZ]; // vindo da Estrada Velha, pelo leito seco
-export const PORTEIRA_VOLTA: [number, number] = [-350, 195 + BZ]; // onde se acorda depois de morrer aqui
+export const PORTEIRA_VOLTA: [number, number] = [-352, 201 + BZ]; // onde se acorda depois de morrer aqui
 export const VIGILIA_VOLTA: [number, number] = [328, 66 + BZ]; // e quem cai na metade do leste
 // medidas antigas (o desenho anda com a ilha: baixada-marcos.ts)
 export const MARCOS_B = {

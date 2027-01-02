@@ -100,7 +100,7 @@ export const BARRANCOS_K: Plateau[] = [
 
 // ------------------------------------------------------------------ lugares
 export const CHEGADA_K: [number, number] = [30, -380 + KZ]; // vindo das Salinas Mortas
-export const SOMBRA_VOLTA: [number, number] = [36, -284 + KZ]; // onde se acorda depois de morrer aqui
+export const SOMBRA_VOLTA: [number, number] = [33, -283 + KZ]; // onde se acorda depois de morrer aqui
 export const VAU_VOLTA: [number, number] = [-226, 112 + KZ]; // e quem cai na metade de baixo
 export const LIMPO_K: [number, number, number][] = [...Object.entries(NOVOS_K).map(([k, [x, z]]): [number, number, number] => [x, z, k === "sombra" ? 50 : k === "vau" ? 34 : k === "tenda" ? 38 : 17]),
   [-24, 118, 10], [214, -40, 10]]; // onde andam os dois raros

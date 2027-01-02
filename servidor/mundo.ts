@@ -1,6 +1,6 @@
 import { TESTE, noNivel } from "../src/sim/teste";
 import { MONSTERS } from "../src/sim/data/monsters";
-import { ajusta, ajustaTudo, mudados } from "../src/sim/ajustes";
+import { ajusta, ajustaTudo, mudados, type Valor } from "../src/sim/ajustes";
 import { ehClassica } from "../src/sim/data/classico";
 import { REP_VOLTA, patenteDe, repDe } from "../src/sim/faccoes";
 import { semeia, tituloDe } from "../src/sim/conquistas";
@@ -203,20 +203,22 @@ export class Mundo {
   private admin(e: Dentro, k: unknown, v: unknown): Resposta {
     if (!this.b.donos().has(e.conta)) return { ok: false, reason: "" };
     const era = mudados();
-    if (k === "tudo" && v === null) ajustaTudo({}); else { const x = typeof k === "string" && (v === null || typeof v === "number") ? ajusta(k, v) : "Esse número não existe."; if (x) return { ok: false, reason: x }; }
+    if (k === "tudo" && v === null) ajustaTudo({}); else { const x = typeof k === "string" && (v === null || typeof v === "number" || typeof v === "string") ? ajusta(k, v) : "Isso não dá pra mudar aqui."; if (x) return { ok: false, reason: x }; }
     const novo = mudados(); this.b.salvaAjustes(novo), this.ajustou(era, novo);
     for (const o of this.dentro.values()) { o.ch.recompute(), (o.sujo = true), o.linha.manda({ t: "ajustes", a: novo, dono: this.b.donos().has(o.conta) }); this.L?.refaz(o.id); }
-    console.log(`admin: ${this.b.contaPorId(e.conta)?.login ?? "?"} pôs ${String(k)} em ${v === null ? "original" : v}`);
+    console.log(`admin: ${this.b.contaPorId(e.conta)?.login ?? "?"} pôs ${String(k)} em ${v === null ? "original" : String(v).slice(0, 120)}`);
     return { ok: true };
   }
   // os inimigos que já estão de pé acompanham, menos os que estão brigando: ninguém muda no meio da luta
-  private ajustou(era: Record<string, number>, novo: Record<string, number>) {
-    const muda = new Set([...Object.keys(era), ...Object.keys(novo)].filter((k) => era[k] !== novo[k])), toca = (k: string) => muda.has(k), r = (k: string) => (novo[k] ?? 1) / (era[k] || 1);
-    if (![...muda].some((k) => /^(m|t)\/|^g\/(comum|chefe|xp-inimigo)/.test(k))) return;
+  private ajustou(era: Record<string, Valor>, novo: Record<string, Valor>) {
+    const muda = new Set([...Object.keys(era), ...Object.keys(novo)].filter((k) => era[k] !== novo[k])), toca = (k: string) => muda.has(k), r = (k: string) => Number(novo[k] ?? 1) / Number(era[k] || 1);
+    // lugar de caça: os ninhos são cópias dele. Quem já está de pé fica; quem nascer de agora em diante já vem do jeito novo
+    if ([...muda].some((k) => k.startsWith("z/"))) for (const A of this.L?.arenas() ?? []) for (const n of A.zones) { const z = n.in?.zone; if (z && muda.has(`z/${z.spot!.id}/respawn`)) n.respawn = z.respawn * (n.solto ? 1.5 : 1); if (z && (muda.has(`z/${z.spot!.id}/nv0`) || muda.has(`z/${z.spot!.id}/nv1`))) n.levels = n.solto ? [z.levels[0], z.levels[0]] : z.levels; if (z && muda.has(`z/${z.spot!.id}/quem`)) n.solto ? (n.monster = z.mix?.[0][0] ?? z.monster) : (n.mix = z.mix); }
+    if (![...muda].some((k) => /^(m|t|v)\/|^g\/(comum|chefe|xp-inimigo)/.test(k))) return;
     for (const A of this.L?.arenas() ?? []) for (const m of A.mobs) {
       if (m.gente || m.angry || m.sim.state === "dead") continue; const t = m.sim.tpl, s = m.sim.stats, f = t.boss ? "chefe" : "comum", x = (c: string, g?: string) => (toca(`m/${t.id}/${c}`) ? r(`m/${t.id}/${c}`) : 1) * (g && toca(g) ? r(g) : 1), cheio = m.sim.hp / s.hpMax;
       m.sim.stats = { ...s, hpMax: Math.max(1, Math.round(s.hpMax * x("hp", `g/${f}-vida`))), atk: s.atk * x("atk", `g/${f}-atk`), def: s.def * x("def"), res: s.res * x("res"), acc: s.acc * x("acc"), eva: s.eva * x("eva"), xp: s.xp * x("xp", "g/xp-inimigo") }; m.sim.hp = m.sim.stats.hpMax * cheio;
-      const b = MONSTERS[t.id]; if (b && b !== t) { if (toca(`t/${t.id}/speed`)) t.speed = b.speed; if (toca(`t/${t.id}/aggro`)) t.aggro = b.aggro; if (["gold", "equip", "refine", "potHp"].some((c) => toca(`t/${t.id}/${c}`))) t.drops = b.drops; }
+      const b = MONSTERS[t.id]; if (b && b !== t) { if (toca(`t/${t.id}/speed`)) t.speed = b.speed; if (toca(`t/${t.id}/aggro`)) t.aggro = b.aggro; if (["gold", "equip", "refine", "potHp"].some((c) => toca(`t/${t.id}/${c}`))) t.drops = b.drops; if (toca(`t/${t.id}/cd0`) || toca(`t/${t.id}/cd1`)) t.attackCd = b.attackCd; if (toca(`t/${t.id}/windup`)) t.windup = b.windup; if (toca(`t/${t.id}/power`)) t.power = b.power; if (toca(`t/${t.id}/reach`)) t.reach = b.reach; }
     }
   }
   faz(id: string, a: string, args: unknown[]): Resposta {

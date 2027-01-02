@@ -44,7 +44,7 @@ export type DoServidor =
   | { t: "oi"; versao: number; ensaio: boolean; convite: boolean; tranco?: boolean; faccoes?: boolean; teste?: boolean } // convite: só cria conta quem tem um
   | { t: "erro"; de: string; texto: string }
   | { t: "conta"; chave: string; login: string; bonecos: Boneco[]; resgate?: string } | { t: "fora"; texto: string }
-  | { t: "ajustes"; a: Record<string, number>; dono: boolean } // os números que o dono mudou (ajustes.ts): chega antes de entrar no mundo e a cada mudança
+  | { t: "ajustes"; a: Record<string, number | string>; dono: boolean } // os números que o dono mudou (ajustes.ts): chega antes de entrar no mundo e a cada mudança
   | { t: "dentro"; eu: string; rev: number; d: CharacterData; hora: number }
   | { t: "bolsa"; rev: number; gold: number; inv: CharacterData["inv"]; uidSeq: number } // a mochila mudou lá: o jogo troca a dele por esta
   | { t: "rev"; rev: number }

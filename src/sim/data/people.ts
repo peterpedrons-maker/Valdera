@@ -25,6 +25,9 @@ export interface Quest {
   nv: number; // de que nível ela é: o do lugar onde o alvo mora. A XP sai daí (REGRAS.md, "Missões")
   dia?: true; // trabalho do dia: volta amanhã, de graça pra repetir
   title: string;
+  ver?: number; // que versão da espécie ela pede (versoes.ts). Sai do nível dela, e o dono pode trocar no modo admin
+  off?: boolean; // desligada no modo admin: ninguém mais recebe; quem já está com ela termina
+  nova?: true; // criada no modo admin
   monster: string;
   n: number;
   xp: number;
@@ -63,6 +66,7 @@ export interface Person {
   preco?: number; // quanto cobra em relação às outras lojas (1)
   quest?: Quest;
   depois?: Quest[]; // as que vêm em seguida, uma de cada vez
+  novas?: Quest[]; // as criadas no modo admin, depois de todas
   viagem?: Viagem[]; // carroceiro: leva de um mapa ao outro
 }
 // carroça anda por terra, até o mapa vizinho. Grifo: da capital pra toda cidade conhecida, e de cada cidade de volta pra capital
@@ -1115,7 +1119,7 @@ const DE_NOVO = [
   ["Hoje tem trabalho do dia, e o pagamento sai na hora.", "", "Tudo certo. O próximo é só amanhã."],
 ];
 const redondo = (n: number) => { const e = 10 ** Math.max(0, Math.floor(Math.log10(n)) - 1); return Math.max(1, Math.round(n / e) * e); };
-const cadeia = (p: Person) => (p.quest ? [p.quest, ...(p.depois ?? [])] : []);
+export const cadeia = (p: Person): Quest[] => [...(p.quest ? [p.quest, ...(p.depois ?? [])] : []), ...(p.novas ?? [])];
 export const DIARIAS: Record<string, Quest> = Object.fromEntries(Object.entries(PEOPLE).flatMap(([id, p], i) => {
   const q = cadeia(p).filter((k) => k.n > 1 && !k.partes && !k.faz && !k.passos).pop(); // masmorra não vira trabalho do dia
   if (!q) return [];
@@ -1123,16 +1127,17 @@ export const DIARIAS: Record<string, Quest> = Object.fromEntries(Object.entries(
   return [[id, { id: "dia-" + id, title: q.title, monster: q.monster, n: q.n, nv: q.nv, xp: redondo(q.xp * 0.5), gold: redondo(q.gold * 0.4), dia: true, ask, wait, thanks } as Quest]];
 }));
 export const QUESTS: Quest[] = [...Object.values(PEOPLE).flatMap(cadeia), ...Object.values(DIARIAS)];
+for (const q of QUESTS) if (!q.partes && !q.faz && !q.passos) q.ver = verDe(q.monster, q.nv); // fica escrita: mudar o nível da missão não troca o bicho
 // na ordem em que vale a pena aprender: é a que o quadro de missões sugere a quem está começando
 export const LICOES: Quest[] = ["aprende-reforco", "aprende-runa", "aprende-ervas", "aprende-pocao", "aprende-leilao"].map((id) => QUESTS.find((q) => q.id === id)!);
 export const NV_LICAO = 15; // até que nível o quadro sugere
-export const licaoAgora = (nivel: number, feitas: Feitas): Quest | null => (nivel > NV_LICAO || LICOES.some((q) => feitas[q.id] && !feitas[q.id].done) ? null : LICOES.find((q) => !feitas[q.id]?.done) ?? null);
+export const licaoAgora = (nivel: number, feitas: Feitas): Quest | null => (nivel > NV_LICAO || LICOES.some((q) => feitas[q.id] && !feitas[q.id].done) ? null : LICOES.find((q) => !q.off && !feitas[q.id]?.done) ?? null);
 export const donoDe = (q: Quest) => (q.dia ? q.id.slice(4) : Object.keys(PEOPLE).find((k) => cadeia(PEOPLE[k]).includes(q))!);
 export type Feitas = Record<string, { n: number; done: boolean; em?: string; por?: string[] }>; // `por`: na de masmorra, os chefes que já caíram
 export const alvosDe = (q: Quest): string[] => q.partes?.map((p) => p.monster) ?? (q.faz ? [] : [q.monster]);
 // caiu um monstro: conta nesta missão? Devolve se a conta mudou
 // a versão da espécie que a missão pede (versoes.ts): a do nível dela. Chefe e masmorra não têm versão
-export const verDaMissao = (q: Quest): number => (q.partes || q.faz || q.passos ? 0 : verDe(q.monster, q.nv));
+export const verDaMissao = (q: Quest): number => (q.partes || q.faz || q.passos ? 0 : q.ver ?? verDe(q.monster, q.nv));
 export const eAlvo = (q: Quest, monstro: string, ver = 0): boolean => alvosDe(q).includes(monstro) && (!!q.partes || verDaMissao(q) === ver);
 export function contaNa(q: Quest, s: Feitas[string] | undefined, monstro: string, ver = 0): boolean {
   if (!s || s.done || s.n >= q.n || !eAlvo(q, monstro, ver)) return false;
@@ -1186,8 +1191,8 @@ export function juntaMissoes(d: { quests?: Feitas; missoesV?: number }) {
 }
 // a missão que este morador tem agora: a primeira única que ainda não foi concluída; depois delas, o trabalho do dia, se o de hoje ainda não foi entregue
 export const missaoDe = (id: string, feitas: Feitas, hoje: string): Quest | undefined => {
-  const p = PEOPLE[id], l = p && cadeia(p).filter((k) => !feitas[k.id]?.done), q = l?.find((k) => feitas[k.id]?.n >= k.n) ?? l?.[0], d = DIARIAS[id], f = d && feitas[d.id];
-  return q ?? (d && !(f?.done && f.em === hoje) ? d : undefined);
+  const p = PEOPLE[id], l = p && cadeia(p).filter((k) => !feitas[k.id]?.done && (!k.off || !!feitas[k.id])), q = l?.find((k) => feitas[k.id]?.n >= k.n) ?? l?.[0], d = DIARIAS[id], f = d && feitas[d.id];
+  return q ?? (d && !(f?.done && f.em === hoje) && (!d.off || (f && !f.done)) ? d : undefined);
 };
 // como ela está: por aceitar, andando, pronta. A do dia entregue ontem está por aceitar de novo
 export const estadoDe = (q: Quest, feitas: Feitas): "offer" | "wait" | "ready" => { const s = feitas[q.id]; return !s || s.done ? "offer" : s.n >= q.n ? "ready" : "wait"; };

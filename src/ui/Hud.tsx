@@ -30,6 +30,16 @@ import type { Canal } from "@/sim/social/tipos";
 import type { WinId } from "./Windows";
 import { OFICIOS } from "@/sim/data/oficios";
 
+// os sinais do minimapa, afastados o bastante pra nenhum cobrir o outro (a pedra e quem trabalha do lado dela). Só se refaz quando muda o mapa ou o tamanho: assim não treme andando
+type Solto<T> = T & { X: number; Z: number };
+let soltos: { ch: string; l: Solto<{ s?: unknown; x: number; z: number }>[] } = { ch: "", l: [] };
+function sinaisSoltos<T extends { s?: unknown; x: number; z: number }>(ch: string, d: number, lista: () => T[]): Solto<T>[] {
+  if (soltos.ch === ch) return soltos.l as Solto<T>[];
+  const l = lista().filter((q) => q.s).map((q) => ({ ...q, X: q.x, Z: q.z }));
+  for (let v = 0; v < 12; v++) for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) { const a = l[i], b = l[j], dx = b.X - a.X || 0.01, dz = b.Z - a.Z || 0.01; if (Math.abs(dx) > d || Math.abs(dz) > d) continue; const h = Math.hypot(dx, dz); if (h < d) { const f = (d - h) / 2 / h; (a.X -= dx * f), (a.Z -= dz * f), (b.X += dx * f), (b.Z += dz * f); } }
+  return (soltos = { ch, l }).l as unknown as Solto<T>[];
+}
+
 // Tudo que fica sempre na tela, por cima do mapa.
 export type P = { game: Game; hud: Hud };
 
@@ -119,8 +129,8 @@ export function MiniMap({ game, hud, size, onMap }: P & { size: number; onMap: (
     (c.lineWidth = 2), (c.strokeStyle = "#1a0f08");
     const postos = new Set<string>();
     // quem vende, forja, guarda, leva, e a Pedra de Retorno: por baixo de tudo que se mexe
-    if (!(mp.ox > 0)) for (const q of [...game.moradores.map((n) => ({ s: sinalDe(n.id), x: n.x, z: n.z })), ...PEDRAS.map((p) => ({ s: "pedra" as const, x: p.x, z: p.z })), ...MARCOS.map((p) => ({ s: "viagem" as const, x: p.x, z: p.z })), ...PORTAL_GRUPO.map((p) => ({ s: "portal" as const, x: p.x, z: p.z })), { s: "terreno" as const, x: PORTAO_TERRA.x, z: PORTAO_TERRA.z }]) {
-      const x = (q.x - ox) * k, y = (q.z - oz) * k;
+    if (!(mp.ox > 0)) for (const q of sinaisSoltos(hud.mapa + k.toFixed(3) + game.moradores.length, (size < 100 ? 27 : 35) / k, () => [...game.moradores.map((n) => ({ s: sinalDe(n.id), x: n.x, z: n.z })), ...PEDRAS.map((p) => ({ s: "pedra" as const, x: p.x, z: p.z })), ...MARCOS.map((p) => ({ s: "viagem" as const, x: p.x, z: p.z })), ...PORTAL_GRUPO.map((p) => ({ s: "portal" as const, x: p.x, z: p.z })), { s: "terreno" as const, x: PORTAO_TERRA.x, z: PORTAO_TERRA.z }])) {
+      const x = (q.X - ox) * k, y = (q.Z - oz) * k;
       if (q.s && Math.hypot(x - S / 2, y - S / 2) < S / 2 - 20) pintaSinal(c, q.s, x, y, size < 100 ? 13 : 17), postos.add(`${Math.round(q.x)},${Math.round(q.z)}`);
     }
     for (const d of hud.dots) {
