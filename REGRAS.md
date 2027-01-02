@@ -1431,6 +1431,12 @@ Todo mapa ao ar livre é feito de spots. É a regra pra qualquer mapa novo, e `n
 | Dificuldade | Três marcas no mapa: dá pra ir sozinho, sozinho com cuidado, e difícil (puxe um bando por vez) |
 | Na tela | Caixa com nome, nível, bônus e contagem pro líder; no mapa (M), marca com número só no que é do seu nível (ou da sua missão), pontinho da cor do perigo no resto; tudo na dica (no toque, uma ficha com botão de andar até lá). Caça, coleta e missões ligam e desligam embaixo do mapa |
 
+#### A área da missão no mapa
+
+Cada missão aceita tem um **número**, o mesmo no quadro, no diário, no mapa e no minimapa (a primeira da lista é a 1). No mapa, uma **área vermelha** com esse número mostra a região do
+alvo, e não o ponto exato: junta os acampamentos vizinhos e fica um pouco fora do centro. Alvo em mais de uma região, área em todas, com o mesmo número. Missão do dia é azul. Missão pronta
+vira o "?" com o número (`areasDaMissao`, em `objetivo.ts`; `npm run spots` confere que nenhum acampamento fica de fora).
+
 #### Ferozes: pra quem prefere um contra um
 
 São 122 pelo mundo, de 10 a 12 por mapa, em pares da mesma espécie. **Um só em cada lugar:** cai e volta ali mesmo uns 12 segundos depois (com alguém em cima do lugar, espera sair). O próximo fica a mais de 55 passos, e ele larga a 26 da casa: não dá pra juntar dois.

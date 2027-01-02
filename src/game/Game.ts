@@ -21,7 +21,7 @@ import { MEC_CHEFE } from "../sim/data/mec-chefes";
 import { MONSTERS, type MonsterTpl } from "../sim/data/monsters";
 import { VERSOES, doNivel, meio } from "../sim/data/versoes";
 import { nvMin, type Service, type Viagem, PEOPLE, QUESTS, contaNa, donoDe, estadoDe, missaoDe, passoAgora, type Feitas } from "../sim/data/people";
-import { alvoDe, dizPasso, lugarDaMissao, objetivo, pedraDoPasso } from "../sim/data/objetivo";
+import { alvoDe, areasDaMissao, type Area, dizPasso, lugarDaMissao, objetivo, pedraDoPasso } from "../sim/data/objetivo";
 import { NOTAS } from "../sim/data/notas";
 import { firma, SKILL, classSkills, TRAIN_NAME, skillCd, skillMp } from "../sim/data/skills";
 import { MAP_HALF, SHALLOW, WALL_Z, areaAt, deepWater, onBridge, onPier, waterAt } from "../sim/data/vale";
@@ -181,7 +181,7 @@ export interface Hud {
   lista: { x: number; y: number; itens: Opcao[] } | null; // várias coisas no mesmo lugar: escolha uma
   perto: (Opcao & { n: number }) | null; // o que o botão de agir faz agora (celular)
   talk: Talk | null;
-  quests: { id: string; title: string; name: string; alvos?: { nome: string; ok: boolean }[]; n: number; need: number; ready: boolean; done: boolean; dia: boolean; nv: number; onde?: string; falta: string; lugar: { mapa: Mapa; x: number; z: number; nome: string } | null; passos?: { txt: string; ok: boolean; agora: boolean }[]; giver: string; gx: number; gz: number; gmapa: Mapa | null; giverId: string }[];
+  quests: { num: number; areas: Partial<Record<Mapa, Area[]>>; id: string; title: string; name: string; alvos?: { nome: string; ok: boolean }[]; n: number; need: number; ready: boolean; done: boolean; dia: boolean; nv: number; onde?: string; falta: string; lugar: { mapa: Mapa; x: number; z: number; nome: string } | null; passos?: { txt: string; ok: boolean; agora: boolean }[]; giver: string; gx: number; gz: number; gmapa: Mapa | null; giverId: string }[];
   log: LogLine[];
   banner: { text: string; sub: string; k: number; tom?: Tom; regra?: RegraPvp } | null;
   paz: boolean; // o mapa tem PvP, mesmo que aqui, na cidade, não
@@ -1900,14 +1900,15 @@ export class Game {
   }
 
   // onde está o alvo de cada missão: a conta é a mesma a cada quadro, então fica guardada até a missão andar
-  private ondes = new Map<string, { onde?: string; falta: string; lugar: Hud["quests"][number]["lugar"]; passos?: { txt: string; ok: boolean; agora: boolean }[] }>();
+  private ondes = new Map<string, { areas: Partial<Record<Mapa, Area[]>>; onde?: string; falta: string; lugar: Hud["quests"][number]["lugar"]; passos?: { txt: string; ok: boolean; agora: boolean }[] }>();
   private ondeDa(q: (typeof QUESTS)[number], s: Feitas[string] | undefined, g?: { x: number; z: number }) {
     const ch = `${q.id}:${q.passos ? s?.n : ""}`, ja = this.ondes.get(ch);
     if (ja) return ja;
     const de = g ?? { x: 0, z: 0 }, l = lugarDaMissao(q, de), gente = (id: string) => { const n = this.npcs.spots().find((k) => k.id === id); return n && { nome: n.name, x: n.x, z: n.z }; };
     const agora = passoAgora(q, s), quem = agora?.k === "fala" ? gente(agora.quem) : undefined, pedra = agora?.k === "vai" ? pedraDoPasso(agora.pedra) : undefined, alvo = quem ?? pedra;
     const passos = q.passos?.map((p) => ({ txt: dizPasso(q, p, de, gente), ok: !!s?.done || !!s?.por?.includes(p.id), agora: p === agora }));
-    const v = { onde: l?.txt, falta: agora ? `${dizPasso(q, agora, de, gente)}${agora.k === "mata" && l ? ` ${l.txt}` : ""}.` : objetivo(q, de), lugar: alvo ? { mapa: mapaDe(alvo.z), x: alvo.x, z: alvo.z, nome: alvo.nome } : l && { mapa: l.mapa, x: l.x, z: l.z, nome: l.nome }, passos };
+    const onde = alvo ? { mapa: mapaDe(alvo.z), x: alvo.x, z: alvo.z } : l, areas = Object.fromEntries((Object.keys(ZONAS) as Mapa[]).flatMap((m) => { const a = areasDaMissao(q, m, agora, onde); return a.length ? [[m, a]] : []; })) as Partial<Record<Mapa, Area[]>>;
+    const v = { areas, onde: l?.txt, falta: agora ? `${dizPasso(q, agora, de, gente)}${agora.k === "mata" && l ? ` ${l.txt}` : ""}.` : objetivo(q, de), lugar: alvo ? { mapa: mapaDe(alvo.z), x: alvo.x, z: alvo.z, nome: alvo.nome } : l && { mapa: l.mapa, x: l.x, z: l.z, nome: l.nome }, passos };
     return this.ondes.set(ch, v), v;
   }
   private contou(q: (typeof QUESTS)[number], n: number) {
@@ -2783,8 +2784,8 @@ export class Game {
       talk: this.talk && { ...this.talk },
       quests: QUESTS.filter((q) => d.quests![q.id] && !(q.dia && d.quests![q.id].done)).map((q) => {
         const s = d.quests![q.id], giverId = donoDe(q), g = this.npcs.spots().find((n) => n.id === giverId);
-        return { id: q.id, title: q.title, name: q.faz ? q.faz.txt : q.partes ? "Chefes" : alvoDe(q), ...this.ondeDa(q, s, g), alvos: q.partes?.map((p) => ({ nome: MONSTERS[p.monster].name, ok: s.done || !!s.por?.includes(p.monster) })), n: s.n, need: q.n, ready: !s.done && s.n >= q.n, done: s.done, dia: !!q.dia, nv: q.nv, giverId, giver: g?.name ?? "", gx: g?.x ?? 0, gz: g?.z ?? 0, gmapa: g ? mapaDe(g.z) : null };
-      }),
+        return { num: 0, id: q.id, title: q.title, name: q.faz ? q.faz.txt : q.partes ? "Chefes" : alvoDe(q), ...this.ondeDa(q, s, g), alvos: q.partes?.map((p) => ({ nome: MONSTERS[p.monster].name, ok: s.done || !!s.por?.includes(p.monster) })), n: s.n, need: q.n, ready: !s.done && s.n >= q.n, done: s.done, dia: !!q.dia, nv: q.nv, giverId, giver: g?.name ?? "", gx: g?.x ?? 0, gz: g?.z ?? 0, gmapa: g ? mapaDe(g.z) : null };
+      }).map((q, _i, l) => (q.done ? q : { ...q, num: l.filter((o) => !o.done).indexOf(q) + 1, areas: q.ready ? {} : q.areas })),
       log: this.log.slice(-60),
       luta: this.luta(),
       anuncio: performance.now() - this.anuncio.de < ANUNCIO * 1000 ? { text: this.anuncio.text, k: (performance.now() - this.anuncio.de) / 1000 } : null,

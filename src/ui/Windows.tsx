@@ -330,7 +330,7 @@ export function Quests({ game, hud, abreEm = null, vez = 0 }: P & { abreEm?: str
           return l.length > 0 && [<li key={nome} className={`grupo${nome[0] === "T" ? " dia" : ""}`}>{nome}</li>, ...l.map((e) => (
             <li key={e.id}>
               <button className={`${e === q ? "on" : ""}${e.done ? " done" : ""}${e.dia ? " dia" : ""}`} onClick={() => (sfx.click(), setSel(e.id))}>
-                {e.title}
+                {e.num > 0 && <mark className="num">{e.num}</mark>}{e.title}
                 <small>nível {e.nv} · {e.done ? "concluída" : e.ready ? "pronta pra entregar" : `${e.n} de ${e.need}`}</small>
               </button>
             </li>

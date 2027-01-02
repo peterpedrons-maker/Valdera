@@ -574,7 +574,10 @@ table.next { width: 100%; border-collapse: collapse; font-size: 14.5px; font-var
 .chart .veu { fill: #1c26307a; }
 .chart .veu:hover, .chart .veu:focus-visible { fill: #3a465066; stroke: #cfd8dc; }
 .chart .sua { stroke: #ffd35c; }
-.chart .caca { fill: #b0281e38; stroke: #ffe0c0; stroke-width: 1.4; stroke-dasharray: 5 4; }
+/* a área de cada missão e o número dela, o mesmo na lista, na janela e no mapa */
+.chart .missao { fill: #c8261a59; stroke: #ffb59a; stroke-width: 2; vector-effect: non-scaling-stroke; } .chart .missao.dia { fill: #1f6fb859; stroke: #a8d4ff; }
+.chart .nq { position: absolute; transform: translate(-50%, -50%); z-index: 3; min-width: 27px; height: 27px; padding: 0 5px; display: grid; place-items: center; font: 800 16px/1 var(--sans); color: #fff; background: #a8261c; border: 2px solid #ffd98a; border-radius: 14px; box-shadow: 0 1px 4px #000a; } .chart .nq.dia { background: #1f6fb8; border-color: #cfe8ff; } .chart button.nq:hover { background: #d0392c; }
+.num { display: inline-grid; place-items: center; min-width: 20px; height: 20px; margin-right: 7px; padding: 0 4px; font: 800 13px/1 var(--sans); font-style: normal; color: #fff; background: #a8261c; border-radius: 10px; box-shadow: 0 0 0 1.5px #e3bd66; vertical-align: 2px; } .dia .num { background: #1f6fb8; box-shadow: 0 0 0 1.5px #a8d4ff; }
 .chart .nome { font: 700 clamp(11px, 2.1vmin, 19px)/1.02 var(--serif); width: min-content; min-width: 5.4em; color: #fff3d2; text-align: center; text-shadow: 0 0 3px #1c130c, 0 0 3px #1c130c, 0 0 4px #1c130c, 0 1px 3px #1c130c; }
 .chart .nome b { display: block; width: max-content; margin: 4px auto 0; padding: 2px 8px 3px; font-size: 0.74em; color: #ffe7a8; background: #4a1712; border: 1px solid #e4b95c; border-radius: 5px; text-shadow: none; }
 .chart .nome.t { font-size: clamp(13px, 2.8vmin, 26px); width: max-content; }
@@ -2112,3 +2115,5 @@ input[type="range"] { accent-color: #d9a94a; }
 .mais-barra span { align-self: center; padding: 0 2px 0 6px; font: 700 13px/1 var(--sans); color: #ffe9b8; text-shadow: 0 0 3px #000, 0 0 3px #000; } .sp em:empty { display: none; }
 .troca-teclas small.alert { display: block; color: #ffb08a; }
 .desk .warn { margin-bottom: 24px; } /* não cobre os botões de largura e fileiras */
+/* no celular o mapa é pequeno: número menor, pra área aparecer em volta dele */
+@media (max-width: 760px) { .chart .nq { transform: translate(-50%, -50%) scale(.76); } }
