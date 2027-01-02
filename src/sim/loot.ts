@@ -1,3 +1,4 @@
+import { aj } from "./data/aj";
 import { ACCS, ENGRAVE, RARITY_W, accId, accVer, scrollId, tierOf, type Rarity } from "./data/extras";
 import { EQUIP_TPLS, ITEM_TPL, tpl, type ItemTpl } from "./data/items";
 import { CHANCE_LENDA, LENDAS, type Lenda } from "./data/fabrico";
@@ -42,8 +43,8 @@ export function modValue(stat: StatKey, grade: Grade, itemLevel: number, rng: Rn
 // vendem por menos de propósito, senão a fartura virava chuva de ouro)
 const FARTURA = 2.94;
 export function rollGrade(rng: Rng, boss = false): Grade {
-  if (boss) return rng.weighted({ encantado: 163, raro: 90, heroico: 28.5, lendario: 8 }) as Grade;
-  return rng.weighted({ comum: 204, encantado: 70, raro: 16, heroico: 3.4, lendario: 1 });
+  if (boss) return rng.weighted({ encantado: 163, raro: 90, heroico: 28.5 * aj("g/raros"), lendario: 8 * aj("g/raros") }) as Grade;
+  return rng.weighted({ comum: 204, encantado: 70, raro: 16, heroico: 3.4 * aj("g/raros"), lendario: aj("g/raros") });
 }
 
 // quem vence uma masmorra de grupo leva, na primeira vez do dia, uma peça que a própria classe usa: rara ou melhor, do nível do lugar (ou do seu, se for menor)
@@ -84,7 +85,7 @@ export function completa(it: ItemInstance): boolean {
 }
 // Ouro que cai, no meio da faixa. Cresce mais que o nível porque o preço das peças também cresce: quando era só `3 + 2,2 × nível`, no 20 a venda de item já dava quase
 // cinco vezes o ouro caído, e no 50, nove. Junto com `precoVenda` pela metade, os dois ficaram parecidos. Em 01/01/2027 a venda caiu pela metade de novo (dono), e a moeda passou a ser a maior parte (npm run itens mede)
-export const ouroDe = (n: number) => 3 + 2.6 * n * (1 + n / 20);
+export const ouroDe = (n: number) => (3 + 2.6 * n * (1 + n / 20)) * aj("g/ouro");
 const frasco = (n: number) => (n >= 42 ? "f" : n >= 28 ? "g" : n >= 18 ? "r" : n >= 10 ? "m" : "p"); // o tamanho do frasco acompanha o nível do monstro
 function pesado<T>(l: T[], w: (t: T) => number, rng: Rng): T {
   let k = rng.next() * l.reduce((s, q) => s + w(q), 0);
@@ -170,7 +171,7 @@ export function rollDrops(m: MonsterTpl, mLevel: number, pLevel: number, cls: Cl
   // acessórios e capas: cada fonte tem os seus, na versão certa
   if (mLevel >= ACC_DESDE) mat(accId(rng.pick(ACCS).id, accVer(mLevel)), chance(ACC_CAI));
   for (const q of m.relics ?? []) if (rng.chance(q.p)) mat(accId(rng.pick(ACCS.filter((a) => a.from === q.from)).id, q.v), 1);
-  const pecas = d.equip * farto * FARTURA, quantas = m.boss ? (m.garimpo ? 4 : 3) : Math.floor(pecas) + (rng.chance(pecas % 1) ? 1 : 0);
+  const pecas = d.equip * farto * FARTURA * aj("g/itens"), quantas = m.boss ? (m.garimpo ? 4 : 3) : Math.floor(pecas) + (rng.chance(pecas % 1) ? 1 : 0);
   for (let k = 0; k < quantas; k++) {
     if (m.boss && !rng.chance(d.equip)) continue;
     const hi = rng.chance(0.05) ? mLevel + 5 : mLevel + 3;

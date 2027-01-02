@@ -25,6 +25,7 @@ import { noBalcao } from "@/ui/Leilao";
 import { Oficios, ReceitaFixa } from "@/ui/Oficios";
 import { Prova } from "@/ui/Prova";
 import { Teste } from "@/ui/Teste";
+import { Admin } from "@/ui/Admin";
 import { PrimeiraVez } from "@/ui/Dicas";
 import { AlvoJogador, BarracaDele, Chamados, Inspecao, MinhaBarraca, PainelGrupo, Social, TrocaJanela, type Monta } from "@/ui/Social";
 import { Chamada, Masmorras, NaFila } from "@/ui/Masmorras";
@@ -43,7 +44,7 @@ export default function App() {
 type Mode = "desk" | "port" | "land";
 const mode = (): Mode => (innerWidth >= 980 && innerHeight >= 560 ? "desk" : innerWidth > innerHeight ? "land" : "port");
 const KEY: Record<string, WinId> = { KeyC: "personagem", KeyK: "habilidades", KeyB: "mochila", KeyI: "mochila", KeyO: "oficios", KeyJ: "montarias", KeyT: "fantasias", KeyU: "conquistas", KeyP: "social", KeyN: "masmorras", KeyV: "arena", KeyY: "faccao", KeyL: "missoes", KeyM: "mapa", KeyH: "ajuda" };
-const TITLE: Record<WinId, string> = { teste: "Campo de Teste", terreno: "Campo Novo", personagem: "Personagem", habilidades: "Habilidades", mochila: "Mochila", oficios: "Ofícios", montarias: "Montarias", fantasias: "Fantasias", conquistas: "Conquistas", faccao: "Facção", social: "Social", masmorras: "Masmorras de grupo", arena: "Arena", missoes: "Missões", mapa: "Mapa", opcoes: "Opções", conversa: "Conversa", ajuda: "Como jogar", prova: "Campo de Prova" };
+const TITLE: Record<WinId, string> = { admin: "Modo admin", teste: "Campo de Teste", terreno: "Campo Novo", personagem: "Personagem", habilidades: "Habilidades", mochila: "Mochila", oficios: "Ofícios", montarias: "Montarias", fantasias: "Fantasias", conquistas: "Conquistas", faccao: "Facção", social: "Social", masmorras: "Masmorras de grupo", arena: "Arena", missoes: "Missões", mapa: "Mapa", opcoes: "Opções", conversa: "Conversa", ajuda: "Como jogar", prova: "Campo de Prova" };
 
 // a ligação com o servidor, por cima do jogo: caiu e está voltando, ou acabou de vez
 function Ligacao({ l, sai }: { l: Linha; sai: () => void }) {
@@ -64,7 +65,7 @@ function Play({ data, rede, onExit }: { data: CharacterData; rede?: Rede; onExit
   const [hud, setHud] = useState<Hud | null>(null);
   const [carga, setCarga] = useState(0);
   const [m, setM] = useState<Mode>(mode);
-  const [open, setOpen] = useState<WinId[]>(() => (rede?.l.teste ? (mode() === "desk" ? ["teste"] : []) : data.prova ? (mode() === "desk" ? ["prova"] : []) : data.level === 1 && data.xp === 0 ? ["ajuda"] : [])); // a última é a da frente
+  const [open, setOpen] = useState<WinId[]>(() => (rede?.l.dono && location.hash.includes("admin") ? ["admin"] : rede?.l.teste ? (mode() === "desk" ? ["teste"] : []) : data.prova ? (mode() === "desk" ? ["prova"] : []) : data.level === 1 && data.xp === 0 ? ["ajuda"] : [])); // a última é a da frente
   const [sel, setSel] = useState<Drag | null>(null);
   const [near, setNear] = useState(true);
   const [insp, setInsp] = useState<string | null>(null), [barracaDe, setBarracaDe] = useState<string | null>(null), [minha, setMinha] = useState(false), [monta, setMonta] = useState<Monta>({ nome: "", itens: [] });
@@ -244,6 +245,7 @@ function Play({ data, rede, onExit }: { data: CharacterData; rede?: Rede; onExit
     if (w === "conversa") return <Chat {...p} big />;
     if (w === "prova") return <Prova {...p} />;
     if (w === "teste") return <Teste {...p} />;
+    if (w === "admin") return rede?.l.dono ? <Admin {...p} /> : null;
     if (w === "ajuda") return <Help {...p} guia={guia} touch={m !== "desk"} close={() => close(w)} />;
     return <Options {...p} near={near} setNear={setNear} help={() => (setGuia(false), close(w), toggle("ajuda"))} exit={onExit} close={() => close(w)} />;
   };
@@ -303,6 +305,7 @@ function Play({ data, rede, onExit }: { data: CharacterData; rede?: Rede; onExit
             {m === "desk" && <Hotbar {...ui} wide start={startRef} placing={placing} place={put} />}
           </div>
           {rede?.l.teste && !open.includes("teste") && <div className="provaBtn"><Btn main onClick={() => toggle("teste")}>Nível e inimigos</Btn></div>}
+          {rede?.l.dono && !open.includes("admin") && <div className={`provaBtn adminBtn${rede.l.teste && !open.includes("teste") ? " dois" : ""}`}><Btn onClick={() => toggle("admin")}>Modo admin</Btn></div>}
           {data.prova && !open.includes("prova") && <div className="provaBtn"><Btn main onClick={() => toggle("prova")}>Escolher monstro</Btn></div>}
           {m === "desk" ? <><Menu hud={hud!} open={open} toggle={toggle} /><Sela {...ui} /></> : <><Acoes {...ui} placing={placing} place={put} /><MenuToque {...ui} abre={toggle} lendo={open.includes("conversa")} /></>}
 

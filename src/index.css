@@ -2122,3 +2122,23 @@ input[type="range"] { accent-color: #d9a94a; }
 .mais-barra span { align-self: center; padding: 0 2px 0 6px; font: 700 13px/1 var(--sans); color: #ffe9b8; text-shadow: 0 0 3px #000, 0 0 3px #000; } .sp em:empty { display: none; }
 .troca-teclas small.alert { display: block; color: #ffb08a; }
 .desk .warn { margin-bottom: 24px; } /* não cobre os botões de largura e fileiras */
+
+/* modo admin: só a conta do dono vê */
+.adminBtn.dois { margin-top: 50px; }
+.w-admin { left: 50%; top: 20px; width: min(820px, calc(100% - 24px)); margin-left: max(-410px, calc(-50vw + 12px)); height: min(660px, calc(100% - 170px)); display: flex; flex-direction: column; }
+.w-admin > .body { flex: 1; width: 100%; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+.w-admin .tabs { flex-wrap: wrap; flex: none; } .w-admin .tabs button { padding-inline: 12px; } .w-admin .tabs b { position: static; display: inline-grid; margin-left: 6px; vertical-align: 2px; }
+.adm { flex: 1; min-height: 0; display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 16px; padding-top: 10px; }
+.adm-lista { display: flex; flex-direction: column; gap: 6px; min-height: 0; } .adm-lista ul { flex: 1; min-height: 0; overflow-y: auto; list-style: none; margin: 0; padding: 0; scrollbar-width: thin; scrollbar-color: #a8782e #0000; }
+.adm-lista nav { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; } .adm-lista nav button { min-height: 30px; font-weight: 700; color: var(--dim); background: #120d0ab0; border: 0; box-shadow: inset 0 0 0 1px #5d4522; } .adm-lista nav .on { color: #fff0c4; background: #6b4a22; }
+.adm li button { width: 100%; display: flex; align-items: center; gap: 9px; padding: 4px 6px; text-align: left; font-size: 15px; font-weight: 700; background: none; border: 0; } .adm li button:hover { background: #ffffff10; } .adm li .on { background: #6b4a2280; box-shadow: inset 2px 0 0 #e3bd66; } .adm li .icon { width: 32px; height: 32px; flex: none; } .adm li small, .aj small { display: block; font-size: 13px; font-weight: 500; color: var(--dim); }
+.adm-ficha, .adm-l { min-height: 0; overflow-y: auto; padding-right: 8px; scrollbar-width: thin; scrollbar-color: #a8782e #0000; } .adm-l { flex: 1; padding-top: 10px; } .adm-ficha h4, .adm-l h4 { font: 700 21px/1.2 var(--serif); color: var(--gold); margin: 0 0 2px; }
+.adm-ficha .dim, .adm-l > .dim { margin: 4px 0 8px; font-size: 14.5px; }
+.adm select, .adm .busca, .aj input { padding: 6px 10px; font-size: 15px; background: #0b0706; border: 0; box-shadow: inset 0 0 0 1px #5d4522; user-select: text; -webkit-user-select: text; min-width: 0; } .adm select { color: var(--text); }
+.adm .nivel { display: grid; grid-template-columns: auto 30px 1fr; align-items: center; gap: 8px; margin: 6px 0; } .adm .nivel input { accent-color: #d8a84a; }
+.aj { display: grid; grid-template-columns: minmax(0, 1fr) auto 108px 16px 30px; align-items: center; gap: 8px; min-height: 36px; border-bottom: 1px solid #5d452240; } .aj input { grid-column: 3; text-align: right; font-weight: 700; } .aj input:focus { box-shadow: inset 0 0 0 2px #e3bd66; outline: 0; } .aj s { color: var(--dim); font-size: 14px; } .aj i { font-style: normal; color: var(--dim); } .aj.mudou input { color: #ffd47f; }
+.aj button, .mudou button { width: 30px; height: 30px; font-size: 18px; color: #ffd47f; background: none; border: 0; } .aj button:hover, .mudou button:hover { background: #ffffff14; }
+.niveis, .classes { display: grid; grid-template-columns: 1fr 1fr; column-gap: 28px; } .classes section { margin-bottom: 14px; }
+ul.mudou { list-style: none; margin: 0 0 12px; padding: 0; } .mudou li { display: grid; grid-template-columns: 190px minmax(0, 1fr) auto auto 30px; align-items: center; gap: 10px; min-height: 36px; border-bottom: 1px solid #5d452240; } .mudou s { color: var(--dim); } .mudou em { font-style: normal; font-weight: 800; color: #ffd47f; }
+.adm-diz { flex: none; margin: 8px 0 0; font-size: 14.5px; color: #a8e08a; } .adm-diz.erro { color: #ff8f7a; }
+.port .hud > .w-admin, .land .hud > .w-admin { width: auto; left: 4px; right: 4px; margin: 0; } .land .hud > .w-admin { height: auto; } .port .hud > .w-admin { height: calc(100% - 92px); } .port .adm { grid-template-columns: 1fr; grid-template-rows: 34% 1fr; } .port .niveis, .port .classes { grid-template-columns: 1fr; } .port .mudou li { grid-template-columns: 1fr auto auto 30px; } .port .mudou li b { grid-column: 1 / -1; }

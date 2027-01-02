@@ -1,3 +1,4 @@
+import { aj } from "./data/aj";
 import type { Terra } from "./terreno";
 import type { TonicoId } from "./data/cozinha";
 import type { Postura } from "./data/mecanicas";
@@ -234,6 +235,7 @@ export class Character {
     if (this.d.dons) { const vida = this.dom("couro-bicho"), crit = this.dom("ponta-aco") + this.dom("lamina-fria"); if (vida) s.hpMax = Math.round(s.hpMax * (1 + vida / 100)); s.critDmg += crit; }
     const g = this.gole; // o tônico de agora
     if (g) { const k = 1 + g.v / 100; if (g.id === "furia") (s.atk *= k), (s.matk *= k); else if (g.id === "olho") s.critRate += g.v; else if (g.id === "carrasco") s.critDmg += g.v; else if (g.id === "pressa") s.atkSpd += g.v; else if (g.id === "fura") s.pen += g.v; else if (g.id === "gigante") s.hpMax = Math.round(s.hpMax * k); else if (g.id === "espelho") s.mres *= k; }
+    { const c = (q: string) => aj(`c/${this.d.cls}/${q}`), v = c("vida"), a = c("dano"); if (v !== 1) s.hpMax = Math.round(s.hpMax * v); if (a !== 1) (s.atk *= a), (s.matk *= a); s.def *= c("def"), (s.mres = Math.min(90, s.mres * c("res"))); } // o que o dono mudou no modo admin
     this.inactive = r.inactive;
     const arma = this.d.equip.weapon;
     this.poder = arma && (arma.desp ?? 0) >= DESPERTAR_MAX && !r.inactive.includes("weapon") ? arma.tpl.slice(arma.tpl.lastIndexOf("-") + 1) : "";

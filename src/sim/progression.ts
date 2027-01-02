@@ -1,3 +1,4 @@
+import { AJ, aj } from "./data/aj";
 // Curva de XP oldschool: o começo anda (1→10 em menos de 1 hora de caça), e a dureza fica pro fim.
 
 // O jogo está completo até aqui. O resto (mapas, habilidades e equipamentos do 60 ao 100) entra por levas, e só então isto sobe.
@@ -21,7 +22,7 @@ const bruta = (n: number) => killsFor(n) * (8 + n * 9 + n * n * 0.8) * dureza(n)
 // XP pra sair do nível n e ir pro n+1
 export function xpToNext(n: number): number {
   if (n >= MAX_LEVEL) return Infinity;
-  return Math.round(bruta(n) * folga(n) * alivio(n));
+  return AJ[`x/${n}`] ?? Math.max(1, Math.round(bruta(n) * folga(n) * alivio(n) * aj("g/xp-nivel")));
 }
 // a curva muda de tempos em tempos: quem está no meio do nível fica com a mesma parte da barra. `curva` no personagem diz em qual ele está
 export const CURVA = 3;

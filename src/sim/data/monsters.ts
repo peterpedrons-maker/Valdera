@@ -1,3 +1,4 @@
+import { aj } from "./aj";
 import { CALIBRE } from "./calibre";
 import { BESTIARIO, RAROS, rarify } from "./bestiario";
 import { CHEFES } from "./chefes";
@@ -257,14 +258,15 @@ const DIVIDE: Record<Feitio, [number, number]> = { magia: [0.85, 1.9], mistico: 
 export const divide = (t: MonsterTpl) => (t.boss ? DIVIDE_CHEFE : DIVIDE)[feitio(t)];
 export function monsterStats(t: MonsterTpl, L: number): MonsterStats {
   const g = forcaDoNivel(L), [arm, res] = divide(t), def = g * (4 + L * 3) * t.def * (!t.boss ? defesaDeComum(L) : t.t?.pulso && !t.deGrupo ? 1 : defesaDeChefe(L));
+  const k = (c: string, geral = 1) => aj(`m/${t.id}/${c}`) * geral, forte = t.boss ? "chefe" : "comum"; // o que o dono mudou no modo admin
   return {
     corte: g,
-    hpMax: Math.round(g * (120 + L * 112) * t.hp * (t.boss ? (CALIBRE[t.id]?.[1] ?? 1) * vidaDeChefe(L, chefeDuro(t), !!t.t?.pulso) : vidaDeComum(L))),
-    atk: Math.round(g * (10 + L * 3.6 + L * L * 0.1 + 0.2 * Math.max(0, L - 20) ** 2) * t.atk * (t.boss ? CALIBRE[t.id]?.[0] ?? 1 : maoDeComum(L))), // depois do 20 o equipamento refinado pesa mais: o monstro acompanha
-    def: Math.round(def * arm),
-    res: Math.round(def * res),
-    acc: Math.round((18 + L) * t.acc * (t.boss && (!t.t?.pulso || t.deGrupo) ? miraDeChefe(L) : 1)),
-    eva: Math.round((70 + L * 3.4) * (1 + 0.4 * (t.eva - 1))),
-    xp: Math.round((8 + L * 9 + L * L * 0.8) * xpJusta(t) * (t.boss || t.rare ? alivio(L) : 1)), // chefe e raro acompanham o alívio da curva: valem sempre a mesma parte do nível
+    hpMax: Math.round(k("hp", aj(`g/${forte}-vida`)) * g * (120 + L * 112) * t.hp * (t.boss ? (CALIBRE[t.id]?.[1] ?? 1) * vidaDeChefe(L, chefeDuro(t), !!t.t?.pulso) : vidaDeComum(L))),
+    atk: Math.round(k("atk", aj(`g/${forte}-atk`)) * g * (10 + L * 3.6 + L * L * 0.1 + 0.2 * Math.max(0, L - 20) ** 2) * t.atk * (t.boss ? CALIBRE[t.id]?.[0] ?? 1 : maoDeComum(L))), // depois do 20 o equipamento refinado pesa mais: o monstro acompanha
+    def: Math.round(k("def") * def * arm),
+    res: Math.round(k("res") * def * res),
+    acc: Math.round(k("acc") * (18 + L) * t.acc * (t.boss && (!t.t?.pulso || t.deGrupo) ? miraDeChefe(L) : 1)),
+    eva: Math.round(k("eva") * (70 + L * 3.4) * (1 + 0.4 * (t.eva - 1))),
+    xp: Math.round(k("xp", aj("g/xp-inimigo")) * (8 + L * 9 + L * L * 0.8) * xpJusta(t) * (t.boss || t.rare ? alivio(L) : 1)), // chefe e raro acompanham o alívio da curva: valem sempre a mesma parte do nível
   };
 }

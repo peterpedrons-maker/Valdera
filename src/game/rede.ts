@@ -90,6 +90,7 @@ export class Rede {
       case "ranking": return void (this.rank = m.r);
       case "barraca": (this.vista = m.b), this.versao++; return;
       case "volta": return this.g.poe(m.x, m.z);
+      case "ajustes": return void (this.g.ch.recompute(), this.g.bolsa(), this.versao++);
       case "erro": if (m.de !== "guarda") this.g.ouve({ t: "erro", texto: m.texto }); return;
       // voltou depois de cair. Se a mochila mudou lá enquanto isso (uma troca que fechou), vale a de lá; senão, a daqui, que é mais nova
       case "dentro": this.gente.clear(), (this.ult = ""), m.rev !== this.rev ? this.poeBolsa(m.rev, m.d) : (this.guardaT = 0); return void this.versao++;

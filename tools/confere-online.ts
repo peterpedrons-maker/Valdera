@@ -3,6 +3,10 @@ import { PROVA_AT } from "../src/sim/data/caves";
 import { FANTASIAS } from "../src/sim/data/fantasias";
 import { CONQUISTAS } from "../src/sim/conquistas";
 import { citado } from "../src/sim/stats";
+import { mudados } from "../src/sim/ajustes";
+import { MONSTERS, monsterStats } from "../src/sim/data/monsters";
+import { xpToNext } from "../src/sim/progression";
+import { SKILL } from "../src/sim/data/skills";
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -78,6 +82,15 @@ try {
         for (const v of ["sombra", "atirador", "sombra"]) assert.ok((await faz(A, "subclasse", v)).ok, v); assert.equal(J(A).ch.d.gold, g, "trocar é de graça"); assert.ok(J(A).ch.d.bar.includes("s:matilha"), "as da subclasse na barra");
         assert.ok((await faz(A, "testeNivel", 50, 2)).ok); assert.equal(J(A).ch.d.sub, "sombra", "o nível não mexe na subclasse"); assert.match(J(A).ch.d.equip.weapon!.tpl, /^leves-/); for (const it of Object.values(J(A).ch.d.equip)) assert.ok((it!.refine ?? 0) <= 5, "roupa média");
         { const at = () => { const s = J(A).ch.stats; return Math.max(s.atk, s.matk); }, base = at(); assert.ok((await faz(A, "testeNivel", 50, 2, "bom")).ok); const bom = at(); assert.ok((await faz(A, "testeNivel", 50, 2, "melhor")).ok); assert.ok(at() > 1.25 * bom && at() < 2 * bom && bom > base, `o melhor equipamento vale, sem ser o dobro do bom (${base}, ${bom}, ${at()})`); assert.equal(J(A).ch.inactive.length, 0); assert.ok((await faz(A, "testeNivel", 50, 2, "medio")).ok); assert.ok(Math.abs(at() - base) < 1); }
+        { // modo admin: só a conta do dono muda; vale na hora pra todos, fica gravado, e volta ao original
+          const nada = mudados(); assert.deepEqual(nada, {}); assert.ok(!(await faz(B, "admin", "m/lobo/atk", 3)).ok, "quem não é dono mudou"); assert.deepEqual(mudados(), {});
+          const conta = (X.b as unknown as { conta(l: string): { id: string } }).conta("teste.a") ?? null; assert.ok(conta); X.b.poeDono(conta.id, true); const atk = monsterStats(MONSTERS.lobo, 30).atk, xp = xpToNext(30), bola = SKILL.bola.power!;
+          assert.ok((await faz(A, "testeSolta", "lobo", 30, 2)).ok); const calmo = J(A).W.mobs.filter((m) => m.convocou === A.eu)[0]; calmo.angry = false; const era = calmo.sim.stats.atk; A.l.length = 0, (B.l.length = 0);
+          for (const [k, v] of [["m/lobo/atk", 2], ["x/30", 777], ["h/bola/power", 9], ["g/ouro", 3], ["c/mago/vida", 1.5]] as [string, number][]) assert.ok((await faz(A, "admin", k, v)).ok, k);
+          assert.ok(Math.abs(monsterStats(MONSTERS.lobo, 30).atk - 2 * atk) <= 2 && xpToNext(30) === 777 && SKILL.bola.power === 9); assert.ok(calmo.angry || Math.abs(calmo.sim.stats.atk - 2 * era) < 2, "o lobo que já estava de pé não acompanhou"); await dorme(150); const chegou = B.l.filter((q) => q.t === "ajustes").pop() as { a: Record<string, number>; dono: boolean }; assert.ok(chegou?.a["x/30"] === 777 && chegou.dono === false, "os outros não receberam");
+          for (const [k, v] of [["m/naoexiste/atk", 2], ["m/lobo/__proto__", 2], ["h/bola/power", -1], ["h/bola/power", 1e9], ["h/bola/name", 3], ["i/constructor/price", 3], ["g/ouro", "3"], ["x/50", 3]] as [string, unknown][]) assert.ok(!(await faz(A, "admin", k, v)).ok, `aceitou ${k} = ${v}`);
+          assert.deepEqual(X.b.ajustes(), mudados(), "não gravou"); assert.ok((await faz(A, "admin", "x/30", null)).ok); assert.equal(xpToNext(30), xp); assert.ok((await faz(A, "admin", "tudo", null)).ok); assert.deepEqual(mudados(), {}); assert.equal(SKILL.bola.power, bola); assert.equal(monsterStats(MONSTERS.lobo, 30).atk, atk); await faz(A, "testeLimpa"); X.b.poeDono(conta.id, false);
+        }
         for (const ruim of [[51, 0], [10, 9], [50, 0, "deus"]]) assert.ok(!(await faz(A, "testeNivel", ...ruim)).ok); assert.ok(!(await faz(A, "testeSolta", "lobo", 5, 11)).ok);
         assert.ok((await faz(A, "testeSolta", "lobo", 50, 5)).ok); const meus = () => J(A).W.mobs.filter((m) => m.convocou === A.eu && m.sim.state !== "dead"); assert.equal(meus().length, 5); for (let i = 0; i < 3; i++) await faz(A, "testeSolta", "lobo", 50, 5); assert.ok(!(await faz(A, "testeSolta", "lobo", 50, 5)).ok, "passou de vinte"); await faz(A, "testeLimpa"); assert.equal(meus().length, 0);
         await faz(A, "testeSolta", "lobo", 50, 5); J(A).W.moveTo(PROVA_AT[0] - 14, PROVA_AT[1] + 8); const v = J(B).ch.d.hp; await dorme(1500); assert.ok(meus().length === 5 && meus().every((m) => !m.angry || m.dono !== J(B).W), "foi em quem não chamou"); assert.ok(J(B).ch.d.hp >= v);

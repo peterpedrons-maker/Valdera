@@ -1,4 +1,5 @@
 // O que cada morador diz, vende e pede (ids iguais aos de game/npcs.ts)
+import { aj } from "./aj";
 import { TEXTO } from "./missoes-texto";
 import { verDe } from "./versoes";
 import { type Poleiro, poleiroDe, PRECO_VOO } from "./voo";
@@ -1157,7 +1158,7 @@ export function comeca(q: Quest, feitas: Feitas, caiuHoje: (monstro: string) => 
 // o que ainda se recebe: parte paga na forma antiga não paga duas vezes
 export function pagaDe(q: Quest, feitas: Feitas): { xp: number; gold: number; itens: [string, number][] } {
   const l = q.partes ? q.partes.filter((p) => !feitas[p.id]?.done) : [q];
-  return { xp: l.reduce((t, p) => t + p.xp, 0), gold: l.reduce((t, p) => t + p.gold, 0), itens: l.flatMap((p) => (p.item ? [p.item] : [])) };
+  return { xp: Math.round(l.reduce((t, p) => t + p.xp, 0) * aj("g/xp-missao")), gold: Math.round(l.reduce((t, p) => t + p.gold, 0) * aj("g/ouro-missao")), itens: l.flatMap((p) => (p.item ? [p.item] : [])) };
 }
 // de que nível em diante se aceita: três abaixo do dela (na de masmorra, três abaixo do primeiro chefe). Quem já está com ela na mão segue e entrega
 export const nvMin = (q: Quest): number => Math.max(1, (q.partes ? Math.min(...q.partes.map((p) => p.nv)) : q.nv) - 3);

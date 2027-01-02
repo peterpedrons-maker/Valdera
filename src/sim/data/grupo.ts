@@ -1,3 +1,4 @@
+import { aj } from "./aj";
 // MASMORRA DE GRUPO (REGRAS.md, 10b). A masmorra de sempre continua feita pra um; o líder de um grupo de três ou mais pode ligar a versão de grupo.
 // Nela os inimigos têm vida pra várias mãos e batem forte demais pra quem não veste armadura: é preciso quem segure, quem cure e quem bata.
 export const GRUPO_MIN = 3;
@@ -18,7 +19,7 @@ export function porte(n: number, chefe: boolean) {
 // quanto o inimigo cresce na masmorra por portal. A vida acompanha quantos entraram; a pancada não, porque o tanque é um só. Medido em tools/triade.ts: no nível dela,
 // tanque, cura e dano passam sem cair ninguém; sem tanque não se passa, e sem quem cure o chefe derruba
 // Quem o chefe chama no meio da luta (`chamado`) vem mais fraco: o tanque já está com o chefe em cima.
-export const porteEspecial = (n: number, chefe: boolean, chamado = false) => { const g = Math.max(GRUPO_MIN, Math.min(6, n)); return chefe ? { hp: 1.2 * g, atk: 1.5, xp: 0.75 * g } : chamado ? { hp: 0.4 * g, atk: 1.8, xp: 0.3 * g } : { hp: 0.66 * g, atk: 3, xp: 0.62 * g }; };
+export const porteEspecial = (n: number, chefe: boolean, chamado = false) => { const g = Math.max(GRUPO_MIN, Math.min(6, n)); const q = chefe ? { hp: 1.2 * g, atk: 1.5, xp: 0.75 * g } : chamado ? { hp: 0.4 * g, atk: 1.8, xp: 0.3 * g } : { hp: 0.66 * g, atk: 3, xp: 0.62 * g }; return { hp: q.hp * aj("g/grupo-vida"), atk: q.atk * aj("g/grupo-atk"), xp: q.xp }; };
 // MASMORRA DE GRUPO POR PORTAL: a pancada comum é peso puro. Quem tem a armadura de um tanque do nível do inimigo leva o normal; quem tem menos leva mais, e quem tem de
 // sobra (nível bem acima) leva menos. Não olha classe nem papel, só a defesa: por isso no nível certo só o tanque segura, e com vinte níveis a mais qualquer um segura.
 // As duas armaduras de tanque (Guerreiro e Paladino) seguram igual; o escudo do Paladino já rende no bloqueio.

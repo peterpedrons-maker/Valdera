@@ -1,3 +1,4 @@
+import { ajustaTudo } from "@/sim/ajustes";
 import { trocaVeste } from "@/sim/troca-armas";
 import { VERSAO, type Boneco, type DoJogo, type DoServidor } from "@/sim/rede/protocolo";
 import type { CharacterData } from "@/sim/character";
@@ -40,6 +41,7 @@ export class Linha {
   bonecos: Boneco[] = [];
   login = "";
   ensaio = false;
+  dono = false; // a conta que cuida do servidor: abre o modo admin
   teste = false; // mundo de teste: nível à escolha e inimigos pra invocar
   faccoes = false; // este servidor já tem a guerra das facções: o site novo pode chegar antes dele
   tranco = false; // este servidor entende o aviso de tela engasgada
@@ -98,6 +100,7 @@ export class Linha {
       return void renova().then((r) => r || this.larga("O servidor está se atualizando. Tente de novo em um minuto."));
     } else if (m.t === "reinicio") (this.reinicia = performance.now() + m.em * 1000), this.muda(this.estado);
     else if (m.t === "fora") return this.larga(m.texto);
+    else if (m.t === "ajustes") (this.dono = m.dono), ajustaTudo(m.a);
     else if (m.t === "dentro") (this.eu = m.eu), this.muda("ligada");
     else if (m.t === "pong") { const p = performance.now() - m.n; this.ping = this.ping ? this.ping * 0.7 + p * 0.3 : p; }
     for (const f of [...this.ouvintes]) f(m);

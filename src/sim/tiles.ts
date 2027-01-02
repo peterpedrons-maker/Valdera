@@ -1,3 +1,4 @@
+import { aj } from "./data/aj";
 import { FE_AMIGO } from "./data/mecanicas";
 import { NOME_MAPA, NV_MAPA, entraEm, type Mapa } from "./data/passagens";
 import { GOLE, type Tonico, type TonicoId } from "./data/cozinha";
@@ -1935,7 +1936,7 @@ export class TileWorld {
   // lutando com chefe de grupo fora da cópia
   private comChefe(grupo: boolean) { return this.combatT > 0 && this.A.chefes.some((m) => (!grupo || !!m.sim.tpl.deGrupo) && m.angry && m.sim.state !== "dead" && cheb(m.x, m.z, this.me.x, this.me.z) <= 16); }
   get comChefeDeGrupo() { return this.comChefe(true); }
-  private esperaDaPocao(k: "pocao-vida" | "pocao-mana") { return !this.pocaoPesa && this.comChefe(false) ? (k === "pocao-vida" ? POCAO_CHEFE_S : MANA_CHEFE_S) : esperaPocao(k, this.pocaoPesa); }
+  private esperaDaPocao(k: "pocao-vida" | "pocao-mana") { return !this.pocaoPesa && this.comChefe(false) ? (k === "pocao-vida" ? aj("g/pocao-chefe", POCAO_CHEFE_S) : MANA_CHEFE_S) : esperaPocao(k, this.pocaoPesa); }
   get pocaoPesa() { return this.A.isolada || this.emGente || this.comChefeDeGrupo; }
   potion(tplId: string) {
     if (this.me.dead || this.potCd > 0) return;
