@@ -1,11 +1,13 @@
 import type { Character } from "./character";
 import { ITEM_TPL } from "./data/items";
-import { addItem, removeEntry } from "./inventory";
+import { addItem, removeEntry, sortInv } from "./inventory";
 import type { InvEntry } from "./types";
 
 // Armazém de Tresvias: é da conta, não do personagem. Continua lá quando se começa outro.
 export const VAULT_W = 9;
-export const VAULT_H = 5;
+// seis abas de 9 × 6 (dono, 02/01/2027; eram 45 espaços). Como na mochila, pras contas é um armazém comprido só: aba = y ÷ 6. O que já estava guardado fica na primeira
+export const VAULT_ABAS = 6, VAULT_ALT = 6;
+export const VAULT_H = VAULT_ABAS * VAULT_ALT;
 const KEY = "valdera-classico:armazem:v1";
 export interface Vault {
   inv: InvEntry[];
@@ -47,6 +49,13 @@ export function withdraw(v: Vault, ch: Character, uid: string): string | null {
   else removeEntry(v.inv, uid);
   return left > 0 ? "Mochila cheia." : null;
 }
+// várias de uma vez: vai o que couber. Devolve quantas foram inteiras, e por que parou
+export function lote(f: (v: Vault, ch: Character, uid: string) => string | null, v: Vault, ch: Character, uids: string[]): { n: number; erro: string | null } {
+  const de = f === deposit ? ch.d.inv : v.inv; let n = 0, erro: string | null = null;
+  for (const uid of new Set(uids)) { if (!de.some((e) => e.item.uid === uid)) continue; const e = f(v, ch, uid); if (e) erro = e; else n++; } // cheio: segue, que o resto ainda pode caber numa pilha
+  return { n, erro };
+}
+export const arruma = (v: Vault) => sortInv(v.inv, VAULT_W, VAULT_H);
 // n > 0 guarda, n < 0 tira
 export function moveGold(v: Vault, ch: Character, n: number) {
   const k = n > 0 ? Math.min(n, ch.d.gold) : -Math.min(-n, v.gold);

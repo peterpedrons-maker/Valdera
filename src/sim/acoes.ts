@@ -21,7 +21,7 @@ import type { TileWorld } from "./tiles";
 import { desmancha } from "./desmanche";
 import { DE_TESTE } from "./teste";
 import type { EquipSlot, ItemInstance } from "./types";
-import { deposit, moveGold, withdraw, type Vault } from "./vault";
+import { type Vault, arruma as arrumaCofre, deposit, lote, moveGold, withdraw } from "./vault";
 
 // AÇÕES: tudo o que o jogador faz com a mochila, o ouro, a ficha e os moradores, fora de lutar e andar. O jogo de um só chama direto; no online o servidor
 // roda ESTA conta e o jogo só mostra. Por isso cada ação confere tudo de novo: se está perto de quem vende, se tem ouro, se o item é seu.
@@ -163,6 +163,12 @@ export const ACOES: Record<string, (q: Quem, ...a: unknown[]) => Resposta> = {
   },
   guarda: (q, npc, uid) => { if (!servico(q, npc, "armazem") || !txt(uid)) return LONGE; const e = deposit(q.cofre, q.ch, uid); return e ? nao(e) : sim(); },
   retira: (q, npc, uid) => { if (!servico(q, npc, "armazem") || !txt(uid)) return LONGE; const e = withdraw(q.cofre, q.ch, uid); return e ? nao(e) : sim(); },
+  // `lista`: os números das coisas, separados por vírgula (a mochila ou o armazém inteiro cabem)
+  cofreLote: (q, npc, tira, lista) => {
+    if (!servico(q, npc, "armazem")) return LONGE; if (q.W.me.dead || typeof tira !== "boolean" || typeof lista !== "string" || !lista || lista.length > 9000) return nao("");
+    const r = lote(tira ? withdraw : deposit, q.cofre, q.ch, lista.split(",").slice(0, 400)); return r.n || r.erro ? sim({ n: r.n, erro: r.erro }) : nao("");
+  },
+  arrumaCofre: (q, npc) => (servico(q, npc, "armazem") ? (arrumaCofre(q.cofre), sim()) : LONGE),
   ouro: (q, npc, n) => { if (!servico(q, npc, "armazem") || !int(n, -1e12, 1e12)) return LONGE; moveGold(q.cofre, q.ch, n); return sim(); },
   refina: (q, npc, uid, bless, precise, oil) => (servico(q, npc, "refino") && txt(uid) ? (refine(q.ch, uid, { bless: !!bless, precise: !!precise, oil: !!oil }, q.rng) as unknown as Resposta) : LONGE),
   passa: (q, npc, de, para) => (servico(q, npc, "refino") && txt(de) && txt(para) ? (passaReforco(q.ch, de, para) as unknown as Resposta) : LONGE),

@@ -47,7 +47,7 @@ Todo personagem pode aprender todos. Cada um tem nível próprio, de 1 a 100, e 
 
 ### Ferramentas
 
-Sem ferramenta não se coleta. Ela mora no **cinto** (não ocupa mochila nem o lugar da arma), aparece na mão na hora do trabalho e **não quebra**.
+Sem ferramenta não se coleta. Ela mora na aba **Recursos** da mochila (não ocupa espaço nem o lugar da arma), dá pra ter mais de uma e jogar fora qualquer uma, aparece na mão na hora do trabalho e **não quebra**.
 
 | Ferramenta | Pede | Custa, com o Nilo |
 |---|---|---|

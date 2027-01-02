@@ -8,7 +8,8 @@ import { PEOPLE } from "@/sim/data/people";
 import { corItem, nomeItem } from "@/sim/stats";
 import type { Grade, ItemInstance } from "@/sim/types";
 import { Desmanche } from "./Desmanche";
-import { Despertar, Engrave, Forge, Passa, VaultWin, naBigorna } from "./Craft";
+import { Despertar, Engrave, Forge, Passa, naBigorna } from "./Craft";
+import { VaultWin } from "./Armazem";
 import type { P } from "./Hud";
 import { Leilao } from "./Leilao";
 import { Bancada } from "./Oficios";
@@ -28,7 +29,7 @@ const DIZ = (a: Aba) => FALA[a] ?? SERV[a as Serv].diz;
 export const praVender: { poe: ((uid: string) => void) | null } = { poe: null };
 
 export const abasDe = (t: { service: string | null; sells: string[]; buys: boolean; oficina: string | null }): Aba[] => { const s = t.service; return [...(s === "refino" ? (["reforco", "passa", "desmancha", "lendaria"] as const) : s === "gravacao" ? (["runa"] as const) : []), ...(t.sells.length ? (["compra"] as const) : []), ...(t.buys ? (["vende"] as const) : []), ...(t.oficina ? [t.oficina as Serv] : [])]; };
-export function Counter(p: P & { start: Start; drag: Drag | null; withBag: boolean; em?: Aba }) {
+export function Counter(p: P & { start: Start; drag: Drag | null; em?: Aba }) {
   const t = p.hud.talk!, s = t.service, abas = abasDe(t);
   const [aba, setAba] = useState<Aba>(p.em ?? abas[0]), [marcados, setMarcados] = useState<ReadonlySet<string>>(new Set()), vai = (a: Aba) => (sfx.click(), setAba(a));
   const poe = (uid: string) => { if (aba === "reforco" && naBigorna.poe && tpl(p.game.ch.d.inv.find((e) => e.item.uid === uid)?.item.tpl ?? "ouro")?.slot) return naBigorna.poe(uid); sfx.click(), setAba("vende"), setMarcados((m) => { const n = new Set(m); if (!n.delete(uid) || aba !== "vende") n.add(uid); return n; }); };

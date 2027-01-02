@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { COR_REFORCO } from "@/game/reforco-cor";
 import { OndeAchar } from "./Onde";
 import { sfx } from "@/game/audio";
@@ -10,10 +10,9 @@ import { SCROLL_NAME, scrollId, tierOf } from "@/sim/data/extras";
 import { ITEM_TPL, iconOf, tpl } from "@/sim/data/items";
 import { PCT_STATS, STAT_NAMES, corItem, engraveValue, itemStats } from "@/sim/stats";
 import type { ItemInstance, StatKey } from "@/sim/types";
-import { VAULT_H, VAULT_W } from "@/sim/vault";
-import { Btn, Check, Coins, Icon, Slot, tipFor, type Drag, type From } from "./kit";
+import { Btn, Check, Coins, Icon, Slot, tipFor } from "./kit";
 import type { P } from "./Hud";
-import { Bag, ItemInfo, itemName, type Start } from "./Windows";
+import { ItemInfo, itemName } from "./Windows";
 
 // Balcão de quem trabalha com itens: Ferreiro (refino), Gravador (encaixes) e armazém.
 
@@ -268,28 +267,6 @@ export function Engrave({ game, hud }: P) {
         )}
         {res}
       </div>
-    </div>
-  );
-}
-
-// ------------------------------------------------------------------ armazém
-export function VaultWin({ game, hud, start, drag, withBag }: P & { start: Start; drag: Drag | null; withBag: boolean }) {
-  const v = game.vault, cells: ReactNode[] = [];
-  for (let y = 0; y < VAULT_H; y++)
-    for (let x = 0; x < VAULT_W; x++) {
-      const it = v.inv.find((e) => e.x === x && e.y === y)?.item;
-      cells.push(<Slot key={`${x},${y}`} it={it} drop="cofre" off={drag?.it.uid === it?.uid && !!it} onDown={it && start(it, "cofre" as From)} onUse={it && (() => game.withdraw(it.uid))} tipNode={it && (() => <><ItemInfo game={game} hud={hud} it={it} from="obra" /><p className="hint">Botão direito: tirar</p></>)} />);
-    }
-  const step = [100, 1000, 10000];
-  return (
-    <div className="vault">
-      <div className="grid cofre">{cells}</div>
-      <div className="purse">
-        <span>Ouro guardado <Coins n={v.gold} /></span>
-        <span className="row">{step.map((n) => <Btn key={n} small disabled={!hud.gold} onClick={() => (sfx.coin(), game.moveGold(n))}>+{n.toLocaleString("pt-BR")}</Btn>)}<Btn small disabled={!v.gold} onClick={() => (sfx.coin(), game.moveGold(-v.gold))}>Tirar tudo</Btn></span>
-      </div>
-      <p className="dim">{v.inv.length} de {VAULT_W * VAULT_H}. O armazém é seu, não do personagem: outro herói encontra tudo aqui.</p>
-      {withBag && <><h4>Mochila</h4><Bag game={game} hud={hud} start={start} drag={drag} /></>}
     </div>
   );
 }
