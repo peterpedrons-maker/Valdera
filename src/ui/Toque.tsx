@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as PE } from "react";
 import { createPortal } from "react-dom";
-import type { Game, Hud } from "@/game/Game";
+import type { Game } from "@/game/Game";
 import { sfx } from "@/game/audio";
 import { BAR } from "@/sim/character";
 import { paginas, useBarras } from "./atalhos";
@@ -11,7 +11,7 @@ import { MENU, Sela, type P } from "./Hud";
 import type { WinId } from "./Windows";
 
 // O CELULAR (VISUAL.md, "Celular"): direcional no polegar esquerdo; no direito, atacar no canto e as habilidades em arco em volta dele.
-// Tudo que não é da luta fica recolhido: o menu num botão, a conversa em três linhas, a missão em uma.
+// Tudo que não é da luta fica recolhido: o menu num botão, a conversa também (o número é quantas falas de gente chegaram), a missão em uma linha.
 
 // ------------------------------------------------------------------ direcional
 export function Direcional({ game }: { game: Game }) {
@@ -109,7 +109,11 @@ export function Acoes({ game, hud, placing, place }: P & { placing: string | nul
 
 // ------------------------------------------------------------------ menu recolhido
 const NO_BOLSO: [WinId, string][] = [["mochila", "Mochila"], ["conversa", "Conversa"]]; // os dois que se abre toda hora ficam de fora do menu. No PC a conversa está sempre aberta, e o Enter já põe a escrever
-export function MenuToque({ game, hud, abre }: P & { abre: (w: WinId) => void }) {
+export function MenuToque({ game, hud, abre, lendo }: P & { abre: (w: WinId) => void; lendo: boolean }) {
+  // falas de outras pessoas que chegaram com a conversa fechada; sussurro pinta o número da cor dele
+  const fim = hud.log[hud.log.length - 1]?.id ?? -1, [lido, setLido] = useState(fim), eu = game.ch.d.name;
+  useEffect(() => { if (lendo) setLido(fim); }, [lendo, fim]);
+  const novas = lendo ? [] : hud.log.filter((q) => q.id > lido && q.ch !== "combate" && q.de && q.de !== eu), sussurro = novas.some((q) => q.ch === "sussurro");
   const [on, setOn] = useState(false), [cheia, setCheia] = useState(!!document.fullscreenElement);
   useEffect(() => { const f = () => setCheia(!!document.fullscreenElement); document.addEventListener("fullscreenchange", f); return () => document.removeEventListener("fullscreenchange", f); }, []);
   const falta: Partial<Record<WinId, number | string>> = { personagem: hud.points, habilidades: hud.sp, missoes: hud.quests.some((q) => q.ready) ? "!" : 0, conquistas: hud.conquistas, faccao: hud.faccao.chama ? "!" : 0 }, avisa = Object.values(falta).some(Boolean);
@@ -123,7 +127,7 @@ export function MenuToque({ game, hud, abre }: P & { abre: (w: WinId) => void })
     <>
       <nav className="bolso" aria-label="Janelas">
         <button className={on ? "on" : ""} aria-expanded={on} aria-label="Menu" onClick={() => (sfx.click(), setOn(!on))}><i className="tracos" />{avisa && <b>!</b>}</button>
-        {NO_BOLSO.map(([w, nome]) => <button key={w} aria-label={nome} onClick={() => vai(w)}><Icon of="menu" id={w} /></button>)}
+        {NO_BOLSO.map(([w, nome]) => { const n = w === "conversa" ? novas.length : 0; return <button key={w} aria-label={n ? `${nome}: ${n} ${n === 1 ? "nova" : "novas"}` : nome} onClick={() => vai(w)}><Icon of="menu" id={w} />{n > 0 && <b className={sussurro ? "sussurro" : ""}>{n > 9 ? "9+" : n}</b>}</button>; })}
         <Sela game={game} hud={hud} />
       </nav>
       {on && (
@@ -136,12 +140,6 @@ export function MenuToque({ game, hud, abre }: P & { abre: (w: WinId) => void })
       )}
     </>
   );
-}
-
-// ------------------------------------------------------------------ as últimas falas, por cima do mapa
-export function FalasToque({ hud, abre }: { hud: Hud; abre: () => void }) {
-  const l = hud.log.filter((q) => q.ch !== "combate").slice(-3);
-  return l.length ? <button className="falas" aria-label="Abrir a conversa" onClick={abre}>{l.map((q) => <span key={q.id} style={{ color: q.color }}>{q.text}</span>)}</button> : null;
 }
 
 // ------------------------------------------------------------------ várias coisas no mesmo lugar (computador e celular)

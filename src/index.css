@@ -1407,6 +1407,7 @@ input[type="range"] { accent-color: #d9a94a; }
 .bolso .icon { width: 32px; height: 32px; }
 .bolso .on { background: linear-gradient(#8a5a28, #4a2c12); }
 .bolso b, .gaveta b { position: absolute; right: -4px; top: -5px; min-width: 20px; height: 20px; display: grid; place-items: center; font: 800 13.5px/1 var(--sans); color: #fff; background: #b0281e; border-radius: 10px; box-shadow: 0 0 0 1.5px #1a0c05, 0 0 0 2.5px #e3bd66; }
+.bolso b.sussurro { background: #8a2f8f; }
 .tracos { width: 21px; height: 15px; background: linear-gradient(#ffe2a0 0 3px, #0000 0 6px, #ffe2a0 0 9px, #0000 0 12px, #ffe2a0 0); }
 .port .bolso { right: calc(9px + var(--d)); top: calc(max(4px, env(safe-area-inset-top)) + 138px); flex-direction: column; gap: 12px; }
 .land .bolso { right: calc(130px + var(--d)); top: max(8px, env(safe-area-inset-top)); flex-direction: row-reverse; gap: 12px; }
@@ -1420,10 +1421,6 @@ input[type="range"] { accent-color: #d9a94a; }
 .tela-cheia { width: 34px; height: 28px; margin: 9px; background: linear-gradient(#ffe2a0, #ffe2a0) 0 0 / 11px 3.5px, linear-gradient(#ffe2a0, #ffe2a0) 0 0 / 3.5px 11px, linear-gradient(#ffe2a0, #ffe2a0) 100% 0 / 11px 3.5px, linear-gradient(#ffe2a0, #ffe2a0) 100% 0 / 3.5px 11px, linear-gradient(#ffe2a0, #ffe2a0) 0 100% / 11px 3.5px, linear-gradient(#ffe2a0, #ffe2a0) 0 100% / 3.5px 11px, linear-gradient(#ffe2a0, #ffe2a0) 100% 100% / 11px 3.5px, linear-gradient(#ffe2a0, #ffe2a0) 100% 100% / 3.5px 11px; background-repeat: no-repeat; }
 .tela-cheia.sai { scale: 0.72; }
 
-.falas { position: absolute; display: grid; gap: 1px; max-width: min(320px, 54vw); padding: 5px 9px; text-align: left; border: 0; border-radius: 6px; background: #0e090788; font: 600 13.5px/1.28 var(--sans); text-shadow: 0 0 3px #000, 0 1px 2px #000; }
-.falas span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
-.port .falas { left: calc(6px + var(--e)); bottom: calc(max(30%, 236px) + var(--b)); }
-.land .falas { left: calc(150px + var(--e)); bottom: calc(8px + var(--b)); max-width: 270px; }
 
 .port .me, .land .me { left: calc(4px + var(--e)); }
 .port .right, .land .right { right: calc(4px + var(--d)); width: 132px; justify-items: end; }
@@ -1442,7 +1439,7 @@ input[type="range"] { accent-color: #d9a94a; }
 .port .toasts { right: auto; left: 50%; translate: -50% 0; bottom: calc(352px + var(--b)); justify-items: center; }
 .land .toasts { right: auto; left: 50%; translate: -50% 0; bottom: 66px; justify-items: center; }
 /* janela aberta: ela é a tela. O que é da luta sai do caminho */
-.port.busy .direcional, .land.busy .direcional, .port.busy .acoes-toque, .land.busy .acoes-toque, .port.busy .bolso, .land.busy .bolso, .port.busy .falas, .land.busy .falas { display: none; }
+.port.busy .direcional, .land.busy .direcional, .port.busy .acoes-toque, .land.busy .acoes-toque, .port.busy .bolso, .land.busy .bolso { display: none; }
 .port .hud > .win { bottom: calc(6px + var(--b)); max-height: calc(100% - 92px); }
 .port .hud > .w-habilidades { top: 84px; height: auto; }
 .port .hud > .w-fala { bottom: calc(6px + var(--b)); } .port .hud > .w-saque { bottom: calc(240px + var(--b)); }

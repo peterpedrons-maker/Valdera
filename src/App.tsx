@@ -3,7 +3,7 @@ import { VaultWin } from "@/ui/Craft";
 import { Arena, ChamadaArena, NaFilaArena, PlacarArena } from "./ui/Arena";
 import { linkaItem } from "@/ui/citar";
 import { atalhoAgora } from "@/ui/atalhos";
-import { Acoes, Direcional, Escolhe, FalasToque, MenuToque } from "@/ui/Toque";
+import { Acoes, Direcional, Escolhe, MenuToque } from "@/ui/Toque";
 import { MapaJogo } from "@/ui/Mapa";
 import { EscudoPvp } from "@/ui/sinais";
 import { REGRA_TEXTO } from "@/sim/pvp";
@@ -288,7 +288,7 @@ function Play({ data, rede, onExit }: { data: CharacterData; rede?: Rede; onExit
               {hud!.banner.regra && <div className="regra"><EscudoPvp r={hud!.banner.regra} /><b>{REGRA_TEXTO[hud!.banner.regra].nome}</b><span>{REGRA_TEXTO[hud!.banner.regra].diz}</span></div>}
             </div>
           )}
-          {m === "desk" ? <Chat {...ui} /> : <FalasToque hud={hud!} abre={() => toggle("conversa")} />}
+          {m === "desk" && <Chat {...ui} />}
           {!data.prova && !rede?.l.teste && m !== "desk" && <div className={`lado${hud!.target || hud!.luta ? " luta" : ""}`}><SpotBox hud={hud!} /><Tracker {...ui} open={abreMissao} /><PrimeiraVez {...ui} /><div className="tracker"><ReceitaFixa game={ui.game} abre={() => toggle("oficios")} /></div></div>}
           <Escolhe {...ui} />
           {hud!.duelo && <div className="emduelo"><span>Duelo com <b>{hud!.duelo}</b></span><Btn small onClick={() => game!.pedeSocial({ t: "duelo.desiste" })}>Desistir</Btn></div>}
@@ -304,7 +304,7 @@ function Play({ data, rede, onExit }: { data: CharacterData; rede?: Rede; onExit
           </div>
           {rede?.l.teste && !open.includes("teste") && <div className="provaBtn"><Btn main onClick={() => toggle("teste")}>Nível e inimigos</Btn></div>}
           {data.prova && !open.includes("prova") && <div className="provaBtn"><Btn main onClick={() => toggle("prova")}>Escolher monstro</Btn></div>}
-          {m === "desk" ? <><Menu hud={hud!} open={open} toggle={toggle} /><Sela {...ui} /></> : <><Acoes {...ui} placing={placing} place={put} /><MenuToque {...ui} abre={toggle} /></>}
+          {m === "desk" ? <><Menu hud={hud!} open={open} toggle={toggle} /><Sela {...ui} /></> : <><Acoes {...ui} placing={placing} place={put} /><MenuToque {...ui} abre={toggle} lendo={open.includes("conversa")} /></>}
 
           {open.map((w, i) => (
             <Win key={w} id={w} className={w === "terreno" ? `t-${telaT.split(":")[0]}` : ""} title={w === "terreno" ? TITULO_T(telaT) : TITLE[w]} paper={w === "missoes" || w === "mapa" || w === "ajuda"} z={i} onClose={() => close(w)} onFocus={() => front(w)}>
