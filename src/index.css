@@ -467,12 +467,18 @@ button.q:hover { filter: brightness(1.25); }
 /* tudo na mochila tem a largura da grade: abas, espaços, rodapé. Nada sobra pro lado nem quebra a linha */
 .desk .w-mochila { --slot: clamp(42px, calc((100vh - 424px) / 7), 58px); }
 .mochila { --vao: 4px; width: calc(6 * var(--slot) + 5 * var(--vao) + 12px); max-width: 100%; margin-inline: auto; } .mochila > * { width: 100%; box-sizing: border-box; }
-.mochila .recursos { margin-top: 12px; } .mochila .desmanche { margin-top: 10px; } .land .mochila { width: calc(6 * var(--slot) + 5 * var(--vao) + 60px); } /* deitado, as abas ficam ao lado da grade */
+/* as três abas têm a mesma altura: a faixa de cima e as sete fileiras */
+.mochila { --fx: 32px; } .port .mochila, .land .mochila { --fx: 38px; } .mochila .paginas button { height: var(--fx); min-height: var(--fx); } .land .mochila .paginas button { height: auto; min-height: 0 !important; }
+.mochila .desmanche { display: flex; flex-direction: column; width: 100%; height: calc(7 * var(--slot) + 6 * var(--vao) + 12px + var(--fx) + 5px); margin: 9px 0 0; } .mochila .desmanche .saco { flex: 1; min-height: 0; max-height: none; align-content: start; } .mochila .desmanche > :not(.saco) { flex: none; }
+/* deitado, Desmanchar usa a largura toda: as peças à esquerda, o resto à direita */
+.land .mochila .desmanche { display: grid; grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr) 156px; grid-template-rows: auto auto minmax(0, 1fr) auto auto auto; gap: 6px 12px; height: calc(7 * var(--slot) + 6 * var(--vao) + 12px); margin-top: 6px; } .land .mochila .desmanche > * { grid-column: 2; margin: 0; }
+.land .mochila .desmanche > .saco { grid-column: 1; grid-row: 1 / -1; align-self: stretch; } .land .mochila:has(.desmanche) .pe-mochila { display: none; } .land .mochila .desmanche .usos { font-size: 12.5px; line-height: 1.2; } .land .mochila .desmanche .usos .icon { display: none; }
+.land .mochila .desmanche .marca { display: grid; gap: 4px; } .land .mochila .desmanche .marca .btn { min-height: 30px !important; margin: 0; padding-block: 2px; font-size: 13px; } .land .mochila .desmanche .rende { min-height: 0; overflow-y: auto; font-size: 12.5px; } .land .mochila { width: calc(6 * var(--slot) + 5 * var(--vao) + 60px); } /* deitado, as abas ficam ao lado da grade */
 .mochila .tabs { gap: 0; } .mochila .tabs button { flex: 1; padding-inline: 4px; }
 .grid.bag { grid-template-columns: repeat(6, var(--slot)); justify-content: center; gap: var(--vao); padding: 6px; background: #00000038; box-shadow: inset 0 0 0 1px #5d452270, inset 0 2px 8px #0006; }
 .pe-mochila { margin-top: 9px; } .pe-mochila p { display: flex; justify-content: space-between; align-items: center; margin: 0 2px 9px; font-size: 17px; } .pe-mochila p span:last-child:not(:first-child) { font-size: 15px; color: var(--dim); }
 .pe-mochila nav { display: flex; gap: 6px; } .pe-mochila .sort { flex: 1 1 auto; min-height: 34px; padding: 5px 6px; white-space: nowrap; box-shadow: inset 0 0 0 1px #7d5a26; } .pe-mochila .sort:hover { background: #6b4a2280; }
-.mochila .recursos .rolagem, .mochila .desmanche .rolagem { gap: var(--vao); justify-content: center; }
+.mochila .desmanche .rolagem { gap: var(--vao); justify-content: center; }
 /* as cinco abas da mochila: o risco embaixo do número mostra quanto cada uma está cheia */
 .paginas { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin: 9px 0 5px; }
 .paginas button { position: relative; min-height: 32px; padding: 3px 0 8px; font: 800 16px/1 var(--sans); color: var(--dim); background: #120d0ab0; border: 0; box-shadow: inset 0 0 0 1px #5d4522; cursor: pointer; }
@@ -1064,15 +1070,13 @@ p.mecanica b { margin-right: 0.6em; color: var(--gold); }
 .oficios .falta .icon { opacity: 0.35; filter: grayscale(1); }
 .oficios .meter { height: 20px; }
 .oficios .slot { --slot: 46px; cursor: default; }
-.recursos { width: calc(6 * var(--slot) + 10px); display: grid; gap: 8px; }
-.recursos h4 { margin: 4px 0 0; font: 700 16px/1.2 var(--serif); color: var(--gold); } .recursos h4 small { font: 600 13px/1 var(--sans); color: var(--dim); }
-.recursos .cinto { display: flex; gap: 2px; } .recursos .cinto .falta { opacity: .35; filter: grayscale(1); }
-.recursos .rolagem { grid-template-columns: repeat(6, var(--slot)); max-height: min(calc(5 * var(--slot) + 8px), max(calc(2 * var(--slot) + 2px), calc(100vh - 470px))); overflow-y: auto; }
-.recursos .slot.sel { box-shadow: inset 0 0 0 2px #ffe6a6; }
-.recursos .fora { display: grid; gap: 7px; justify-items: start; padding: 9px 10px; background: #00000038; border-radius: 5px; } .recursos .fora p { margin: 0; font-size: 14.5px; }
-.recursos .quanto { display: flex; gap: 4px; } .recursos .quanto button { min-width: 32px; height: 32px; padding: 0 9px; font: 700 15px/1 var(--sans); color: #f0dcae; background: #00000050; border: 0; border-radius: 4px; box-shadow: inset 0 0 0 1px #c1903e80; }
-.recursos .quanto input { width: 66px; height: 32px; text-align: center; font: 700 15px/1 var(--sans); color: #fff4d8; background: #00000060; border: 0; border-radius: 4px; box-shadow: inset 0 0 0 1px #c1903e80; }
-.port .recursos, .land .recursos { width: 100%; justify-items: center; }
+.recursos { position: relative; } .recursos .slot.sel { box-shadow: inset 0 0 0 2px #ffe6a6; }
+.faixa { height: var(--fx); display: grid; place-items: center; margin: 9px 0 5px; font-size: 14.5px; line-height: 1.1; text-align: center; color: var(--dim); background: #120d0a80; box-shadow: inset 0 0 0 1px #5d452270; }
+.land .recursos.uma { grid-template-columns: 1fr; } .land .recursos .faixa { display: none; }
+.recursos .fora { position: absolute; left: 8px; right: 8px; bottom: 8px; z-index: 4; display: grid; gap: 9px; padding: 11px 12px 12px; background: #1c120c; box-shadow: 0 0 0 1px #000, 0 0 0 2px #a8782e, 0 6px 18px #000c; } .recursos .fora.cima { bottom: auto; top: calc(var(--fx) + 22px); } .land .recursos .fora, .land .recursos .fora.cima { inset: 4px; overflow-y: auto; align-content: start; }
+.recursos .fora p { margin: 0 22px 0 0; font-size: 15px; } .recursos .fecha { position: absolute; right: 4px; top: 4px; width: 28px; height: 28px; min-height: 0 !important; font: 700 21px/1 var(--sans); color: var(--dim); background: none; border: 0; }
+.recursos .quanto { display: flex; flex-wrap: wrap; gap: 5px; } .recursos .quanto button { min-width: 32px; height: 34px; padding: 0 10px; font: 700 15px/1 var(--sans); color: #f0dcae; background: #00000050; border: 0; box-shadow: inset 0 0 0 1px #c1903e80; } .recursos .quanto .joga { flex: 1 1 auto; } .recursos .quanto .certo { color: #fff; background: #8a2418; }
+.recursos .quanto input { width: 60px; height: 34px; text-align: center; font: 700 15px/1 var(--sans); color: #fff4d8; background: #00000060; border: 0; box-shadow: inset 0 0 0 1px #c1903e80; }
 .oficios .slot > b { font-size: 13px; }
 .w-loja.oficina { left: 50%; top: 56px; width: min(1120px, calc(100% - 24px)); margin-left: max(-560px, calc(-50vw + 12px)); height: min(740px, calc(100% - 140px)); max-height: none; } .w-loja.oficina > .body { flex: 1; }
 .w-loja.oficina > .body { min-height: 0; }

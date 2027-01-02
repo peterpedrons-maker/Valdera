@@ -135,21 +135,33 @@ export function faz(ch: Character, r: Receita, vezes: number, rng: Rng, capricho
   ch.gainXp(xp);
   return { ok: true, xp, peca, text: r.fino ? `${saiu.flatMap((k, m) => (k ? [`${nomeDe(comMao(id, m))} ×${k}`] : [])).join(", ")}.` : `${nomeDe(id)}${q * fez > 1 ? ` ×${q * fez}` : ""}.`, subiu: aprende(ch, r.of, r.xp * fez), of: r.of };
 }
-// próxima ferramenta de um ofício e o que falta pra ela
-export function proxFerr(ch: Character, of: OficioId) {
-  const n = ferrLv(ch, of), p = coletavel(of) ? FERRAMENTA[of][n] : null;
+// FERRAMENTA É DE QUEM COMPROU (dono, 02/01/2027): fica na aba Recursos, comprar outra não apaga a antiga, e cada uma pode ser jogada fora. Trabalha-se sempre com a melhor.
+export const ferrsDe = (ch: Character, of: OficioId): number[] => { const f = ferrLv(ch, of); return f ? [f, ...(ch.d.ferrX?.[of] ?? []).filter((n) => n < f).sort((a, b) => b - a)] : []; };
+function passoFerr(ch: Character, of: OficioId, n: number) {
+  const p = coletavel(of) ? FERRAMENTA[of][n - 1] : null;
   if (!p) return null;
   const falta = oficioLv(ch, of) < p.nivel ? `Precisa de ${OFICIOS[of].nome} ${p.nivel}.` : p.custa.some(([id, q]) => quanto(ch, id) < q) ? "Falta material." : ch.d.gold < p.ouro ? "Ouro insuficiente." : null;
-  return { n: n + 1, nome: NOME_F(of, n + 1), ...p, falta };
+  return { n, nome: NOME_F(of, n), ...p, falta };
 }
-export function pegaFerr(ch: Character, of: OficioId): { ok: boolean; text: string } {
-  const p = proxFerr(ch, of);
-  if (!p) return { ok: false, text: "Não há ferramenta melhor por enquanto." };
+// o que o ferreiro mostra: só o que o nível do ofício já liberou, e melhor que a que se tem. A seguinte aparece quando a pessoa trabalhou o bastante com a dela, não quando compra
+export const ferrsNaLoja = (ch: Character, of: OficioId) => (coletavel(of) ? FERRAMENTA[of] : []).flatMap((p, i) => (i + 1 > ferrLv(ch, of) && oficioLv(ch, of) >= p.nivel ? [passoFerr(ch, of, i + 1)!] : []));
+export function pegaFerr(ch: Character, of: OficioId, n = ferrLv(ch, of) + 1): { ok: boolean; text: string; n?: number } {
+  const f = ferrLv(ch, of), p = n > f ? passoFerr(ch, of, n) : null;
+  if (!p) return { ok: false, text: "Você já tem uma igual ou melhor." };
   if (p.falta) return { ok: false, text: p.falta };
   for (const [id, q] of p.custa) gasta(ch, id, q);
   ch.d.gold -= p.ouro;
-  (ch.d.ferr ??= {})[of] = p.n, (ch.d.ferrV = 2);
-  return { ok: true, text: `${p.nome} no cinto.` };
+  if (f) (ch.d.ferrX ??= {})[of] = ferrsDe(ch, of);
+  (ch.d.ferr ??= {})[of] = n, (ch.d.ferrV = 2);
+  return { ok: true, text: `${p.nome} na aba Recursos.`, n };
+}
+// joga fora uma delas. Era a melhor: passa a usar a seguinte que tiver
+export function largaFerr(ch: Character, of: OficioId, n: number): boolean {
+  const l = ferrsDe(ch, of); if (!l.includes(n)) return false;
+  const [f, ...x] = l.filter((k) => k !== n);
+  if (f) ch.d.ferr![of] = f; else delete ch.d.ferr![of];
+  if (x.length) (ch.d.ferrX ??= {})[of] = x; else if (ch.d.ferrX) delete ch.d.ferrX[of];
+  return true;
 }
 
 // ------------------------------------------------------------------ álbum do pescador: o maior de cada espécie
