@@ -1823,6 +1823,7 @@ Pedido do dono, 01/01/2027. Dados em `sim/data/terreno.ts`, regras em `sim/terre
 - **Primeira tarefa:** as quatro covas vêm tomadas de mato. Limpou as quatro, começa a plantar.
 - **Ferramenta é de quem comprou** (dono, 02/01/2027). Fica na aba Recursos da mochila, sem ocupar espaço; comprar outra não apaga a antiga, trabalha-se sempre com a melhor, e cada uma pode ser jogada fora (o nível do ofício continua). O ferreiro **só mostra a que o nível do ofício já liberou** (1, 10, 20, 30, 40 e 50): a seguinte aparece de tanto usar, e não de comprar a primeira (`ferrsNaLoja`, em `coleta.ts`).
 - **A aba Recursos tem o tamanho e os 42 espaços da aba Itens**, em qualquer tela; passou disso, ganha abas numeradas. Desmanchar tem a mesma altura.
+- **Armazém:** 324 espaços, em seis abas de 54 (eram 45; dono, 02/01/2027). Três telas: o que está guardado, **Guardar vários** e **Tirar vários**, que marcam na grade (ou por tipo) e levam tudo num clique. Não coube: vai o que couber, e o resto fica onde estava (`lote`, em `vault.ts`).
 - **Plantio** (ofício novo, sem ferramenta): plantar, regar, colher. A hora é a do relógio de verdade e cresce com a pessoa fora do jogo. **Nada morre.** Duas regas, uma em cada metade: sem regar rende 4, com uma 6, com as duas 8.
 
 | Plantio | Colheita | Horas | Semente | Ervas da faixa |

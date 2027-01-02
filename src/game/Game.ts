@@ -1358,6 +1358,14 @@ export class Game {
   deposit(uid: string) { this.age("guarda", [this.balcao, uid], this.cofrou); }
   withdraw(uid: string) { this.age("retira", [this.balcao, uid], this.cofrou); }
   moveGold(n: number) { this.age("ouro", [this.balcao, n], this.cofrou); }
+  sortVault() { sfx.open(), this.age("arrumaCofre", [this.balcao], this.cofrou); }
+  // guardar ou tirar várias coisas de uma vez
+  cofreLote(tira: boolean, uids: string[], fim: () => void) {
+    this.age("cofreLote", [this.balcao, tira, uids.join(",")], (r) => {
+      if (r.ok) { const n = r.n as number; if (n) sfx.pega("pano"), this.say(`${tira ? "Tirou" : "Guardou"} ${n === 1 ? "1 item" : `${n} itens`}.`, "#ffd84a"); if (r.erro) this.warn(r.erro as string); }
+      this.cofrou(r), fim();
+    });
+  }
   sortBag() { this.age("arruma", []); }
   closeTalk() {
     this.talk = null;

@@ -17,6 +17,7 @@ import { DA_CLASSE, atrasadas, chanceMaestria, completa, fabrica, makeEquip, mod
 import { trocaArmas } from "../src/sim/troca-armas";
 import { Rng } from "../src/sim/rng";
 import atlas from "../src/atlas.json";
+import { VAULT_H, VAULT_W, arruma as arrumaCofre, deposit, lote, withdraw, type Vault } from "../src/sim/vault";
 import { achadoDe, ehEquip, faz as fazObra, ferrLv, ferrsDe, ferrsNaLoja, gasta, largaFerr, migraCozinha, migraFerr, pegaFerr, poeSaco, quanto, rende, tem } from "../src/sim/coleta";
 import { COLETAS, FERRAMENTA, GRAUS, NIVEL_T, OFICIOS, OFICIO_MAX, RECEITAS, RECURSO, REGIOES, XP_T, chanceAchado, tempoColeta, xpOficio, type OficioId } from "../src/sim/data/oficios";
 import { GRADES, GRADE_BONUS, corItem, itemStats, nomeItem } from "../src/sim/stats";
@@ -134,6 +135,15 @@ ok("ferramenta: o ferreiro só mostra o que o nível do ofício liberou; comprar
   assert.ok(pegaFerr(c, "mineracao", 2).ok); assert.deepEqual(ferrsDe(c, "mineracao"), [2, 1]); assert.equal(ferrLv(c, "mineracao"), 2); assert.ok(!pegaFerr(c, "mineracao", 3).ok, "comprou sem nível");
   assert.ok(largaFerr(c, "mineracao", 1)); assert.deepEqual(ferrsDe(c, "mineracao"), [2]); c.d.of.mineracao = [25, 0]; assert.deepEqual(loja("mineracao"), [3]); assert.ok(pegaFerr(c, "mineracao", 3).ok); assert.ok(largaFerr(c, "mineracao", 3)); assert.equal(ferrLv(c, "mineracao"), 2, "jogou a melhor fora e ficou sem nenhuma");
   assert.ok(largaFerr(c, "mineracao", 2)); assert.ok(!largaFerr(c, "mineracao", 2)); for (const ruim of [0, 7, NaN, 1.5]) assert.ok(!largaFerr(c, "mineracao", ruim) && !pegaFerr(c, "mineracao", ruim).ok); assert.equal(ferrLv(c, "mineracao"), 0); assert.deepEqual(c.d.of.mineracao, [25, 0], "perdeu o ofício junto"); assert.deepEqual(loja("mineracao"), [1, 2, 3], "sem nenhuma, escolhe entre as liberadas");
+});
+ok("armazém: 324 espaços; o que já estava guardado não sai do lugar; guarda e tira várias de uma vez, sem sumir nem dobrar nada, mesmo cheio", () => {
+  assert.equal(VAULT_W * VAULT_H, 324); const c = novoCh(), conta = (l: { item: { tpl: string; qty: number } }[]) => l.reduce((m, e) => m.set(e.item.tpl, (m.get(e.item.tpl) ?? 0) + e.item.qty), new Map<string, number>()), soma = () => JSON.stringify([...conta([...c.d.inv, ...v.inv])].sort());
+  const v: Vault = { inv: [{ x: 8, y: 4, item: { uid: "a1", tpl: "pocao-vida-p", qty: 3 } }], gold: 0, seq: 2 }; c.d.inv = []; const peca = (i: number) => ({ uid: "p" + i, tpl: "montante-ferro", qty: 1, grade: "comum" as const, mods: [], sockets: 0, refine: 0 }), tplP = Object.values(ITEM_TPL).find((t) => t.slot === "weapon")!.id;
+  for (let i = 0; i < 120; i++) c.d.inv.push({ x: i % 6, y: Math.floor(i / 6), item: { ...peca(i), tpl: tplP } }); c.d.inv.push({ x: 0, y: 30, item: { uid: "k", tpl: "pocao-vida-p", qty: 20 } }); const era = soma();
+  const r = lote(deposit, v, c, [...c.d.inv.map((e) => e.item.uid), "p3", "naoexiste"]); assert.deepEqual(r, { n: 121, erro: null }); assert.equal(c.d.inv.length, 0); assert.equal(soma(), era); const velho = v.inv.find((e) => e.item.tpl === "pocao-vida-p")!; assert.deepEqual([velho.x, velho.y], [8, 4], "mexeu no que já estava guardado"); assert.equal(new Set(v.inv.map((e) => e.item.uid)).size, v.inv.length, "número repetido");
+  assert.ok(v.inv.every((e) => v.inv.filter((o) => o.x === e.x && o.y === e.y).length === 1 && e.x < VAULT_W && e.y < VAULT_H), "duas coisas no mesmo espaço"); const t = lote(withdraw, v, c, v.inv.map((e) => e.item.uid)); assert.equal(t.n, 121); assert.equal(v.inv.length, 0); assert.equal(soma(), era);
+  // cheio: vai o que cabe, e o resto fica onde estava
+  for (let i = 0; i < 320; i++) v.inv.push({ x: i % 9, y: Math.floor(i / 9), item: { ...peca(1000 + i), uid: "z" + i, tpl: tplP } }); const antes = soma(), q = lote(deposit, v, c, c.d.inv.map((e) => e.item.uid)); assert.equal(v.inv.length, 324); assert.equal(q.erro, "O armazém está cheio."); assert.equal(q.n, 4); assert.equal(soma(), antes); arrumaCofre(v); assert.equal(soma(), antes, "organizar perdeu coisa"); assert.equal(v.inv.length, 324);
 });
 ok("as ferramentas antigas passam pro grau que já cortavam, uma vez só", () => { const d = novoCh().d; delete d.ferrV; d.ferr = { mineracao: 1, lenhador: 2, pesca: 3 }; migraFerr(d), migraFerr(d); assert.deepEqual(d.ferr, { mineracao: 2, lenhador: 3, pesca: 5 }); });
 { // ritmo: só coletando, com 4 s de caminhada por corte, sempre no melhor grau que o ofício libera

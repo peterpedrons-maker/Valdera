@@ -1,5 +1,5 @@
 import { TITULO_T, TerrenoWin, type TelaT } from "@/ui/Terreno";
-import { VaultWin } from "@/ui/Craft";
+import { VaultWin } from "@/ui/Armazem";
 import { Arena, ChamadaArena, NaFilaArena, PlacarArena } from "./ui/Arena";
 import { linkaItem } from "@/ui/citar";
 import { atalhoAgora } from "@/ui/atalhos";
@@ -230,7 +230,7 @@ function Play({ data, rede, onExit }: { data: CharacterData; rede?: Rede; onExit
     if (w === "mochila") return <Bag {...p} start={start} drag={drag} barraca={() => setMinha(true)} />;
     if (w === "personagem") return <Character {...p} start={start} drag={drag} />;
     if (w === "habilidades") return <Skills {...p} start={startRef} place={place} />;
-    if (w === "terreno") return telaT === "bau" ? <VaultWin {...p} start={start} drag={drag} withBag={m !== "desk"} /> : <TerrenoWin key={telaT} {...p} tela={telaT} fecha={() => close(w)} />;
+    if (w === "terreno") return telaT === "bau" ? <VaultWin {...p} start={start} drag={drag} /> : <TerrenoWin key={telaT} {...p} tela={telaT} fecha={() => close(w)} />;
     if (w === "oficios") return <Oficios {...p} />;
     if (w === "social") return <Social {...p} abreMasmorras={masmorras} />;
     if (w === "masmorras") return <Masmorras {...p} />;
@@ -318,7 +318,7 @@ function Play({ data, rede, onExit }: { data: CharacterData; rede?: Rede; onExit
           {insp && <Inspecao {...ui} id={insp} close={() => setInsp(null)} />}
           {hud!.corpse && <Win id="saque" title={hud!.corpse.name} onClose={() => game!.closeCorpse()} z={12}><Loot {...ui} start={start} /></Win>}
           {hud!.talk && (shop && !hud!.talk.quest ? (
-            <Win id="loja" className={balcao ? "oficina" : hud!.talk.service ?? ""} title={hud!.talk.service === "armazem" ? "Armazém de Tresvias" : hud!.talk.service === "leilao" ? "Leilão de Tresvias" : hud!.talk.name} onClose={() => game!.closeTalk()} z={11}><Counter key={hud!.talk.id} {...ui} start={start} drag={drag} withBag={m !== "desk"} /></Win>
+            <Win id="loja" className={balcao ? "oficina" : hud!.talk.service ?? ""} title={hud!.talk.service === "armazem" ? "Armazém de Tresvias" : hud!.talk.service === "leilao" ? "Leilão de Tresvias" : hud!.talk.name} onClose={() => game!.closeTalk()} z={11}><Counter key={hud!.talk.id} {...ui} start={start} drag={drag} /></Win>
           ) : (
             <Win id="fala" title="Conversa" paper onClose={() => game!.closeTalk()} z={11}><Talk {...ui} montarias={() => !open.includes("montarias") && toggle("montarias")} /></Win>
           ))}
