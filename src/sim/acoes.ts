@@ -7,7 +7,7 @@ import { SKILL } from "./data/skills";
 import { fantasiaDe, presenteDe } from "./data/fantasias";
 import { VILAS, VOLTA } from "./data/lugares";
 import { montariaDe } from "./data/montarias";
-import { addItem } from "./inventory";
+import { addItem, INV_H, INV_W } from "./inventory";
 import { OFICIOS, RECEITAS, RECURSO, type OficioId } from "./data/oficios";
 import { NOME_MAPA, NV_MAPA, entraEm, type Mapa } from "./data/passagens";
 import { PEDRAS, VIAGEM, pedraPerto } from "./data/pedras";
@@ -42,7 +42,7 @@ const FIXO: Record<string, number> = {
 };
 export const precoCompra = (id: string, npc: string) => Math.ceil((FIXO[id] ?? ITEM_TPL[id].price * LOJA(id)) * (PEOPLE[npc]?.preco ?? 1));
 // peça vende por pouco: cai muito, e o ouro tem que vir da caça (`ouroDe`, em loot.ts), não da loja. Poção, material e joia (sem raridade) valem o preço cheio. Caiu pela metade em 01/01/2027 (dono: "diminua a quantidade de ouro ao vender no NPC"): do nível 20 em diante, vender rendia mais que a moeda
-export const RECOMPRA = 42; // uma mochila cheia: quem vendeu tudo de uma vez pode voltar atrás em tudo
+export const RECOMPRA = INV_W * INV_H; // uma mochila cheia: quem vendeu tudo de uma vez pode voltar atrás em tudo
 export const precoVenda = (it: ItemInstance) => Math.max(1, Math.round(tpl(it.tpl).price * (!it.grade ? 1 : { comum: 0.09, encantado: 0.19, raro: 0.55, heroico: 1.12, lendario: 2.25 }[it.grade])));
 export const premioDe = (item: string, cls: string): string => (item.endsWith("*") ? Object.values(ITEM_TPL).find((e) => e.id.startsWith(item.slice(0, -1)) && e.classes?.includes(cls as never))!.id : item); // "*": a versão da classe
 export const vendeMontaria = (npc: string) => npc === "rui" || !!PEOPLE[npc]?.viagem?.some((v) => v.voo);

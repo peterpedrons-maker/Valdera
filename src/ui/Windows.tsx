@@ -25,7 +25,7 @@ import { premioDe } from "@/sim/acoes";
 import { ITEM_TPL, iconOf, slotsOf, tpl } from "@/sim/data/items";
 import { MONTARIAS } from "@/sim/data/montarias";
 import { donoDe, QUESTS, pagaDe } from "@/sim/data/people";
-import { INV_H, INV_W } from "@/sim/inventory";
+import { INV_ABAS, INV_ALT, INV_H, INV_W } from "@/sim/inventory";
 import { GRADE_COLOR, GRADE_NAME, corItem, nomeItem, PCT_STATS, STAT_NAMES, engraveValue, fmtStat, itemBase, itemBonus, meetsReq, statDe, statsDe, umPonto } from "@/sim/stats";
 import type { ClassId, EquipSlot, ItemInstance, Primary, StatKey } from "@/sim/types";
 import { MONSTERS } from "@/sim/data/monsters";
@@ -178,10 +178,19 @@ const itemTip = (p: P, it: ItemInstance, from: From) => () => (
 );
 
 // ------------------------------------------------------------------ mochila
+const naPagina = { n: 0 }; // a aba em que a pessoa estava, se fechar e abrir a janela
 export function Bag({ game, hud, start, drag }: P & { start: Start; drag: Drag | null }) {
   const [aba, setAba] = useState<"itens" | "recursos" | "desmanchar">("itens");
-  const inv = game.ch.d.inv, cells: ReactNode[] = [];
-  for (let y = 0; y < INV_H; y++)
+  const [pag, setPag] = useState(naPagina.n), inv = game.ch.d.inv, cells: ReactNode[] = [], vai = (n: number) => (naPagina.n = n, setPag(n));
+  const cheias = Array.from({ length: INV_ABAS }, (_, n) => inv.filter((e) => Math.floor(e.y / INV_ALT) === n).length), POR = INV_W * INV_ALT;
+  // arrastando um item: parar em cima de uma aba abre ela, e soltar na própria aba guarda no primeiro espaço livre dela
+  useEffect(() => {
+    if (!drag || drag.ref) return;
+    let em = -1, t = 0; const f = (e: PointerEvent) => { const q = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>("[data-pagina]"), n = q ? +q.dataset.pagina! : -1; if (n === em) return; (em = n), clearTimeout(t); if (n >= 0) t = window.setTimeout(() => vai(n), 260); };
+    window.addEventListener("pointermove", f); return () => (clearTimeout(t), window.removeEventListener("pointermove", f));
+  }, [!!drag]);
+  const vaga = (n: number) => { for (let y = n * INV_ALT; y < (n + 1) * INV_ALT; y++) for (let x = 0; x < INV_W; x++) if (!inv.some((e) => e.x === x && e.y === y)) return `bag:${x},${y}`; return undefined; };
+  for (let y = pag * INV_ALT; y < (pag + 1) * INV_ALT; y++)
     for (let x = 0; x < INV_W; x++) {
       const it = inv.find((e) => e.x === x && e.y === y)?.item;
       const off = !!it && !!tpl(it.tpl).slot && !meetsReq(it, game.ch.prim, hud.level, game.ch.d.cls);
@@ -190,7 +199,10 @@ export function Bag({ game, hud, start, drag }: P & { start: Start; drag: Drag |
   return (
     <>
       <nav className="tabs">{([["itens", "Itens"], ["recursos", "Recursos"], ["desmanchar", "Desmanchar"]] as const).map(([k, t]) => <button key={k} className={aba === k ? "on" : ""} aria-pressed={aba === k} onClick={() => (sfx.click(), setAba(k))}>{t}</button>)}</nav>
-      {aba === "recursos" ? <Recursos game={game} hud={hud} /> : aba === "desmanchar" ? <Desmanche game={game} hud={hud} /> : <div className="grid bag">{cells}</div>}
+      {aba === "recursos" ? <Recursos game={game} hud={hud} /> : aba === "desmanchar" ? <Desmanche game={game} hud={hud} /> : <div className="bolsas">
+        <nav className="paginas" aria-label="Abas da mochila">{cheias.map((n, i) => <button key={i} className={`${pag === i ? "on" : ""}${n >= POR ? " cheia" : ""}`} aria-pressed={pag === i} aria-label={`Aba ${i + 1}: ${n} de ${POR}`} data-pagina={i} data-drop={drag && !drag.ref ? vaga(i) : undefined} onClick={() => (sfx.click(), vai(i))}>{i + 1}<i><u style={{ width: `${(n / POR) * 100}%` }} /></i></button>)}</nav>
+        <div className="grid bag">{cells}</div>
+      </div>}
       <footer className="foot">
         <Coins n={hud.gold} />
         {aba === "itens" && <button className="sort" onClick={() => (sfx.open(), game.sortBag())}>Organizar</button>}

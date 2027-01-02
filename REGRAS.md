@@ -1346,7 +1346,7 @@ Pedido do dono, 31/12/2026: "todos os comerciantes precisam ter opções de vend
 - **Todo mundo que vende, reforça, grava ou fabrica também compra** (`buys`, posto no fim de `people.ts`).
 - **Vender:** marca na mochila (uma a uma, "Peças comuns", "Até encantadas"), vê a conta e vende tudo de uma vez (`vendeLote`). Peça rara, reforçada, com runa ou feita à mão pede confirmação, e não entra nos botões de marcar.
 - **Botão direito num item da mochila só marca:** nada se vende sem apertar Vender.
-- **Pegar de volta:** as últimas 42 coisas vendidas (`RECOMPRA`, uma mochila cheia), pelo mesmo preço que recebeu, em qualquer comerciante e mesmo depois de sair do jogo.
+- **Pegar de volta:** as últimas 210 coisas vendidas (`RECOMPRA`, uma mochila cheia), pelo mesmo preço que recebeu, em qualquer comerciante e mesmo depois de sair do jogo.
 - **Comparar** (`Comparada`, em `Windows.tsx`): duas fichas lado a lado; em cada uma, logo depois do nome e antes dos números, o que a peça exige, só em texto ("Nível: 20 DES: 25"), com o número em vermelho se falta; a do item e a do que está no corpo (moldura dourada, "Equipado"), com as linhas na mesma altura. Na ficha do item, cada número já vem com a seta do lado: ▲ verde quanto melhora, ▼ vermelho quanto piora (pedido do dono, 01/01/2027). Encaixes com as runas, poder de lendária e maestria aparecem **nas duas** fichas.
 - **Comprar:** prateleiras por tipo, comparação com o que está no corpo e quantidade.
 - **Reforçar** já abre com a arma na bigorna. **Runas:** o item no meio, os encaixes como soquetes, as runas que servem nele (e as que faltam, com onde conseguir) e a chance de cada nível.
@@ -1797,7 +1797,7 @@ Média simulada: 300 javalis por hora, 200 esqueletos por hora, e por chefe abat
 ### Armazém: Olívia
 
 45 espaços e o ouro que quiser. É da conta, não do personagem: quem começa outro herói encontra tudo lá. A senha entra
-com o jogo online. A mochila tem 42 espaços e um botão que organiza.
+com o jogo online. A mochila tem 210 espaços, em cinco abas de 42 (`INV_ABAS`), e um botão que organiza. Item novo entra no primeiro espaço livre, da aba 1 em diante; arrastar por cima de uma aba abre ela, e soltar na aba guarda ali.
 
 ---
 
