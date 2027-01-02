@@ -113,7 +113,7 @@ import { MONTARIAS, TEMPO_MONTAR, montariaDe } from "../sim/data/montarias";
 import { ALTURA, Coleta, GIRO, PONTA_VARA, type FasePesca, ferramentaGeo } from "./coleta";
 import { BATIDA, SOLTA } from "./clips";
 import { ferrLv, nomeDe, type Feito, type Ponto } from "../sim/coleta";
-import { NIVEL_T, OFICIOS, RECURSO, REGIOES, type Oficina, type OficioId, type Receita, type Regiao } from "../sim/data/oficios";
+import { FERRAMENTA, NIVEL_T, NOME_F, OFICIOS, RECURSO, REGIOES, coletavel, type Oficina, type OficioId, type Receita, type Regiao } from "../sim/data/oficios";
 import { poleiroDe } from "../sim/data/voo";
 import { type Andar, CASAS, type Casa, casaEm, chaoDeCima, degrau, frente, passa, PE_DIREITO } from "../sim/data/casas";
 
@@ -1256,14 +1256,14 @@ export class Game {
       volta(f);
     });
   }
-  pegaFerramenta(of: OficioId) {
-    this.age("ferramenta", ["nilo", of], (r) => { if (r.ok) this.say(r.text as string, "#8fe08f"), sfx.forge(), this.toast(`ferr-${of}-${ferrLv(this.ch, of)}`, r.text as string), this.save(); });
+  pegaFerramenta(of: OficioId, n: number) {
+    this.age("ferramenta", ["nilo", of, n], (r) => { if (r.ok) this.say(r.text as string, "#8fe08f"), sfx.forge(), this.toast(`ferr-${of}-${ferrLv(this.ch, of)}`, r.text as string), this.save(); });
   }
   private subiuOficio(of: OficioId, lv: number) {
-    const abriu = Object.entries(NIVEL_T).some(([t, n]) => n === lv && REGIOES.some((r) => r.of === of && r.tier === t));
+    const abriu = Object.entries(NIVEL_T).some(([t, n]) => n === lv && REGIOES.some((r) => r.of === of && r.tier === t)), nova = coletavel(of) ? FERRAMENTA[of].findIndex((p) => p.nivel === lv) + 1 : 0;
     this.say(`${OFICIOS[of].nome}: nível ${lv}.`, "#9fe0ff");
     if (lv % 5 && !abriu) return void (sfx.treino(), this.toast(`ferr-${of}-1`, `${OFICIOS[of].nome} ${lv}`, "#9fe0ff"));
-    this.show(`${OFICIOS[of].nome} ${lv}`, abriu ? "Fale com o Nilo: já dá pra ter uma ferramenta melhor" : "");
+    this.show(`${OFICIOS[of].nome} ${lv}`, nova ? `${NOME_F(of, nova)} liberada: o ferreiro já vende` : "");
     this.vfx.ring(this.pos, 2, 0.5, "#9fe0ff");
     vinheta("nivel");
   }

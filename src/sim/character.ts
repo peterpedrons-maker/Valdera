@@ -72,7 +72,8 @@ export interface CharacterData {
   quests?: Feitas; // missões aceitas (abates contados)
   missoesV?: number; // as de masmorra já viraram uma só nesta ficha (people.ts, juntaMissoes)
   of?: Record<string, [number, number]>; // ofícios: [nível, experiência] (sim/coleta.ts)
-  ferr?: Record<string, number>; // ferramenta de cada ofício, de 1 a 6
+  ferr?: Record<string, number>; // a melhor ferramenta de cada ofício, de 1 a 6: é a que se usa
+  ferrX?: Record<string, number[]>; // as outras que a pessoa ainda guarda
   ferrV?: number; // 2: já está na conta de seis
   terra?: Terra; // o terreno próprio (terreno.ts)
   cozV?: number; // 1: a Cozinha já saiu da Pesca

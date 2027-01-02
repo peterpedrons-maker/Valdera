@@ -1,7 +1,7 @@
 import { aj } from "./data/aj";
 import { CONQ, abre, cumpriu, premia } from "./conquistas";
 import { ATALHOS, hoje, type Character } from "./character";
-import { faz, ferrLv, pegaFerr, tem } from "./coleta";
+import { faz, ferrLv, largaFerr, pegaFerr, tem } from "./coleta";
 import { chisel, desperta, dissolve, engrave, passaReforco, refine } from "./craft";
 import { ITEM_TPL, tpl } from "./data/items";
 import { SKILL } from "./data/skills";
@@ -91,7 +91,7 @@ export const ACOES: Record<string, (q: Quem, ...a: unknown[]) => Resposta> = {
   // recurso e ferramenta não são item de mochila: jogar fora é de vez
   descarta: ({ ch, W }, id, n) => {
     if (W.me.dead || !txt(id)) return nao("");
-    if (id.startsWith("ferr-")) { const of = id.slice(5) as OficioId; if (!Object.prototype.hasOwnProperty.call(OFICIOS, of) || !ferrLv(ch, of)) return nao(""); if (W.chan?.ponto) W.stopChan(); delete ch.d.ferr![of]; return sim(); }
+    if (id.startsWith("ferr-")) { const [, of, q] = id.split("-") as [string, OficioId, string?]; if (!Object.prototype.hasOwnProperty.call(OFICIOS, of) || !largaFerr(ch, of, q === undefined ? ferrLv(ch, of) : Number(q))) return nao(""); if (W.chan?.ponto) W.stopChan(); return sim(); }
     if (!Object.prototype.hasOwnProperty.call(RECURSO, id) || !int(n, 1, tem(ch, id))) return nao("");
     if (!(ch.d.rec![id] -= n)) delete ch.d.rec![id];
     return sim();
@@ -166,7 +166,7 @@ export const ACOES: Record<string, (q: Quem, ...a: unknown[]) => Resposta> = {
     if (!txt(npc) || !r || !int(vezes, 1, 99) || !int(capricho, 0, 3) || PEOPLE[npc]?.oficina !== r.em) return nao("");
     return q.perto(npc) ? (faz(q.ch, r, vezes, q.rng, capricho) as unknown as Resposta) : LONGE;
   },
-  ferramenta: (q, npc, of) => { if (npc !== "nilo" || !(of as string in OFICIOS)) return nao(""); if (!q.perto("nilo")) return LONGE; const f = pegaFerr(q.ch, of as OficioId); return { ok: f.ok, reason: f.text, text: f.text }; },
+  ferramenta: (q, npc, of, n) => { if (npc !== "nilo" || !txt(of) || !Object.prototype.hasOwnProperty.call(OFICIOS, of) || (n !== undefined && !int(n, 1, 6))) return nao(""); if (!q.perto("nilo")) return LONGE; const f = pegaFerr(q.ch, of as OficioId, n as number | undefined); return { ok: f.ok, reason: f.text, text: f.text }; },
   // ---- missões
   missao: ({ ch, perto }, npc) => {
     const q = txt(npc) ? missaoDe(npc, ch.d.quests!, hoje()) : undefined;

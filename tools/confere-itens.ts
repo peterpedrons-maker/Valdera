@@ -17,7 +17,7 @@ import { DA_CLASSE, atrasadas, chanceMaestria, completa, fabrica, makeEquip, mod
 import { trocaArmas } from "../src/sim/troca-armas";
 import { Rng } from "../src/sim/rng";
 import atlas from "../src/atlas.json";
-import { achadoDe, ehEquip, faz as fazObra, gasta, migraCozinha, migraFerr, poeSaco, quanto, rende, tem } from "../src/sim/coleta";
+import { achadoDe, ehEquip, faz as fazObra, ferrLv, ferrsDe, ferrsNaLoja, gasta, largaFerr, migraCozinha, migraFerr, pegaFerr, poeSaco, quanto, rende, tem } from "../src/sim/coleta";
 import { COLETAS, FERRAMENTA, GRAUS, NIVEL_T, OFICIOS, OFICIO_MAX, RECEITAS, RECURSO, REGIOES, XP_T, chanceAchado, tempoColeta, xpOficio, type OficioId } from "../src/sim/data/oficios";
 import { GRADES, GRADE_BONUS, corItem, itemStats, nomeItem } from "../src/sim/stats";
 import type { Grade, ItemInstance } from "../src/sim/types";
@@ -126,6 +126,14 @@ ok("a Cozinha saiu da Pesca: quem já cozinhava começa com o maior nível entre
   const a = de({ pesca: [33, 50], ervas: [12, 9] }); assert.deepEqual(a.of!.cozinha, [33, 50]); assert.deepEqual(a.of!.pesca, [33, 50]); a.of!.pesca = [60, 0], migraCozinha(a); assert.deepEqual(a.of!.cozinha, [33, 50], "copiou de novo");
   assert.deepEqual(de({ pesca: [5, 0], ervas: [41, 7] }).of!.cozinha, [41, 7]); assert.equal(de({}).of!.cozinha, undefined);
   assert.ok(RECEITAS.every((r) => (r.em === "cozinha" || r.em === "moinho") === (r.of === "cozinha")), "prato de outro ofício");
+});
+ok("ferramenta: o ferreiro só mostra o que o nível do ofício liberou; comprar não apaga a antiga nem traz a seguinte; cada uma se joga fora sozinha", () => {
+  const c = novoCh(), loja = (of: "mineracao" | "pesca") => ferrsNaLoja(c, of).map((q) => q.n); c.d.ferr = {}, (c.d.gold = 1e6); assert.deepEqual(loja("mineracao"), [1]);
+  assert.ok(pegaFerr(c, "mineracao").ok); assert.deepEqual(loja("mineracao"), [], "comprou a primeira e a segunda já apareceu"); assert.ok(!pegaFerr(c, "mineracao").ok); assert.ok(!pegaFerr(c, "mineracao", 1).ok, "vendeu a mesma duas vezes");
+  for (const g of GRAUS) for (const k of ["lingote", "haste", "cristal-raro"]) poeSaco(c, `${k}-${g}`, 500); (c.d.of ??= {}).mineracao = [9, 0]; assert.deepEqual(loja("mineracao"), []); c.d.of.mineracao = [10, 0]; assert.deepEqual(loja("mineracao"), [2]); assert.deepEqual(loja("pesca"), [1], "um ofício liberou o outro");
+  assert.ok(pegaFerr(c, "mineracao", 2).ok); assert.deepEqual(ferrsDe(c, "mineracao"), [2, 1]); assert.equal(ferrLv(c, "mineracao"), 2); assert.ok(!pegaFerr(c, "mineracao", 3).ok, "comprou sem nível");
+  assert.ok(largaFerr(c, "mineracao", 1)); assert.deepEqual(ferrsDe(c, "mineracao"), [2]); c.d.of.mineracao = [25, 0]; assert.deepEqual(loja("mineracao"), [3]); assert.ok(pegaFerr(c, "mineracao", 3).ok); assert.ok(largaFerr(c, "mineracao", 3)); assert.equal(ferrLv(c, "mineracao"), 2, "jogou a melhor fora e ficou sem nenhuma");
+  assert.ok(largaFerr(c, "mineracao", 2)); assert.ok(!largaFerr(c, "mineracao", 2)); for (const ruim of [0, 7, NaN, 1.5]) assert.ok(!largaFerr(c, "mineracao", ruim) && !pegaFerr(c, "mineracao", ruim).ok); assert.equal(ferrLv(c, "mineracao"), 0); assert.deepEqual(c.d.of.mineracao, [25, 0], "perdeu o ofício junto"); assert.deepEqual(loja("mineracao"), [1, 2, 3], "sem nenhuma, escolhe entre as liberadas");
 });
 ok("as ferramentas antigas passam pro grau que já cortavam, uma vez só", () => { const d = novoCh().d; delete d.ferrV; d.ferr = { mineracao: 1, lenhador: 2, pesca: 3 }; migraFerr(d), migraFerr(d); assert.deepEqual(d.ferr, { mineracao: 2, lenhador: 3, pesca: 5 }); });
 { // ritmo: só coletando, com 4 s de caminhada por corte, sempre no melhor grau que o ofício libera
