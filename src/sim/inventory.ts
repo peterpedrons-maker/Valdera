@@ -2,8 +2,10 @@ import { tpl } from "./data/items";
 import type { InvEntry, ItemInstance } from "./types";
 
 // Mochila clássica: cada item ocupa um espaço. O armazém usa as mesmas contas com outro tamanho.
+// São cinco abas de 6 × 7 (dono, 02/01/2027: "pra não ficar voltando pra cidade só pra vender"). Pras contas é uma mochila comprida só; quem separa em abas é a janela: aba = y ÷ 7.
 export const INV_W = 6;
-export const INV_H = 7;
+export const INV_ABAS = 5, INV_ALT = 7;
+export const INV_H = INV_ABAS * INV_ALT;
 
 export const itemSize = (it: ItemInstance): [number, number] => tpl(it.tpl).size;
 
@@ -26,7 +28,8 @@ export function canPlace(inv: InvEntry[], it: ItemInstance, x: number, y: number
 }
 
 export function findSpot(inv: InvEntry[], it: ItemInstance, W = INV_W, H = INV_H): [number, number] | null {
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (canPlace(inv, it, x, y, undefined, W, H)) return [x, y];
+  const g = occupied(inv, undefined, W, H), [w, h] = itemSize(it);
+  for (let y = 0; y + h <= H; y++) for (let x = 0; x + w <= W; x++) { let livre = true; for (let j = y; j < y + h && livre; j++) for (let i = x; i < x + w; i++) if (g[j][i]) { livre = false; break; } if (livre) return [x, y]; }
   return null;
 }
 
