@@ -228,16 +228,16 @@ const sobe = (L: number, a: number, b: number) => Math.max(0, Math.min(1, (L - a
 export const chefeDuro = (t: { id: string; desafio?: boolean }) => !!t.desafio || DUROS.has(t.id);
 export const vidaDeChefe = (L: number, duro = true, grupo = false) => (grupo ? (duro ? 1.3 + 0.3 * sobe(L, 10, 40) : 0.7) : (duro ? 1.8 + 0.4 * sobe(L, 22, 45) : 0.85 + 0.75 * sobe(L, 8, 32)) * (1 + 0.25 * sobe(L, 20, 45)));
 // o golpe comum do chefe: no começo leve, e do 20 em diante pesado de verdade
-export const maoDeChefe = (t: MonsterTpl, L: number) => (t.t?.pulso ? 1 : 0.8 + 0.2 * sobe(L, 8, 14) + 1.05 * sobe(L, 10, 34)); // nos primeiros níveis, mais leve: ali a poção ainda é pequena
+export const maoDeChefe = (t: MonsterTpl, L: number) => (t.deGrupo ? 5.6 : t.t?.pulso ? 1 : 0.85 + 0.6 * sobe(L, 3, 9) + 2.7 * sobe(L, 9, 26)); // nos primeiros níveis, mais leve: ali a poção ainda é pequena
 // CALIBRE (dono, 01/01/2027; npm run teto): o chefe é medido contra peça BOA (heroico +8, runa 2), não contra a média. Só a vida subia; a defesa e a pancada ficavam pra trás,
 // e de peça boa em diante ninguém sentia o chefe. A defesa dobra até o 45, e a armadura rende cada vez menos contra ele: peça melhor continua valendo, mas ninguém fica imortal.
 export const defesaDeChefe = (L: number) => 1 + sobe(L, 10, 45);
 // a esquiva de quem usa couro cresce bem mais depressa que a precisão dele: no 50 metade dos golpes passava no vazio
 const miraDeChefe = (L: number) => 1 + sobe(L, 15, 50);
-const FURA = 2500; // a defesa (sem a força do nível) em que o chefe ignora metade dela
+const FURA = 1000; // a defesa (sem a força do nível) em que o chefe ignora metade dela
 export const furaDeChefe = (def: number) => (100 * def) / (def + FURA);
 // bicho comum: do 25 em diante acompanha um pouco mais quem já tem peça boa
-const maoDeComum = (L: number) => 1 + 0.3 * sobe(L, 25, 50), defesaDeComum = (L: number) => 1 + 0.4 * sobe(L, 25, 50);
+const maoDeComum = (L: number) => 1 + 0.2 * sobe(L, 12, 25) + 1 * sobe(L, 22, 48), defesaDeComum = (L: number) => 1 + 0.4 * sobe(L, 25, 50);
 export const vidaDeComum = (L: number) => 1 + 0.2 * Math.min(1, (L - 1) / 9);
 // bicho gordo paga o que custa: o tempo pra derrubar segue a vida e a defesa (medido nas 91 espécies), e a XP nunca fica abaixo disso. O urso levava 2,4 vezes o tempo e pagava 1,65
 export const xpJusta = (t: MonsterTpl) => (t.boss || t.rare || t.phases || t.feroz ? t.xp : Math.max(t.xp, 1.2 * t.hp ** 0.72 * t.def ** 0.52));

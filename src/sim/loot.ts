@@ -102,7 +102,7 @@ export const chanceMaestria = (folga: number, capricho: number) => {
   const p = Math.min(30, Math.max(0, folga)) + capricho * 14, lendario = Math.round((0.5 + p * 0.06) * 10) / 10, heroico = Math.round(4 + p * 0.3), raro = Math.round(20 + p * 0.45);
   return { encantado: Math.round((100 - lendario - heroico - raro) * 10) / 10, raro, heroico, lendario };
 };
-export const forcaMaestria = (folga: number) => 1.3 + 0.02 * Math.min(25, Math.max(0, folga)); // até 80% acima de um bônus comum da mesma raridade
+export const forcaMaestria = (folga: number) => 1 + 0.01 * Math.min(25, Math.max(0, folga)); // até 25% acima de um bônus comum da mesma raridade
 export function maestria(slot: EquipSlot, nivel: number, folga: number, capricho: number, rng: Rng, fixa?: Grade): NonNullable<ItemInstance["mae"]> {
   const grade = fixa ?? (rng.weighted(chanceMaestria(folga, capricho)) as Grade), stat = rng.pick(MAE_POOL[slot] ?? (["hpMax"] as StatKey[])), v = modValue(stat, grade, nivel, rng) * forcaMaestria(folga);
   return { stat, grade, value: PCT_STATS.has(stat) ? Math.round(v * 10) / 10 : Math.round(v) };

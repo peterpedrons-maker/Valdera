@@ -27,6 +27,7 @@
     "copias": "node tools/confere-copias.mjs",
     "especiais": "node tools/confere-especiais.mjs",
     "teto": "node tools/teto.mjs",
+    "dura": "node tools/dura.mjs",
     "triade": "node tools/triade.mjs",
     "preview": "vite preview",
     "servidor": "node --no-warnings tools/servidor.mjs",

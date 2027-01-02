@@ -72,7 +72,8 @@ export const GRADE_BONUS: Record<Grade, [number, number]> = { comum: [0, 0], enc
 export const GRADE_BASE_BONUS: Record<Grade, number> = { comum: 0, encantado: 0.04, raro: 0.08, heroico: 0.14, lendario: 0.22 };
 
 // refino: multiplicador da base
-export const refineMult = (r = 0) => 1 + r * 0.08 + (r >= 7 ? (r - 6) * 0.05 : 0) + (r > 10 ? (r - 10) * 0.03 : 0);
+// até o +8 cada passo pesa; dali em diante, menos (dono, 01/01/2027: "o melhor equipamento tá duas vezes melhor que o bom, tem que ser mais contido"). +5: 1,40 · +8: 1,74 · +10: 1,82 · +15: 2,02
+export const refineMult = (r = 0) => { const n = Math.min(r, 8); return 1 + n * 0.08 + (n >= 7 ? (n - 6) * 0.05 : 0) + Math.max(0, r - 8) * 0.04; };
 
 export function emptyStats(): Stats {
   return { hpMax: 0, mpMax: 0, atk: 0, atkPct: 0, matk: 0, def: 0, mres: 0, acc: 0, eva: 0, critRate: 0, critDmg: 0, atkSpd: 0, moveSpd: 0, pen: 0, hpRegen: 0, mpRegen: 0, block: 0, critCap: 0, skillDmg: 0, buffPow: 0 };

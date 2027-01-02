@@ -1,3 +1,4 @@
+import { dura } from "./dura";
 import { furaDeChefe, monsterStats } from "../src/sim/data/monsters";
 import { ehClassica } from "../src/sim/data/classico";
 import { COMUNS, FORTES } from "../src/sim/data/reforcos";
@@ -533,6 +534,11 @@ ok("reforço comum: 30 minutos, passa pela morte e por sair do jogo; o forte aca
 ok("calibre do chefe: pancada, defesa e precisão sobem com o nível, e peça melhor rende sem deixar ninguém imortal", () => {
   for (const [a, b] of [[10, 20], [20, 30], [30, 40], [40, 50]]) { const p = monsterStats(MONSTERS.khaled, a), q = monsterStats(MONSTERS.khaled, b); assert.ok(q.def / q.corte! > 1.3 * (p.def / p.corte!) && q.atk / q.corte! > 1.25 * (p.atk / p.corte!) && q.acc > p.acc, `do ${a} ao ${b}`); }
   const leva = (d: number) => 100 / (100 + d * (1 - furaDeChefe(d) / 100)); for (let d = 100; d < 3200; d += 100) assert.ok(leva(d + 100) < leva(d), "mais defesa tem que segurar mais"); assert.ok(leva(2900) > 0.055 && leva(2900) < 0.75 * leva(1080), "a melhor armadura não pode zerar o chefe");
+});
+ok("sem cura ninguém fica de pé muito tempo: o chefe derruba o tanque em menos de minuto e meio e os outros antes, e o de grupo derruba quem não é tanque em segundos", () => {
+  const q = (c: ClassId, via: number, b: string) => [2, 5].reduce((t, s) => t + dura(c, via, "bom", b, 50, 1, s).t / 2, 0);
+  const t = q("guerreiro", 1, "khaled"), l = q("ladino", 1, "khaled"), gt = q("guerreiro", 1, "capitao-afogado"), gm = q("mago", 0, "capitao-afogado"), d = `tanque ${t.toFixed(0)} s, ladino ${l.toFixed(0)} s; grupo: tanque ${gt.toFixed(0)} s, mago ${gm.toFixed(0)} s`;
+  assert.ok(t > 20 && t < 90 && l > 8 && l < 50 && l < t, d); assert.ok(gt > 12 && gt < 50 && gm < 12 && gm < gt / 3, d);
 });
 ok("chefe de grupo fora da cópia: pancada que só tanque segura, golpe no grupo todo e poção pesada; chefe comum pede 12 segundos entre poções", () => {
   const sozinho = (cls: ClassId, bicho: string, seg = 30) => { const ch = new Character(fighter(cls, 50, false, { via: 1, livre: true, medio: true })), A = new Arena(true), W = new TileWorld(ch, { blocked: (x: number, z: number) => Math.abs(x) > 20 || Math.abs(z) > 20, passa: () => true } as never, new Rng(5), [], [0, 0], V(), V, () => false, A); W.moveTo(0, 0); W.place(bicho, 50, 0, 2, 1); const m = A.mobs[0]; m.sim.hp = m.sim.stats.hpMax = 1e9; W.attack(m); W.anger(m); let dor = 0, abalos = 0; for (let i = 0; i < seg / DT; i++) { const h = ch.d.hp; A.passa(DT); dor += Math.max(0, h - ch.d.hp); abalos += W.events.filter((e) => e.k === "abalo").length; W.events.length = 0; ch.d.hp = ch.stats.hpMax; W.me.dead = false; } return { dor: dor / ch.stats.hpMax, abalos, W, ch }; };

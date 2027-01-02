@@ -2606,7 +2606,7 @@ export class TileWorld {
     this.ultimo = m;
     const k0 = k;
     if (mark && (m.porte?.atk ?? 1) > 1) k *= AVISADO;
-    if (this.pesado(m) && !mark) k *= esmaga(m.sim.level, (s.def / (s.corte ?? 1)) * (PAPEL_DE[this.ch.d.cls] === "tanque" ? 1 : SEM_PLACA), m.sim.tpl.deGrupo ? 10 : 6);
+    if (this.pesado(m) && !mark) k *= esmaga(m.sim.level, (s.def / (s.corte ?? 1)) * (PAPEL_DE[this.ch.d.cls] === "tanque" ? 1 : SEM_PLACA), m.sim.tpl.deGrupo ? 4 : 6);
     k *= B.dealt(this, m) * (this.st.expose ? 1.25 : 1) * (this.pesado(m) || m.gente ? 1 : acima(this.ch.d.level, m.sim.level).leva);
     const vermelho = mark && m.sim.tpl.boss && !m.gente ? s.hpMax * (this.pesado(m) ? VERMELHO : vermelhoSo(m.sim.level)) * k0 * Math.min(1, (m.sim.level + 1) / this.ch.d.level) ** 2 : 0;
     const r = rollHit({ atk: m.sim.stats.atk, acc: mark && m.sim.tpl.moves ? m.sim.stats.acc * 1.5 : m.sim.stats.acc, critRate: 5, critDmg: 50, pen: m.sim.tpl.boss && (!m.sim.tpl.t?.pulso || m.sim.tpl.deGrupo) ? furaDeChefe(s.def / (s.corte ?? 1)) : 0, corte: m.sim.stats.corte }, { def: s.def, eva: s.eva, block: this.bloqueio }, m.sim.tpl.power * k, this.rng);

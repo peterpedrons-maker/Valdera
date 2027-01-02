@@ -1365,12 +1365,13 @@ Pedido do dono, 31/12/2026: "todos os comerciantes precisam ter opções de vend
 
 **Morreu no chefe (ou no bicho comum)?** Ele guarda a vida em que está, junto com o dano que cada um já deu, que vale pro saque: **25 minutos** no chefe de masmorra do mapa (`LEMBRA_CHEFE`, em `src/sim/tiles.ts`: dá pra voltar da cidade e descer os três andares), 5 minutos nos outros (`LEMBRA`). Um recado na conversa diz por quanto tempo. Nesse prazo, voltar e recuar vivo não faz ele esquecer: ele só se cura até a vida que tinha quando derrubou o último. Passou disso, se cura aos poucos. Recomeça na hora se quem lutava fugiu vivo sem ninguém ter caído, se um bicho de campo foi levado a mais de 12 quadrados de casa, e na cópia de um grupo só (masmorra de portal).
 
-**O calibre do chefe é a peça boa** (dono, 01/01/2027; `npm run teto` veste qualquer classe em três vidas: médio, bom e melhor possível). No nível 50, perto do médio (raro, +5), o bom (heroico +8, runa 2) mata 2 vezes mais depressa, e o melhor possível (lendário +15, três runas 4, maestria, tudo no alto), 7 vezes.
-A vida, o ataque e a defesa dos inimigos já cresciam por nível, mas no passo de quem tem peça média. Agora, do 10 em diante: a **defesa** do chefe dobra até o 45 (`defesaDeChefe`), a **pancada comum** dobra até o 34 (`maoDeChefe`), a **precisão** dobra até o 50, a **vida** sobe mais 25%, o **vermelho** tira
-pelo menos 14% da vida, e ele **fura armadura** (`furaDeChefe`): quanto mais defesa, menos cada ponto rende contra ele. Comum: do 25 ao 50, até 30% a mais de ataque e 40% de defesa. Khaled no 50, robô sozinho com poção a cada 12 segundos: bom, 3 a 5 minutos e 10 a 19 poções; médio leva 6 e cai várias vezes; o melhor possível, 1 a 3 minutos.
+**O calibre do chefe é a peça boa** (dono, 01/01/2027; `npm run teto` veste qualquer classe em três vidas: médio, bom e melhor possível). No nível 50, perto do médio (raro, +5), o bom (heroico +8, runa 2) mata 2 vezes mais depressa, e o melhor possível (lendário +15, três runas 4, maestria, tudo no alto), umas 4 vezes: 2 vezes o bom, contando comida e treino no alto.
+A vida, o ataque e a defesa dos inimigos já cresciam por nível, mas no passo de quem tem peça média. Agora, do 10 em diante: a **defesa** do chefe dobra até o 45 (`defesaDeChefe`), a **pancada comum** chega a 4 vezes no 26 (`maoDeChefe`), a **precisão** dobra até o 50, a **vida** sobe mais 25%, o **vermelho** tira
+pelo menos 14% da vida, e ele **fura armadura** (`furaDeChefe`): quanto mais defesa, menos cada ponto rende contra ele. Comum: até 2,2 vezes o ataque no 48, e 40% a mais de defesa no 50. Khaled no 50, robô sozinho com poção a cada 12 segundos: com a melhor peça vence em 1 a 4 minutos; com peça boa a luta é de 3 a 5 minutos e quem não é tanque costuma cair; com peça média, cai sem parar.
+**A pergunta do calibre é "cai antes de conseguir se curar?"** (dono, 01/01/2027; `npm run dura`), e não quantas poções gasta: poção é recurso normal. De pé sem cura nenhuma, peça boa, nível 50: contra Khaled, tanque uns 50 segundos e os outros 30; contra o Capitão Afogado, tanque 30 segundos e quem não é tanque de 1 a 3 golpes.
 
 **Chefe de masmorra de grupo** (`deGrupo`, em teste desde 01/01/2027 com o Capitão Afogado): não cai pra uma pessoa só. Vale com ele, em qualquer lugar, o que vale na masmorra de portal: a pancada comum é de tanque (`esmaga`: quem não tem armadura de tanque leva até 6 vezes),
-a cada 10 segundos um golpe pega todo mundo (10% da vida), ficar no vermelho tira um quarto da vida, a poção leva 30 segundos, e depois de 11 minutos ele perde a paciência. Robôs no nível 50, peça média: tanque, cura e dois de dano vencem em 9 minutos (peça boa: 5; a melhor possível: um e meio) sem ninguém cair;
+a cada 10 segundos um golpe pega todo mundo (10% da vida), ficar no vermelho tira um quarto da vida, a poção leva 30 segundos, e depois de 11 minutos ele perde a paciência. A pancada comum dele é 5,6 vezes a da régua (`maoDeChefe`). Robôs no nível 50: tanque, cura e dois de dano com peça boa vencem em quase 5 minutos sem ninguém cair (a melhor possível: 2); com peça média, caem;
 sem cura ou sem tanque caem todos; tanque sozinho cai em cerca de 1, até com a melhor peça do jogo. **Tanque aguenta, mas não é imortal:** quem segura ele de pé é quem cura.
 **Poção contra chefe comum:** 12 segundos entre uma e outra de vida, 6 entre as de mana (`POCAO_CHEFE_S`, em teste).
 
@@ -1718,8 +1719,8 @@ A raridade decide **quantos** bônus o item tem, a força de cada um e quanto a 
 
 ### Refino: Nilo, o Ferreiro
 
-Arma, escudo e armadura vão de +0 a **+15**. Cada nível soma 8% na base, do +7 em diante mais 5%, e do +11 em diante mais 3%: o +9 dá +87%, o +15
-dá +180%. Até o +5 qualquer um chega. Do +10 pra cima é o fim do jogo, pra peça que se tem certeza de manter.
+Arma, escudo e armadura vão de +0 a **+15**. Cada nível soma 8% na base, com 5% a mais no +7 e no +8; do +9 em diante, 4% cada: o +8 dá +74%, o +10 +82%, o +15
++102%. Dali pra cima rende menos de propósito (dono, 01/01/2027: a melhor peça não pode valer o dobro da boa). Até o +5 qualquer um chega. Do +10 pra cima é o fim do jogo, pra peça que se tem certeza de manter.
 
 | Refino | Chance | Pedras | Se falhar |
 |---|---|---|---|
