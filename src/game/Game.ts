@@ -1,3 +1,4 @@
+import { DUPLA } from "@/sim/data/calibre";
 import { corpoDe } from "./lobos";
 import { Terreno } from "./terreno";
 import { CHEGA_T, COVAS, CULTURA, MELHORA, MOVEIS, TERRENO, type Movel, type ObraT } from "../sim/data/terreno";
@@ -189,7 +190,7 @@ export interface Hud {
   faccao: { lado: Lado | null; honra: number; rep: number; chama: boolean; prot: number; briga: number }; // chama: já pode escolher um lado e não escolheu
   regra: RegraPvp | null; // a regra de PvP daqui (null: masmorra, onde só há duelo de regra própria)
   anuncio: { text: string; k: number } | null;
-  luta: { em: string | null; id: number; kind: string; name: string; level: number; hp: number; hpMax: number; fases: number[]; fechado: boolean; furia: boolean; alvo: boolean; brechas: number | null; elem: Elemento | null; males: Mal[]; golpe: { nome: string; k: number } | null; esc: number | null } | null; // barra de vida do chefe, no topo
+  luta: { em: string | null; id: number; kind: string; name: string; level: number; hp: number; hpMax: number; fases: number[]; fechado: boolean; furia: boolean; alvo: boolean; brechas: number | null; elem: Elemento | null; males: Mal[]; golpe: { nome: string; k: number } | null; esc: number | null; pede: string } | null; // barra de vida do chefe, no topo
   emote: { text: string; k: number } | null; // o que o chefe está fazendo, no alto da tela (nunca o que o jogador deve fazer)
   warn: string;
   version: number;
@@ -1421,7 +1422,7 @@ export class Game {
     if (!m) return null;
     const s = m.sim, t = s.tpl;
     const v = W.mecBoss?.m === m ? W.mecBoss : null;
-    return { id: m.id, em: this.batendo(m), kind: faceOf(t), name: t.name, level: s.level, hp: Math.max(0, Math.ceil(s.hp)), hpMax: s.stats.hpMax, fases: (t.phases ?? []).map((p) => p.at), fechado: !!s.shut, furia: !!s.rage, alvo: W.target === m, brechas: this.noAlvo(m), elem: m.elem ?? null, males: malesDe(m), golpe: v && { nome: v.d.nome, k: Math.min(1, v.t / Math.max(0.1, v.dur)) }, esc: v?.d.k === "escudo" ? Math.max(0, v.esc / Math.max(1, v.escMax)) : null };
+    return { pede: t.deGrupo ? "só em grupo" : DUPLA.has(t.id) ? "pra duas pessoas" : "", id: m.id, em: this.batendo(m), kind: faceOf(t), name: t.name, level: s.level, hp: Math.max(0, Math.ceil(s.hp)), hpMax: s.stats.hpMax, fases: (t.phases ?? []).map((p) => p.at), fechado: !!s.shut, furia: !!s.rage, alvo: W.target === m, brechas: this.noAlvo(m), elem: m.elem ?? null, males: malesDe(m), golpe: v && { nome: v.d.nome, k: Math.min(1, v.t / Math.max(0.1, v.dur)) }, esc: v?.d.k === "escudo" ? Math.max(0, v.esc / Math.max(1, v.escMax)) : null };
   }
   // como nos MMOs antigos: a mensagem conta o que ELE faz, e quem luta descobre o que fazer
   private conta(text: string) {

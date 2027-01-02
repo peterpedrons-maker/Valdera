@@ -83,7 +83,7 @@ function comeca(W: TileWorld, m: Mob, d: MecDef): boolean {
     case "rastro": (v.dur = 7.5 + REACAO), (v.em = 0.9); break;
     case "redemoinho": (v.dur = GIRA + 6.5), (v.raio = Math.min(2.7, 1.5 + (m.sim.tpl.radius ?? 0.6))); break;
     case "bomba": (v.raio = 3), (v.dur = 5.2); break;
-    case "escudo": (v.escMax = v.esc = m.sim.stats.hpMax * 0.042 * W.gente(m).length), (v.dur = 14); break;
+    case "escudo": (v.escMax = v.esc = m.sim.stats.hpMax * 0.032 * W.gente(m).length), (v.dur = 14); break;
     case "persegue": if (lista(W, m.x, m.z, 8).length <= 70) return false; v.dur = 15; break;
     case "reforco": {
       const [id, q] = d.chama!, antes = new Set(W.mobs.map((k) => k.id)), c = lista(W, m.x, m.z, 7).filter(([x, z]) => { const r = dist(x, z, m.x, m.z); return r >= 3.5 && r <= 6.5 && W.free(x, z); });
@@ -113,8 +113,8 @@ function comeca(W: TileWorld, m: Mob, d: MecDef): boolean {
 function lanca(W: TileWorld, v: MecViva): boolean {
   const { m, d, base } = v, me = W.me, r = cheb(m.x, m.z, me.x, me.z), prim = v.passo === 0;
   let q: Move;
-  if (d.k === "investida") q = { ...base, s: "corredor", r: 9, w: prim ? 1.15 : 0.85, p: 2.5, go: "corre" };
-  else if (d.k === "salto") q = { ...base, s: "area", r: 9, w: prim ? 1.15 : 0.9, p: 2.5, go: "pula" };
+  if (d.k === "investida") q = { ...base, s: "corredor", r: 9, w: prim ? 1.15 : 0.9, p: 1.9, go: "corre" };
+  else if (d.k === "salto") q = { ...base, s: "area", r: 9, w: prim ? 1.15 : 1, p: 1.8, go: "pula" };
   else if (d.k === "varre") {
     // encosta antes: a varrida é grande, mas sai do corpo dele
     if (r > 2 && !v.puxou) {
@@ -123,7 +123,7 @@ function lanca(W: TileWorld, v: MecViva): boolean {
       W.face(m, me.x, me.z), W.slide(m, ...to, 0.1 + 0.06 * cheb(m.x, m.z, ...to)), (m.rush = true), (v.puxou = true);
       return true;
     }
-    (v.puxou = false), (q = { ...base, s: "meia", r: 4, w: prim ? 1.4 : 1.25, p: 2.6 });
+    (v.puxou = false), (q = { ...base, s: "meia", r: 4, w: prim ? 1.4 : 1.3, p: 2 });
   } else {
     if (r >= 2 && !v.puxou) {
       if (r > 11 || !W.sees(m.x, m.z, me.x, me.z)) return false;
@@ -131,7 +131,7 @@ function lanca(W: TileWorld, v: MecViva): boolean {
       W.events.push({ k: "mecboss", id: m.id, d, fase: "puxou", x: me.x, z: me.z });
       return true;
     }
-    (v.puxou = false), (q = { ...base, s: "volta", r: 3, w: 1.25, p: 2.8 });
+    (v.puxou = false), (q = { ...base, s: "volta", r: 3, w: 1.3, p: 2.1 });
   }
   m.emenda = true;
   const l = quedas(W, m, q, cheb(m.x, m.z, me.x, me.z));
@@ -163,7 +163,7 @@ export function pulsa(W: TileWorld, dt: number) {
     (m.facing = v.gira), (m.sim.facing = v.gira);
     const pega = v.t >= GIRA && v.em <= 0 ? W.gente(m).filter((o) => dist(o.me.pos.x, o.me.pos.z, m.pos.x, m.pos.z) <= v.raio + 0.1) : [];
     if (pega.length) (v.em = 0.45), v.levou++;
-    for (const o of pega) W.events.push({ k: "mecboss", id: m.id, d, fase: "cortou", x: o.me.x, z: o.me.z }), castiga(o, v, 0.15);
+    for (const o of pega) W.events.push({ k: "mecboss", id: m.id, d, fase: "cortou", x: o.me.x, z: o.me.z }), castiga(o, v, 0.1);
   } else if (d.k === "reforco") {
     const vivos = W.mobs.filter((q) => v.ids.includes(q.id) && q.sim.state !== "dead" && q.sim.hp > 0).length, max = m.sim.stats.hpMax;
     v.passo = v.ids.length - vivos;
@@ -205,7 +205,7 @@ function passa(W: TileWorld, v: MecViva): boolean {
     }
     case "escudo":
       if (v.t < v.dur) return false; // fechado, mas lutando com tudo o que tem
-      W.events.push({ k: "mecboss", id: m.id, d, fase: "estoura", x: m.x, z: m.z }), W.gente(m).forEach((o) => castiga(o, v, 0.35 + 0.6 * (v.esc / v.escMax)));
+      W.events.push({ k: "mecboss", id: m.id, d, fase: "estoura", x: m.x, z: m.z }), W.gente(m).forEach((o) => castiga(o, v, 0.25 + 0.4 * (v.esc / v.escMax)));
       return fim(W, v, false), true;
     case "reforco":
       if (v.t >= v.dur) return fim(W, v, false), true;

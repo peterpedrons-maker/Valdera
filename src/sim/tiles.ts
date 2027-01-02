@@ -4,9 +4,10 @@ import { GOLE, type Tonico, type TonicoId } from "./data/cozinha";
 import { GUERRA, PVP, emDuelo, forcaPvp, hostil, limpa, naMira, passaVulto, rivalDe, vultoDe, type Disputa, type Duelo } from "./pvp";
 import { regraDoMapa } from "./regra-mapa";
 import { quedaDe, repDe } from "./faccoes";
+import { DE_DENTRO } from "./data/calibre";
 import { CAVERNA_X } from "./data/faixas";
 import { passaPulso, passaSalas, type SalaViva } from "./salas";
-import { AVISADO, GRUPO_FORA, esmaga, porte, porteEspecial, esperaPocao, goleDe, VERMELHO, SEM_PLACA, vermelhoSo, MANA_S, POCAO_CHEFE_S, MANA_CHEFE_S } from "./data/grupo";
+import { AVISADO, GRUPO_FORA, esmaga, porte, porteEspecial, esperaPocao, goleDe, VERMELHO, SEM_PLACA, VERMELHO_SO, vermelhoSo, MANA_S, POCAO_CHEFE_S, MANA_CHEFE_S } from "./data/grupo";
 import { Apoios, monta, type Recebido } from "./apoio";
 import { APOIO, APOIO_LONGE, CURA_ALIADO, CURA_LONGE, type TipoApoio } from "./data/apoio";
 import type { MecDef } from "./data/mec-chefes";
@@ -1362,7 +1363,7 @@ export class TileWorld {
       // isca do Ladino: chama um só, e ele espera no lugar
       const isca = id === "adaga" && !t.angry && this.combatT <= 0 && d > 2;
       if (isca) this.isca = { m: t, t: 5 }, this.stop();
-      const o: HitOpts = { skill: true, tint: s.color, dot: s.dot ? [skillDot(s, n), s.dur!] : nota?.sangra ? [pw * nota.sangra, 5] : undefined, stun: s.stun, slow: s.slow, weak: id === "quebra" ? [s.dur!, v] : undefined, push: s.push, heal: id === "graca" ? v : undefined, dull: id === "peso-culpa" ? [s.dur!, v] : nota?.dull ? [4, nota.dull] : undefined, act, abre: s.abre, final: s.final, punhal: id === "punhalada", isca, exec: s.exec ? id : undefined, largo: jeito ? +(jeito === "ofensiva") : largo(s), vaza: !!s.vaza, sinal: id in SINAL ? { id: id as SinalId, dur: s.dur!, v } : undefined, contagio: id === "contagio", dreno: id === "dreno-arcano" ? v : undefined };
+      const o: HitOpts = { skill: true, tint: s.color, suga: s.suga ? v / 100 : undefined, dot: s.dot ? [skillDot(s, n), s.dur!] : nota?.sangra ? [pw * nota.sangra, 5] : undefined, stun: s.stun, slow: s.slow, weak: id === "quebra" ? [s.dur!, v] : undefined, push: s.push, heal: id === "graca" ? v : undefined, dull: id === "peso-culpa" ? [s.dur!, v] : nota?.dull ? [4, nota.dull] : undefined, act, abre: s.abre, final: s.final, punhal: id === "punhalada", isca, exec: s.exec ? id : undefined, largo: jeito ? +(jeito === "ofensiva") : largo(s), vaza: !!s.vaza, sinal: id in SINAL ? { id: id as SinalId, dur: s.dur!, v } : undefined, contagio: id === "contagio", dreno: id === "dreno-arcano" ? v : undefined };
       if (jeito === "oportunista") o.slow = LEVA2.ferro.lento;
       if (id === "praga") o.praga = v / 100;
       if (id === "bote" && !this.buff("lobo")) this.chamaLobo();
@@ -2216,6 +2217,8 @@ export class TileWorld {
   }
   private enlist(m: Mob) {
     B.dress(this, m);
+    // dentro de masmorra do mapa, o comum é um pouco mais forte que o de fora, e paga por isso. Os chefes têm a régua deles (calibre.ts), e a masmorra de portal também
+    if (!this.A.isolada && m.home[0] >= CAVERNA_X && !m.sim.tpl.boss) { const s = m.sim.stats; m.sim.stats = { ...s, hpMax: Math.round(s.hpMax * DE_DENTRO.hp), atk: Math.round(s.atk * DE_DENTRO.atk), xp: Math.round(s.xp * DE_DENTRO.xp) }; m.sim.hp = m.sim.stats.hpMax; }
     if (this.nGrupo || m.sim.tpl.deGrupo) this.cresce(m);
     this.mobs.push(m);
     this.occ.add(key(m.x, m.z));
@@ -2324,7 +2327,7 @@ export class TileWorld {
     const cru = power; // antes das contas: é o que ecoa
     if (o.n && !eles && !m.sim.tpl.boss) power *= reparte(this.ch.d.cls, o.n);
     if (!eles && !m.sim.tpl.boss && !m.sim.tpl.feroz) power *= forteEm(o.area ? LIMPA : FIRME, this.ch.d.cls, this.ch.d.level);
-    const s = this.ch.stats, st = m.sim.stats, boss = m.sim.tpl.boss;
+    const s = this.ch.stats, magia = this.ch.magico, st = magia && m.sim.stats.res !== undefined ? { ...m.sim.stats, def: m.sim.stats.res } : m.sim.stats, boss = m.sim.tpl.boss; // magia bate na resistência, arma bate na armadura
     // luz: arma acesa no golpe automático
     power *= 1 + (o.auto ? this.val("fulgor") : 0);
     const held = m.slowT > 0 || m.rootT > 0 || m.stun > 0, soft = held && this.ch.passive("ponto-fraco");
@@ -2608,6 +2611,7 @@ export class TileWorld {
     if (mark && (m.porte?.atk ?? 1) > 1) k *= AVISADO;
     if (this.pesado(m) && !mark) k *= esmaga(m.sim.level, (s.def / (s.corte ?? 1)) * (PAPEL_DE[this.ch.d.cls] === "tanque" ? 1 : SEM_PLACA), m.sim.tpl.deGrupo ? 4 : 6);
     k *= B.dealt(this, m) * (this.st.expose ? 1.25 : 1) * (this.pesado(m) || m.gente ? 1 : acima(this.ch.d.level, m.sim.level).leva);
+    if (mark && m.sim.tpl.boss && !m.gente && !this.pesado(m)) k *= VERMELHO_SO; // no chefe do mapa o peso da luta é o golpe comum
     const vermelho = mark && m.sim.tpl.boss && !m.gente ? s.hpMax * (this.pesado(m) ? VERMELHO : vermelhoSo(m.sim.level)) * k0 * Math.min(1, (m.sim.level + 1) / this.ch.d.level) ** 2 : 0;
     const r = rollHit({ atk: m.sim.stats.atk, acc: mark && m.sim.tpl.moves ? m.sim.stats.acc * 1.5 : m.sim.stats.acc, critRate: 5, critDmg: 50, pen: m.sim.tpl.boss && (!m.sim.tpl.t?.pulso || m.sim.tpl.deGrupo) ? furaDeChefe(s.def / (s.corte ?? 1)) : 0, corte: m.sim.stats.corte }, { def: s.def, eva: s.eva, block: this.bloqueio }, m.sim.tpl.power * k, this.rng);
     if (vermelho && (r.miss || r.dmg < vermelho)) (r.miss = false), (r.dmg = Math.round(vermelho)); // chefe de masmorra de grupo: ficou no aviso, sente, com qualquer armadura
@@ -2943,6 +2947,9 @@ export class TileWorld {
       } else if (p.kind === "totem-brasa" && (p.tick -= dt) <= 0) {
         p.tick = 1;
         for (const m of near(2)) this.events.push({ k: "shot", id: m.id, t: 0.18, kind: "totem-brasa", n: p.id }), this.hitMob(m, p.power);
+        const v = SKILL["totem-brasa"].val ? skillVal(SKILL["totem-brasa"], this.ch.skillLv("totem-brasa")) / 100 : 0; // no molde clássico, o calor dele também cura
+        if (v && !this.me.dead && cheb(this.me.x, this.me.z, p.x, p.z) <= 2) this.heal(v, true);
+        if (v) for (const a of this.aliados) if (a.grupo() && !a.vida().caido && cheb(a.w.x, a.w.z, p.x, p.z) <= 2) a.cura(v);
       }
     }
     this.props = this.props.filter((p) => p.t > 0);

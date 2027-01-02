@@ -1,3 +1,4 @@
+import { CALIBRE } from "./calibre";
 import { BESTIARIO, RAROS, rarify } from "./bestiario";
 import { CHEFES } from "./chefes";
 import { alivio, forcaDoNivel } from "../progression";
@@ -212,7 +213,8 @@ for (const r of RAROS) MONSTERS[r.id] = rarify(MONSTERS[r.from], r);
 export interface MonsterStats {
   hpMax: number;
   atk: number;
-  def: number;
+  def: number; // armadura: segura arma
+  res: number; // resistência mágica: segura magia. Mesma régua da armadura
   acc: number;
   eva: number;
   xp: number;
@@ -228,7 +230,10 @@ const sobe = (L: number, a: number, b: number) => Math.max(0, Math.min(1, (L - a
 export const chefeDuro = (t: { id: string; desafio?: boolean }) => !!t.desafio || DUROS.has(t.id);
 export const vidaDeChefe = (L: number, duro = true, grupo = false) => (grupo ? (duro ? 1.3 + 0.3 * sobe(L, 10, 40) : 0.7) : (duro ? 1.8 + 0.4 * sobe(L, 22, 45) : 0.85 + 0.75 * sobe(L, 8, 32)) * (1 + 0.25 * sobe(L, 20, 45)));
 // o golpe comum do chefe: no começo leve, e do 20 em diante pesado de verdade
-export const maoDeChefe = (t: MonsterTpl, L: number) => (t.deGrupo ? 5.6 : t.t?.pulso ? 1 : 0.85 + 0.6 * sobe(L, 3, 9) + 2.7 * sobe(L, 9, 26)); // nos primeiros níveis, mais leve: ali a poção ainda é pequena
+export const maoDeChefe = (t: MonsterTpl, L: number) => (t.deGrupo ? 5.6 : t.t?.pulso ? 1 : degrau(L)); // o de grupo é pancada de tanque
+// a régua sai da medida (npm run solo): de peça média, qualquer classe vence sozinha jogando com atenção. Do 20 em diante o ataque base já sobe mais que a vida de quem joga, por isso ela desce
+const REGUA: [number, number][] = [[1, 0.85], [8, 0.95], [14, 1.75], [20, 2], [26, 1.5], [36, 1.1], [50, 0.95]];
+function degrau(L: number) { for (let i = 1; i < REGUA.length; i++) { const [a, x] = REGUA[i - 1], [b, y] = REGUA[i]; if (L <= b) return x + (y - x) * Math.max(0, (L - a) / (b - a)); } return REGUA[REGUA.length - 1][1]; }
 // CALIBRE (dono, 01/01/2027; npm run teto): o chefe é medido contra peça BOA (heroico +8, runa 2), não contra a média. Só a vida subia; a defesa e a pancada ficavam pra trás,
 // e de peça boa em diante ninguém sentia o chefe. A defesa dobra até o 45, e a armadura rende cada vez menos contra ele: peça melhor continua valendo, mas ninguém fica imortal.
 export const defesaDeChefe = (L: number) => 1 + sobe(L, 10, 45);
@@ -241,13 +246,23 @@ const maoDeComum = (L: number) => 1 + 0.2 * sobe(L, 12, 25) + 1 * sobe(L, 22, 48
 export const vidaDeComum = (L: number) => 1 + 0.2 * Math.min(1, (L - 1) / 9);
 // bicho gordo paga o que custa: o tempo pra derrubar segue a vida e a defesa (medido nas 91 espécies), e a XP nunca fica abaixo disso. O urso levava 2,4 vezes o tempo e pagava 1,65
 export const xpJusta = (t: MonsterTpl) => (t.boss || t.rare || t.phases || t.feroz ? t.xp : Math.max(t.xp, 1.2 * t.hp ** 0.72 * t.def ** 0.52));
+// ARMADURA E RESISTÊNCIA (dono, 02/01/2027: "precisam ser diferentes e fazer sentido com o inimigo"). Quem é de corpo duro (ogro, golem, cavaleiro, casco) tem muito mais armadura; quem vive
+// de magia (xamã, fantasma, chama) tem muito mais resistência; bicho e gente comum ficam no meio. `def` da ficha é o tanto que ele segura no total; isto diz como se divide.
+// Nos chefes a diferença é menor, pra nenhuma classe ficar de fora.
+const MISTICO = new Set(("sombra-mato lampiao diabrete diabrete-seco vulto-nevasca vulto-partido vela cera-viva frasco estilhaco bolha-enxofre agua-viva medusa-tanque golem-brasa ave-fogo salamandra salamandra-caldeira eco-imperio homunculo arandela " +
+  "salmoura-viva gosma gosma-menor lodo-musgo encrostado queimado canhoneiro-fantasma lanterna-funda " + "joao-palha elias mortalha celestino honorio sarnai balbina lustre-mor mae-jarras farda a-sede rainha-sal galhada").split(" "));
+export type Feitio = "magia" | "mistico" | "duro" | "comum";
+export const feitio = (t: MonsterTpl): Feitio => (t.t?.range && !t.t.seta ? "magia" : MISTICO.has(t.id) || MISTICO.has(t.body ?? "") ? "mistico" : t.def >= 1.15 ? "duro" : "comum");
+const DIVIDE: Record<Feitio, [number, number]> = { magia: [0.85, 1.9], mistico: [0.8, 1.35], duro: [1.25, 0.65], comum: [1, 0.95] }, DIVIDE_CHEFE: Record<Feitio, [number, number]> = { magia: [0.85, 1.25], mistico: [0.85, 1.25], duro: [1.15, 0.8], comum: [1, 1] };
+export const divide = (t: MonsterTpl) => (t.boss ? DIVIDE_CHEFE : DIVIDE)[feitio(t)];
 export function monsterStats(t: MonsterTpl, L: number): MonsterStats {
-  const g = forcaDoNivel(L);
+  const g = forcaDoNivel(L), [arm, res] = divide(t), def = g * (4 + L * 3) * t.def * (!t.boss ? defesaDeComum(L) : t.t?.pulso && !t.deGrupo ? 1 : defesaDeChefe(L));
   return {
     corte: g,
-    hpMax: Math.round(g * (120 + L * 112) * t.hp * (t.boss ? vidaDeChefe(L, chefeDuro(t), !!t.t?.pulso) : vidaDeComum(L))),
-    atk: Math.round(g * (10 + L * 3.6 + L * L * 0.1 + 0.2 * Math.max(0, L - 20) ** 2) * t.atk * (t.boss ? 1 : maoDeComum(L))), // depois do 20 o equipamento refinado pesa mais: o monstro acompanha
-    def: Math.round(g * (4 + L * 3) * t.def * (!t.boss ? defesaDeComum(L) : t.t?.pulso && !t.deGrupo ? 1 : defesaDeChefe(L))),
+    hpMax: Math.round(g * (120 + L * 112) * t.hp * (t.boss ? (CALIBRE[t.id]?.[1] ?? 1) * vidaDeChefe(L, chefeDuro(t), !!t.t?.pulso) : vidaDeComum(L))),
+    atk: Math.round(g * (10 + L * 3.6 + L * L * 0.1 + 0.2 * Math.max(0, L - 20) ** 2) * t.atk * (t.boss ? CALIBRE[t.id]?.[0] ?? 1 : maoDeComum(L))), // depois do 20 o equipamento refinado pesa mais: o monstro acompanha
+    def: Math.round(def * arm),
+    res: Math.round(def * res),
     acc: Math.round((18 + L) * t.acc * (t.boss && (!t.t?.pulso || t.deGrupo) ? miraDeChefe(L) : 1)),
     eva: Math.round((70 + L * 3.4) * (1 + 0.4 * (t.eva - 1))),
     xp: Math.round((8 + L * 9 + L * L * 0.8) * xpJusta(t) * (t.boss || t.rare ? alivio(L) : 1)), // chefe e raro acompanham o alívio da curva: valem sempre a mesma parte do nível

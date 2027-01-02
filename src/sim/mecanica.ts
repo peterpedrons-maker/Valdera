@@ -60,7 +60,7 @@ export class Mec {
     const W = this.W, n = this.luz, eu = W.ch.d.hp / W.ch.stats.hpMax, amigo = W.doGrupo(LUZ_VIVA.longe).filter((a) => !a.vida().caido).sort((a, b) => a.vida().hp / a.vida().max - b.vida().hp / b.vida().max)[0];
     this.luz = 0;
     if (amigo && amigo.vida().hp / amigo.vida().max < eu) W.odeiaCura("", amigo.cura(n / amigo.vida().max));
-    else if (eu < 1) W.heal(n / W.ch.stats.hpMax, true);
+    else if (eu < 1) W.heal((n * LUZ_VIVA.propria) / W.ch.stats.hpMax, true); // em si mesmo rende menos: a Luz Viva é pra cuidar dos outros
   }
   // Caçadora: com a mira firme, o próximo tiro que chega em alguém, automático ou habilidade, é crítico certo, e em todos que ele pegar.
   // Gasta na chegada e não na saída: flecha que voou em bicho já caído não leva a mira embora.

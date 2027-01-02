@@ -34,6 +34,6 @@ export function rollHit(a: Attacker, d: Defender, power: number, rng: Rng): HitR
   const crit = rng.chance(a.critRate / 100);
   if (crit) dmg *= 1 + a.critDmg / 100;
   const blocked = !!d.block && rng.chance(d.block / 100);
-  if (blocked) dmg *= 0.4;
+  if (blocked) dmg *= 0.5; // bloqueio segura metade
   return { dmg: Math.max(1, Math.round(dmg)), miss: false, crit, blocked };
 }

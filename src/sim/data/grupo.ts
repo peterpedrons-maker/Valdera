@@ -30,7 +30,8 @@ export const esmaga = (nv: number, def: number, teto = 6) => { const q = defesaD
 // golpe avisado de chefe na masmorra de grupo: parte da vida de quem ficou no vermelho, vezes a força do golpe. Não olha armadura: senão o tanque ignorava a luta
 export const VERMELHO = 0.25;
 // chefe do mundo aberto e de masmorra comum: o vermelho também tira parte da vida, menos. No começo do jogo quase nada
-export const vermelhoSo = (nv: number) => 0.14 * Math.max(0, Math.min(1, (nv - 6) / 14));
+export const VERMELHO_SO = 0.72; // e a força dele, contra a do golpe comum
+export const vermelhoSo = (nv: number) => 0.12 * Math.max(0, Math.min(1, (nv - 6) / 14));
 // armadura de quem não é tanque não segura chefe de grupo, por melhor que seja a peça: na conta do `esmaga` ela vale isto
 export const SEM_PLACA = 0.6;
 // recarga das poções, em segundos; vida e mana, cada uma com a sua. No mundo todo é quase na hora (pedido do dono), masmorra comum inclusive. Só na masmorra de

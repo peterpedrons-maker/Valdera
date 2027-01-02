@@ -74,7 +74,7 @@ export const JURAMENTO = { golpes: 5, power: 0.65, cura: 0.004, volta: 0.5 }; //
 export const SANGUE = { bate: 7, apanha: 6, vel: 0.25, espera: 4, esfria: 14 };
 export const MIRA = { crit: 25, dura: 30 }; // crit: dano crítico a mais, em pontos; dura: segundos parado até a mira afrouxar
 // Luz Viva. cura: parte do dano que vira vida; longe: alcance; queima: força do fogo em volta de quem a cura alcançou, por habilidade
-export const LUZ_VIVA = { cura: 0.15, longe: 10, raio: 2, queima: { alento: 0.4, clamor: 0.6, "chuva-mansa": 0.6, "mao-estendida": 0.6 } as Record<string, number> };
+export const LUZ_VIVA = { cura: 0.15, propria: 0.55, longe: 10, raio: 2, queima: { alento: 0.4, clamor: 0.6, "chuva-mansa": 0.6, "mao-estendida": 0.6 } as Record<string, number> };
 export type Postura = "ofensiva" | "defensiva" | "oportunista";
 // da: dano que causa; leva: dano que recebe; odio: quanto irrita; aberto: dano em quem está lento, preso ou atordoado, e `suga` a parte dele que volta em vida
 export const POSTURA: Record<Postura, { nome: string; cor: string; desc: string; da: number; leva: number; odio: number; aberto?: number; suga?: number }> = {

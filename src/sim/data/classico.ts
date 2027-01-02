@@ -130,16 +130,24 @@ const MUDA: Record<string, Muda> = {
   "tiro-leque": { power: 2.1 },
   ricochete: { power: 1.25 },
   // Guerreiro: o Gladiador aperta mais num inimigo só
-  triplo: { power: 0.98 }, sangria: { power: 1.7 }, "golpe-armado": { cd: 11 },
+  brutal: { power: 2.35 }, "peso-ferro": { power: 2.5 },
+  triplo: { power: 0.98, suga: true, val: [25, 40], valName: "Dano que volta em vida", desc: "Três cortes rápidos no alvo, cada um com {p} de dano, e {v} desse dano volta em vida. Cada corte enche um pouco de Ímpeto." }, sangria: { power: 1.7 }, "golpe-armado": { cd: 11 },
+  // Ladino de veneno: o veneno dele também o mantém de pé
+  "lamina-verde": { val: [2.1, 4.2] }, "bomba-veneno": { power: 0.6, dot: 2.1 }, colheita: { power: 1.3, val: [32, 60] }, estrepes: { power: 0.34 },
   // Mago: as mesmas magias, com menos espera entre as de área, já que agora são menos
-  nova: { power: 1.45 }, bola: { cd: 7, power: 2.55 }, raios: { cd: 7 }, "redemoinho-fogo": { power: 3, cd: 11 }, meteoro: { power: 4.7, cd: 13 }, geada: { power: 0.5, cd: 14 }, orbe: { cd: 8 }, "dreno-arcano": { power: 2.1, cd: 9 },
+  nova: { power: 1.45 }, dardo: { power: 2.85 }, bola: { cd: 7, power: 2.75 }, raios: { cd: 7, power: 1.7 }, "redemoinho-fogo": { power: 3.25, cd: 11 }, meteoro: { power: 4.7, cd: 13 }, geada: { power: 0.5, cd: 14 }, orbe: { cd: 8 }, "dreno-arcano": { val: [8, 15], power: 2.3, cd: 9 },
+  // Xamã: o totem também cuida de quem luta perto dele
+  "totem-brasa": { val: [1.4, 2.6], valName: "Vida por segundo", desc: "Finca um totem por 8 segundos. Ele queima quem estiver a até 2 quadrados: {p} de dano por segundo. Você e o grupo, se estiverem perto dele, recuperam {v} da vida por segundo." },
   // Paladino: o Cruzado aperta num só; o Guardião fica como era, que o trabalho dele é segurar
+  cura: { val: [10, 18] },
   sagrado: { power: 2.5 }, consagrar: { power: 0.64 }, julgamento: { power: 3.2, cd: 6 }, aurora: { power: 1.9 }, "lanca-luz": { power: 2.3 },
   // Bárbaro: o Berserker passa o Xamã num inimigo só
   dilacerar: { power: 2.3, dot: 3.2, cd: 6 }, frenesi: { power: 1.25, cd: 7 }, arranque: { power: 1.5 },
   // Clérigo e Bardo: começavam devagar demais pra quem joga sozinho
   centelha: { power: 2.3 }, badalada: { power: 1.35 }, "agua-benta": { power: 1.7 }, "raio-sol": { power: 2.4 }, "ferida-luz": { power: 3.4, cd: 10 }, colunas: { power: 2.8, cd: 12 },
-  nota: { power: 2.35 }, "todos-juntos": { power: 1.55 }, acorde: { power: 2.5 }, satira: { power: 1.5, dot: 2.8 }, solo: { power: 1.3, cd: 11 }, "acorde-final": { power: 3.2 },
+  refrao: { val: [16, 26] },
+  chacoalhada: { power: 0.8 }, rufo: { power: 2 },
+  nota: { power: 2.55 }, "todos-juntos": { power: 1.55 }, acorde: { power: 2.7 }, satira: { power: 1.5, dot: 2.8 }, solo: { power: 1.3, cd: 11 }, "acorde-final": { power: 3.2 },
   explosiva: { power: 1.65,  desc: "A flecha explode numa área de 3 × 3, no lugar que você apontar: {p} de dano." },
 };
 const L = "ladino" as const, C = "cacador" as const;

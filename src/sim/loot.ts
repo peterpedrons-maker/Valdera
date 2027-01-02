@@ -5,6 +5,7 @@ import { LISO, conjuntoDe } from "./data/conjuntos";
 import type { MonsterTpl } from "./data/monsters";
 import { DROP_PENALTY_DIFF } from "./progression";
 import { Rng } from "./rng";
+import { DUPLA, DUPLA_LARGA } from "./data/calibre";
 import { GRADE_BONUS, GRADE_MULT, GRADE_VARIA, PCT_STATS } from "./stats";
 import type { ClassId, EquipSlot, Grade, ItemInstance, Mod, StatKey } from "./types";
 
@@ -185,7 +186,7 @@ export function rollDrops(m: MonsterTpl, mLevel: number, pLevel: number, cls: Cl
     if (!cands.length) cands = EQUIP_TPLS.filter((t) => t.level <= hi).slice(-6);
     // peça de conjunto e arma de masmorra ou covil caem bem menos que o comum da faixa; no chefe, mais
     const t = pesado(cands, (q) => (q.slot === "weapon" ? ARMA_CAI : 1) * (m.tesouro && (q.set === m.tesouro[1] || (q.fonte && q.id.endsWith(`-${m.tesouro[0]}`))) ? (m.boss ? 5 : 1.6) * ((m.tesouro[0] === "cordoaria" && /bow/.test(q.weaponVisual?.type ?? "")) || (m.tesouro[0] === "castelo" && q.weaponVisual?.esq !== undefined) || (m.tesouro[0] === "ferrovale" && /greatsword|axe|mace|bell/.test(q.weaponVisual?.type ?? "")) ? 2.5 : 1) : q.set && q.level > 1 ? (m.boss ? 0.6 : 0.16) : q.fonte === "covil" ? (m.boss ? 0.4 : 0.05) : q.fonte ? (m.boss ? 0.6 : 0.12) : 1), rng);
-    out.push({ kind: "item", item: makeEquip(t.id, t.slot!, t.level, rng, uid(), !!m.boss) });
+    out.push({ kind: "item", item: makeEquip(t.id, t.slot!, t.level, rng, uid(), !!m.boss, DUPLA.has(m.id) ? (rng.weighted(DUPLA_LARGA) as Grade) : undefined) });
   }
   return out;
 }
