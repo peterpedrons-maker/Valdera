@@ -998,6 +998,7 @@ export class Game {
     const f = this.cave?.floor, m = this.world.me, aqui = f?.name === TERRENO ? { dono: this.ch, meu: true, andar: -f.depth - 1, x: m.x - f.ox, z: m.z - f.oz } : null;
     return { terra: aqui, viagem: { vai: () => { const q = FLOORS.find((k) => k.name === TERRENO)!; if (!aqui) this.voltaT = [m.x, m.z]; this.world.moveTo(q.ox + CHEGA_T[0], q.oz + CHEGA_T[1]), this.changeFloor(FLOORS.indexOf(q), "down"); }, sai: () => { this.world.moveTo(...(this.voltaT ?? VOLTA.vale)), this.changeFloor(-1, "up"); }, lista: () => [] } };
   }
+  noMapa: string | null = null; // a missão escolhida pro mapa (ui/foco.ts)
   teste(a: string, args: unknown[], pronto: (r: Resposta) => void) { this.age(a, args, pronto); } // mundo de teste (ui/Teste.tsx)
   private age(a: string, args: unknown[], pronto: (r: Resposta) => void = () => {}) {
     const faz = () => fazAcao({ ch: this.ch, W: this.world, cofre: this.vault, rng: this.rng, perto: () => true, onde: () => this.onde, ...this.terraSo() }, a, args), fim = (r: Resposta) => { if (!r.ok && r.reason) this.warn(r.reason); pronto(r), this.version++; };

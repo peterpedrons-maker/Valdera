@@ -1459,13 +1459,14 @@ Todo mapa ao ar livre é feito de spots. É a regra pra qualquer mapa novo, e `n
 | Quantos | 26 ou 27 num mapa de 780 m; 40 no Vale do Trigal, que tem 960 m |
 | Líder | A cada 30 abates no spot, o bando seguinte traz o líder: 4 vezes a vida, 6 vezes a experiência, equipamento e pedra garantidos |
 | Dificuldade | Três marcas no mapa: dá pra ir sozinho, sozinho com cuidado, e difícil (puxe um bando por vez) |
-| Na tela | Caixa com nome, nível, bônus e contagem pro líder; no mapa (M), marca com número só no que é do seu nível (ou da sua missão), pontinho da cor do perigo no resto; tudo na dica (no toque, uma ficha com botão de andar até lá). Caça, coleta e missões ligam e desligam embaixo do mapa |
+| Na tela | Caixa com nome, nível, bônus e contagem pro líder; no mapa (M), pontinho da cor do perigo, com anel dourado no que é do seu nível; o número do nível só de perto ou na dica; tudo na dica (no toque, uma ficha com botão de andar até lá). Caça, coleta e missões ligam e desligam embaixo do mapa |
 
-#### A área da missão no mapa
+#### A missão no mapa
 
-Cada missão aceita tem um **número**, o mesmo no quadro, no diário, no mapa e no minimapa (a primeira da lista é a 1). No mapa, uma **área vermelha** com esse número mostra a região do
-alvo, e não o ponto exato: junta os acampamentos vizinhos e fica um pouco fora do centro. Alvo em mais de uma região, área em todas, com o mesmo número. Missão do dia é azul. Missão pronta
-vira o "?" com o número (`areasDaMissao`, em `objetivo.ts`; `npm run spots` confere que nenhum acampamento fica de fora).
+O mapa mostra **uma missão de cada vez** (dono, 02/01/2027: "vai ficar ruim com esse monte de número"). A lista fica ao lado do mapa (no celular, embaixo): clicar mostra a **área vermelha** dela, com o
+número no centro; clicar de novo limpa; missão de outra região abre o mapa de lá. Ninguém escolheu, aparece a primeira que tem alvo ali. O minimapa segue a mesma (`ui/foco.ts`).
+A área é a região do alvo, e não o ponto exato: junta os acampamentos vizinhos e fica um pouco fora do centro; alvo em mais de uma região, área em todas (`areasDaMissao`, em `objetivo.ts`;
+`npm run spots` confere que nenhum acampamento fica de fora). Missão do dia é azul. Missão pronta vira o "?" em cima de quem recebe.
 
 #### Ferozes: pra quem prefere um contra um
 
